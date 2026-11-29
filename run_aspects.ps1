@@ -14,10 +14,12 @@
 param(
     [string]$Python = "",
     [string]$Device = "cuda",
-    [int[]]$Parts = @(1, 2, 3, 4),
+    [string]$Parts = "1,2,3,4",
     [switch]$Smoke
 )
 $ErrorActionPreference = "Continue"
+# -File passes "2,3,4,1" as one string: split it here
+$Parts = @($Parts -split "[,; ]+" | Where-Object { $_ -ne "" } | ForEach-Object { [int]$_ })
 $R = $PSScriptRoot
 Set-Location $R
 $py = $Python
