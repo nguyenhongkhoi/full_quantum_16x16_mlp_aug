@@ -122,7 +122,7 @@ class Bond2QuantumTNCore(nn.Module):
         angles = angles * scale[None, :]
         c, s = torch.cos(angles / 2), torch.sin(angles / 2)
         gate = torch.stack((torch.stack((c, -s), -1), torch.stack((s, c), -1)), -2).to(blocks.dtype)  # (b, q, 2, 2)
-        pair = torch.einsum("bkij,bkab->bkiajb", gate[:, 0::2], gate[:, 1::2]).reshape(batch, -1, 4, 4)
+        pair = torch.einsum("nkij,nkab->nkiajb", gate[:, 0::2], gate[:, 1::2]).reshape(batch, -1, 4, 4)
         blocks = pair @ blocks @ pair.conj().transpose(-1, -2)
         joint = blocks[:, 0]
         for index in range(1, blocks.shape[1]):
