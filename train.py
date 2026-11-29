@@ -173,6 +173,10 @@ def main() -> None:
     parser.add_argument("--split-seed", type=int, default=20260911)
     parser.add_argument("--limit-samples", type=int, default=0,
                         help="Smoke test: chỉ dùng N ảnh train và N ảnh validation (0 = đủ 50.000 / 10.000)")
+    parser.add_argument("--train-samples", type=int, default=0,
+                        help="Ít dữ liệu: chỉ N ảnh train đầu của split cố định; validation vẫn đủ 10.000 (0 = đủ)")
+    parser.add_argument("--epoch-samples", type=int, default=0,
+                        help="Với --train-samples nhỏ: số ảnh mỗi epoch (lặp tập nhỏ), vd 10000; 0 = một lượt")
     parser.add_argument("--aug-degrees", type=float, default=5.0, help="Rotation range in degrees (+/-)")
     parser.add_argument("--aug-translate", type=float, default=0.05, help="Translation range (+/-)")
     parser.add_argument("--aug-interpolation", choices=list(AUG_INTERPOLATION.keys()), default="bilinear")
@@ -241,7 +245,8 @@ def main() -> None:
         json.dump(config, f, indent=2)
 
     train_loader, val_loader = make_loaders(args, device)
-    log(f"Loaded: 50,000 train images, 10,000 val images (batch size {args.batch_size})")
+    log(f"Loaded: {len(train_loader.dataset):,} train images ({len(train_loader.sampler):,} per epoch), "
+        f"{len(val_loader.dataset):,} val images (batch size {args.batch_size})")
 
     if args.router_lr is not None and model.router is not None:
         router_ids = {id(parameter) for parameter in model.router.parameters()}

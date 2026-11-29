@@ -135,5 +135,39 @@ powershell -ExecutionPolicy Bypass -File .\smoke_test.ps1
 # runs\_smoke, classical_cnn\runs\_smoke, log ở logs\smoke_*.txt. Bỏ test_model: thêm -SkipTestModel.
 
 
+8. S1 CÓ HƠN CNN CÙNG CỠ Ở KHÍA CẠNH NÀO KHÔNG (4 phần, chạy tự động lần lượt 1 -> 2 -> 3 -> 4)
+------------------------------------------------------------------------------------------------
+Tất cả trên VALIDATION (không đụng test). Một seed mỗi model (MNIST S1 có 2 seed: seed 1, 2 chạy trên 4090).
+  (1) Ít dữ liệu: train S1 và CNN 14 20 (lr 3e-3 / 1e-3 / 3e-4, lấy lr MAX tốt nhất) trên N = 1.000 và 5.000
+      ảnh train đầu của split cố định (--train-samples N), val vẫn đủ 10.000; mỗi epoch rút 10.000 ảnh (lặp tập
+      nhỏ, --epoch-samples 10000) để đủ bước; còn lại như S1 (50 epoch, patience 10, aug, lr S1 1e-3).
+      MNIST + Fashion -> 4 run QCNN (chạy lần lượt) + 12 run CNN (song song, chạy trước).
+  (2) Tấn công đối kháng L-inf trên ảnh 28x28 [0,1]: FGSM và PGD-10 (bước 2,5 eps/10, khởi tạo ngẫu nhiên),
+      eps 0,01 / 0,02 / 0,05 / 0,1, 2.000 ảnh val đầu.
+  (3) Calibration: ECE 15 ô, MCE, NLL, Brier trên 10.000 ảnh val sạch.
+  (4) Dữ liệu lệch, 5.000 ảnh val đầu: xoay 10/15/20/30 độ (TB +-), dịch 2/3/4 px (TB 4 hướng), nhiễu Gauss
+      sigma 0,1/0,2/0,3, làm mờ Gauss sigma 0,5/1/1,5 (kernel 7).
+  Model phần 2-4 (checkpoint MAX có sẵn): S1 MNIST seed 1, seed 2, S1 Fashion, M1 Fashion; CNN 14 20, 10 21
+  (MNIST + Fashion), 17 25 (Fashion), lr 3e-3; StdCNN 85k Fashion lr 1e-3 (tham khảo). Cặp so: S1 - CNN 14 20,
+  S1 - CNN 10 21, M1 - CNN 17 25.
+
+Ngưỡng chốt trước (một seed): QCNN HƠN nếu acc >= CNN cùng cỡ + 0,30 điểm (phần 1, 2, 4; từng cột);
+phần 3: ECE thấp hơn ít nhất 0,50 điểm %. Báo đủ mọi cột, kể cả cột thua (không chọn cột đẹp).
+Chỉ coi là "khía cạnh S1 hơn" nếu đạt ngưỡng ở cả 2 seed MNIST (hoặc cả MNIST và Fashion).
+
+# Smoke test (vài phút; output runs\_smoke_aspects, classical_cnn\runs\_smoke_aspects, robust\_smoke):
+powershell -ExecutionPolicy Bypass -File .\run_aspects.ps1 -Python <venv>\Scripts\python.exe -Smoke
+# Chạy thật cả 4 phần (máy 4090 ~20 h: phần 1 ~12-16 h, phần 2 ~3 h, phần 3 vài phút, phần 4 ~1-1,5 h):
+powershell -ExecutionPolicy Bypass -File .\run_aspects.ps1 -Python <venv>\Scripts\python.exe
+# Chỉ vài phần:  ... -Parts 2,3,4
+# Trạng thái: logs\aspects_status.txt (mốc PART1_DONE ... PART4_DONE, ALL_DONE). Bảng: robust\summary.md
+# (+ robust\summary_*.csv), viết lại sau mỗi phần. Chạy lại script là chạy tiếp (bỏ qua phần đã có kết quả).
+
+# Lệnh lẻ (tương đương bên trong script):
+python .\train.py --dataset mnist --front qconv4x3 --orders row column morton --side-level 32 --expert-head samebasis --router quantum --router-source encoder --router-grid 4 4 --router-qubits 8 --router-layers 1 --router-ansatz se --router-init-scale 0.01 --mix logits --gate-noise 0 --balance-weight 0.01 --entropy-weight 0 --lr 1e-3 --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --epoch-samples 10000 --train-samples 1000 --data-root .\mnist_data --out-dir .\runs\mnist_S1_n1000
+cd .\classical_cnn; python .\run_cnn.py --dataset mnist --widths 14 20 --lr 3e-3 --weight-decay 0 --train-samples 1000 --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --epoch-samples 10000 --data-root ..\mnist_data --out-dir .\runs\mnist_w14_20_n1000_lr3e-3_seed0; cd ..
+python .\robust_eval.py --part attack calib corrupt --model S1_mnist_s1=.\runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt CNN1420_mnist=.\classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt --attack-samples 2000 --attack-batch-size 32 --eps 0.01 0.02 0.05 0.1 --pgd-steps 10 --corrupt-samples 5000 --bins 15 --data-root .\mnist_data --device cuda --out-dir .\robust
+python .\robust_summary.py --runs .\runs --cnn-runs .\classical_cnn\runs --robust-dir .\robust --out .\robust\summary --pair S1_mnist_s1:CNN1420_mnist
+
 Đầu ra mỗi run (trong --out-dir): history.csv, config.json, summary.json, convergence.png, train_log.txt,
 model_best_val_acc.pt, model_best_val_loss.pt, model_last.pt. runs\ và logs\ không đưa lên git.

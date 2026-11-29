@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader, RandomSampler, Subset
 from torchvision import datasets, transforms
 
 ROOT = Path(__file__).resolve().parent
@@ -56,6 +56,9 @@ def make_loaders(args: argparse.Namespace, device: torch.device):
     limit = getattr(args, "limit_samples", 0) or 0
     if limit > 0:  # smoke test: chỉ dùng `limit` ảnh đầu của train và của validation
         train_indices, validation_indices = train_indices[:limit], validation_indices[:limit]
+    train_samples = getattr(args, "train_samples", 0) or 0
+    if train_samples > 0:  # little data: only the first N train images of the fixed split; full validation
+        train_indices = train_indices[:train_samples]
 
     if args.aug_degrees > 0 or args.aug_translate > 0:
         train_transform = transforms.Compose([
@@ -76,10 +79,18 @@ def make_loaders(args: argparse.Namespace, device: torch.device):
     validation_base = dataset_cls(root=args.data_root, train=True, download=True, transform=validation_transform)
 
     pin = device.type == "cuda"
-    train_loader = DataLoader(
-        Subset(train_base, train_indices), batch_size=args.batch_size, shuffle=True,
-        generator=torch.Generator().manual_seed(args.seed), num_workers=args.num_workers, pin_memory=pin,
-    )
+    train_subset = Subset(train_base, train_indices)
+    generator = torch.Generator().manual_seed(args.seed)
+    epoch_samples = getattr(args, "epoch_samples", 0) or 0
+    if epoch_samples > len(train_subset):  # same rule as qcnn/data.py
+        sampler = RandomSampler(train_subset, replacement=False, num_samples=epoch_samples, generator=generator)
+        train_loader = DataLoader(train_subset, batch_size=args.batch_size, sampler=sampler,
+                                  num_workers=args.num_workers, pin_memory=pin)
+    else:
+        train_loader = DataLoader(
+            train_subset, batch_size=args.batch_size, shuffle=True,
+            generator=generator, num_workers=args.num_workers, pin_memory=pin,
+        )
     validation_loader = DataLoader(
         Subset(validation_base, validation_indices), batch_size=args.batch_size, shuffle=False,
         num_workers=args.num_workers, pin_memory=pin,
@@ -156,6 +167,10 @@ def main() -> None:
     parser.add_argument("--split-seed", type=int, default=20260911)
     parser.add_argument("--limit-samples", type=int, default=0,
                         help="Smoke test: chỉ dùng N ảnh train và N ảnh validation (0 = đủ 50.000 / 10.000)")
+    parser.add_argument("--train-samples", type=int, default=0,
+                        help="Little data: only the first N train images of the fixed split; full validation (0: all)")
+    parser.add_argument("--epoch-samples", type=int, default=0,
+                        help="With a small --train-samples: images per epoch (repeats the small set), e.g. 10000")
     # Augmentation
     parser.add_argument("--aug-degrees", type=float, default=5.0)
     parser.add_argument("--aug-translate", type=float, default=0.05)
@@ -190,6 +205,8 @@ def main() -> None:
         name = f"std_{name}"
     if args.dataset != "mnist":
         name = f"{args.dataset}_{name}"
+    if args.train_samples:
+        name = f"{name}_n{args.train_samples}"
     out_dir = Path(args.out_dir or ROOT / "runs" / f"{name}_lr{args.lr:g}_seed{args.seed}").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 

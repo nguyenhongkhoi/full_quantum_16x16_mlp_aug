@@ -23,6 +23,9 @@ evaluate_test.py    test chính thức (chỉ một lần cho bản chốt)
 analyze_routing.py  phân tích router trên validation
 test_model.py       kiểm tra số tham số, so mạch với mô phỏng ma trận đầy đủ
 plot_all.py         vẽ mọi biểu đồ so sánh (PNG + PDF vector) -> xem plot.md
+robust_eval.py      tấn công đối kháng / calibration / dữ liệu lệch trên validation (QCNN và CNN)
+robust_summary.py   bảng S1 vs CNN cùng cỡ cho 4 khía cạnh (ít dữ liệu, attack, calib, corrupt)
+run_aspects.ps1     chạy tự động lần lượt 4 phần đó (command.txt mục 8)
 smoke_test.ps1      smoke test vài phút (--limit-samples) trước khi train thật
 command.txt         lệnh cài đặt và toàn bộ lệnh chạy
 requirements.txt    torch CUDA 12.6
