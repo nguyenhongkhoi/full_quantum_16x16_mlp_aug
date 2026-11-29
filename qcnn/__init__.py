@@ -55,4 +55,5 @@ def build_model(cfg: dict) -> MoEQCNN:
         head_rank=cfg.get("head_rank", 4),
         share_final=cfg.get("share_final", False),
         share_gates=cfg.get("share_gates", False),
+        bond=cfg.get("bond", 1),
     )

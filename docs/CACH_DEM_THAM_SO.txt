@@ -33,6 +33,11 @@ THỪA GẤP ĐÔI phần unitary. Việc train không sai, chỉ con số báo 
 2.2 Một cây level32 (qcnn/core/tn_core.py, qcnn/core/reupload.py)                    cũ    FREE  bỏ pha
   5 tầng conv-pool (256->128->64->32->16->8 qubit); mỗi tầng 2 unitary 2 qubit
   (conv, pool) dùng chung cho mọi cặp: 5 x 2 = 10 unitary 2 qubit               320    160    150
+  [GHI CHÚ 2026-11-30] conv và pool tác động lên CÙNG một cặp qubit liên tiếp nhau, nên U_pool·U_conv chỉ là
+  một unitary 2 qubit: bậc tự do CÓ TÁC DỤNG là 16 mỗi tầng (80 mỗi cây), không phải 32 (160). Số FREE ở trên
+  vẫn đếm đúng tham số học được; chỉ là 80 trong 160 không làm model mạnh thêm. Bản --bond 2 (qcnn/core/bond2.py)
+  không có chỗ thừa này: mỗi tầng 3 unitary 2 qubit trên 3 cặp khác nhau = 48, mỗi cây 5 x 48 + 8 + 640 = 888,
+  tổng B2 (samebasis, router quantum) 9.629 FREE.
   hệ số re-upload: 8 số (1 mỗi qubit cuối)                                        8      8      8
   4 lớp strongly-entangling trên 8 qubit; mỗi lớp 8 unitary 1 qubit
   + 8 unitary 2 qubit (vòng):  4 x (8 x 8 + 8 x 32) = 1.280 (cũ);

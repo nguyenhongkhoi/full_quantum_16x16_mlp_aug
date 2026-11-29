@@ -169,5 +169,28 @@ cd .\classical_cnn; python .\run_cnn.py --dataset mnist --widths 14 20 --lr 3e-3
 python .\robust_eval.py --part attack calib corrupt --model S1_mnist_s1=.\runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt CNN1420_mnist=.\classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt --attack-samples 2000 --attack-batch-size 32 --eps 0.01 0.02 0.05 0.1 --pgd-steps 10 --corrupt-samples 5000 --bins 15 --data-root .\mnist_data --device cuda --out-dir .\robust
 python .\robust_summary.py --runs .\runs --cnn-runs .\classical_cnn\runs --robust-dir .\robust --out .\robust\summary --pair S1_mnist_s1:CNN1420_mnist
 
+9. B2 (BOND 2 QUBIT) + 100 EPOCH TRÊN FASHION, VÀ S1 CHẠY TIẾP ĐẾN EP 100
+--------------------------------------------------------------------------
+B2 = S1 + --bond 2 (qcnn/core/bond2.py): mỗi nút cây nhận 2 khối 2 qubit (x0 x1 | y0 y1), áp U(x1,y0) trước,
+rồi U(x0,x1), U(y0,y1), giữ khối (x0, y1). Bond giữa các tầng = 2 qubit (ma trận 4x4) thay vì 1. Không còn cặp
+conv-pool thừa. Thứ tự quét đổi thành row morton morton_shift4 (bỏ cây column yếu nhất). FREE 9.629 (S1 9.389);
+CNN cùng cỡ --widths 15 20 (9.570). Kiểm: python .\test_bond2.py (so với statevector đầy đủ, đếm tham số).
+100 epoch, --patience 100 (không dừng sớm; lr vẫn giảm theo ReduceLROnPlateau). CNN cũng 100 epoch.
+
+# 5060 Ti: B2 + CNN 15 20 và 14 20 (3 lr, 100 epoch)
+powershell -ExecutionPolicy Bypass -File .\run_fashion100.ps1 -Job b2 -Python <venv>\Scripts\python.exe -Affinity FFFF
+# Lệnh lẻ B2:
+python .\train.py --bond 2 --orders row morton morton_shift4 --front qconv4x3 --side-level 32 --expert-head samebasis --router quantum --router-source encoder --router-grid 4 4 --router-qubits 8 --router-layers 1 --router-ansatz se --router-init-scale 0.01 --mix logits --gate-noise 0 --balance-weight 0.01 --entropy-weight 0 --lr 1e-3 --data-root .\mnist_data --dataset fashion --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 100 --patience 100 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --out-dir .\runs\fashion_B2_bond2_rmm_ep100
+
+# 4060 Ti: S1 Fashion chạy tiếp từ checkpoint ep 50 (chép từ 4090) đến ep 100
+powershell -ExecutionPolicy Bypass -File .\run_fashion100.ps1 -Job s1resume -ResumeFrom .\runs\fashion_S1_samebasis_from4090 -Python <venv>\Scripts\python.exe -Affinity FFFF
+# --resume: nạp model, history.csv, best acc/loss; checkpoint cũ (trước 2026-11-30) không có trạng thái Adam ->
+# moment Adam bắt đầu lại, lr lấy từ epoch cuối trong history. Checkpoint mới lưu thêm optimizer + scheduler.
+# Thêm -Smoke để chạy thử 2 epoch trên 256 ảnh (output runs\_smoke_f100).
+
+Ngưỡng chốt trước (MAX val, một seed): B2 có ích nếu >= S1 Fashion 100 epoch + 0,30; so CNN 15 20 (lr tốt nhất,
+100 epoch) +-0,30. 100 epoch có ích nếu S1 ep100 >= S1 50 epoch (90,00) + 0,30.
+Lưu ý: B2 đổi cùng lúc bond + thứ tự quét, nên nếu hơn thì không tách được phần nào do bond.
+
 Đầu ra mỗi run (trong --out-dir): history.csv, config.json, summary.json, convergence.png, train_log.txt,
 model_best_val_acc.pt, model_best_val_loss.pt, model_last.pt. runs\ và logs\ không đưa lên git.

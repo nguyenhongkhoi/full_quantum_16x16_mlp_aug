@@ -26,6 +26,8 @@ plot_all.py         vẽ mọi biểu đồ so sánh (PNG + PDF vector) -> xem p
 robust_eval.py      tấn công đối kháng / calibration / dữ liệu lệch trên validation (QCNN và CNN)
 robust_summary.py   bảng S1 vs CNN cùng cỡ cho 4 khía cạnh (ít dữ liệu, attack, calib, corrupt)
 run_aspects.ps1     chạy tự động lần lượt 4 phần đó (command.txt mục 8)
+test_bond2.py       kiểm cây bond 2 (--bond 2, B2) với statevector đầy đủ + số tham số
+run_fashion100.ps1  B2 / S1 chạy tiếp 100 epoch trên Fashion (command.txt mục 9)
 smoke_test.ps1      smoke test vài phút (--limit-samples) trước khi train thật
 command.txt         lệnh cài đặt và toàn bộ lệnh chạy
 requirements.txt    torch CUDA 12.6
@@ -35,6 +37,7 @@ qcnn/
   encoding/   preprocessing.py (28x28 -> 16x16), angle.py (mã hóa góc), quanvolution.py (encoder qconv),
               quanvolution_direct.py (encoder không readout cổ điển)
   core/       tn_core.py (cây QCNN: conv-pool, khối 8 qubit strongly entangling), reupload.py (re-upload),
+              bond2.py (cây bond 2 qubit, --bond 2),
               scan.py (thứ tự quét row / column / morton)
   moe/        heads.py (head mỗi cây: samebasis, nocorr, ...), router.py (router lượng tử / cổ điển),
               model.py (MoEQCNN: ghép encoder + cây + head + router)

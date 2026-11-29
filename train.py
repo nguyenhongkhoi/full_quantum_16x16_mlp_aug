@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -159,6 +160,9 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--mix", choices=MIXES, default="logits",
                         help="logits: sum g_e * logits_e; probs: log sum g_e softmax(logits_e)")
     parser.add_argument("--gate-noise", type=float, default=0.0, help="Std of noise on router logits (training)")
+    parser.add_argument("--bond", type=int, choices=[1, 2], default=1,
+                        help="Tree bond: 1 = S1 tree (1 qubit passed per node); 2 = B2, 2-qubit blocks per node "
+                             "(qcnn/core/bond2.py; +80 free parameters per tree, no redundant conv-pool gate)")
 
 
 def main() -> None:
@@ -193,6 +197,11 @@ def main() -> None:
     parser.add_argument("--lr-patience", type=int, default=3, help="ReduceLROnPlateau patience")
     parser.add_argument("--min-lr", type=float, default=1e-6)
     parser.add_argument("--out-dir", default="./runs/moe_quantum", help="Output directory")
+    parser.add_argument("--resume", default=None,
+                        help="Continue from a checkpoint (usually model_last.pt) up to --epochs: loads the model, "
+                             "history.csv next to it, the lr of its last epoch and the best val acc / loss so far. "
+                             "Optimizer / scheduler state are restored only if the checkpoint has them (saved since "
+                             "2026-11-30); older checkpoints restart Adam moments and the plateau counter")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir).resolve()
@@ -225,6 +234,7 @@ def main() -> None:
     log(f"Mix: {args.mix} | gate noise {args.gate_noise} | balance weight {args.balance_weight} | "
         f"entropy weight {args.entropy_weight} | router lr {args.router_lr or args.lr}")
     log(f"Augmentation: +/-{args.aug_degrees} deg, +/-{args.aug_translate} translate, {args.aug_interpolation}")
+    log(f"Tree bond: {args.bond}" + (" (B2: 2-qubit blocks)" if args.bond == 2 else " (S1 tree)"))
     log(f"Output directory: {out_dir}")
 
     model = build_model(vars(args)).to(device)
@@ -262,6 +272,41 @@ def main() -> None:
     best_val_acc, best_val_loss = 0.0, float("inf")
     best_acc_epoch = best_loss_epoch = -1
     patience_counter = 0
+    start_epoch = 1
+    if args.resume:
+        resume_path = Path(args.resume).resolve()
+        state = torch.load(resume_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(state["model_state_dict"])
+        with (resume_path.parent / "history.csv").open(encoding="utf-8") as f:
+            history = [{k: (int(v) if k == "epoch" else float(v)) for k, v in row.items()} for row in csv.DictReader(f)]
+        history = [h for h in history if h["epoch"] <= state["epoch"]]
+        start_epoch = state["epoch"] + 1
+        for h in history:
+            if h["val_acc"] > best_val_acc:
+                best_val_acc, best_acc_epoch = h["val_acc"], h["epoch"]
+            if h["val_loss"] < best_val_loss:
+                best_val_loss, best_loss_epoch = h["val_loss"], h["epoch"]
+        patience_counter = start_epoch - 1 - best_loss_epoch
+        if "optimizer_state_dict" in state:
+            optimizer.load_state_dict(state["optimizer_state_dict"])
+            scheduler.load_state_dict(state["scheduler_state_dict"])
+            restored = "optimizer + scheduler state restored"
+        else:
+            # lr ghi trong history là lr dùng trong epoch cuối (trước scheduler.step của epoch đó); nếu step đó có
+            # giảm lr thì bản resume dùng lr cao hơn 2 lần trong vài epoch đầu, tới lần giảm kế tiếp.
+            lr = history[-1]["lr"]
+            factor = lr / args.lr
+            for group in optimizer.param_groups:
+                group["lr"] = group["lr"] * factor
+            restored = (f"old checkpoint: no optimizer state (Adam moments restart), lr set to {lr:.3g} from "
+                        f"history; plateau counter restarts")
+        for name in ("model_best_val_acc.pt", "model_best_val_loss.pt"):
+            source, target = resume_path.parent / name, out_dir / name
+            if source.exists() and not target.exists() and source.resolve() != target.resolve():
+                shutil.copy2(source, target)
+        log(f"Resumed from {resume_path} (epoch {state['epoch']}): continue at epoch {start_epoch}; best val acc "
+            f"{best_val_acc * 100:.2f}% (ep {best_acc_epoch}), best val loss {best_val_loss:.6f} (ep {best_loss_epoch}), "
+            f"patience counter {patience_counter}; {restored}")
 
     log("")
     log("One line per epoch. soft = trained output; top1 = only the tree with the largest gate; uni = uniform mean; "
@@ -273,7 +318,7 @@ def main() -> None:
         if PROGRESS and (index % 10 == 0 or index == total):
             status(f"Ep {epoch}/{args.epochs} Val {index:4d}/{total}")
 
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start_epoch, args.epochs + 1):
         t0 = time.time()
         train = train_epoch(model, train_loader, device, optimizer, args, epoch)
         val = summarize(model, collect(model, val_loader, device, val_progress))
@@ -310,7 +355,8 @@ def main() -> None:
             f"trees {trees} | g {gates} H {val['gate_entropy']:.2f} | lr {current_lr:.2e} | {elapsed:.0f}s{marks}")
 
         state = {"epoch": epoch, "model_state_dict": model.state_dict(), "val_acc": val_acc, "val_loss": val_loss,
-                 "config": config}
+                 "config": config, "optimizer_state_dict": optimizer.state_dict(),
+                 "scheduler_state_dict": scheduler.state_dict()}
         if val_acc > best_val_acc:
             best_val_acc, best_acc_epoch = val_acc, epoch
             torch.save(state, out_dir / "model_best_val_acc.pt")
@@ -322,6 +368,8 @@ def main() -> None:
             patience_counter += 1
         torch.save(state, out_dir / "model_last.pt")
         save_plot(history, experts, out_dir / "convergence.png")
+        if epoch == start_epoch and device.type == "cuda":
+            log(f"Peak GPU memory (epoch {epoch}): {torch.cuda.max_memory_allocated(device) / 2**20:.0f} MiB")
         if patience_counter >= args.patience:
             log(f"[Early Stopping] No improvement in val loss for {args.patience} epochs. Stopping at epoch {epoch}.")
             break

@@ -48,6 +48,7 @@ import torch.nn.functional as F
 from torch import nn
 from torch.utils.checkpoint import checkpoint
 
+from ..core.bond2 import Bond2QuantumTNCore
 from ..core.reupload import ReuploadQuantumTNCore
 from ..core.scan import SPATIAL_ORDERS, spatial_permutation
 from ..encoding.angle import angle_ry_encode
@@ -106,7 +107,7 @@ class MoEQCNN(nn.Module):
                  router_detach: bool = False, router_grid: Sequence[int] = (4, 4), router_qubits: int = 8,
                  router_layers: int = 1, router_ansatz: str = "se", router_init_scale: float = 0.01,
                  router_hidden: int = 18, mix: str = "logits", gate_noise: float = 0.0, head_rank: int = 4,
-                 share_final: bool = False, share_gates: bool = False):
+                 share_final: bool = False, share_gates: bool = False, bond: int = 1):
         super().__init__()
         for value, allowed, name in ((expert_head, EXPERT_HEADS, "expert head"), (mix, MIXES, "mix"),
                                      (router_source, ROUTER_SOURCES, "router source"), (router, ROUTERS, "router"),
@@ -123,6 +124,9 @@ class MoEQCNN(nn.Module):
             raise ValueError("--expert-head fusion is the 2c MLP head, not a mixture: use --router none")
         if front_readout == "direct" and front == "none":
             raise ValueError("--front-readout direct needs a quantum front (e.g. --front qconv4x3)")
+        if bond not in (1, 2):
+            raise ValueError(f"--bond must be 1 (S1 tree) or 2 (B2: 2-qubit blocks, qcnn/core/bond2.py), got {bond}")
+        self.bond = bond
         self.orders, self.mix, self.expert_head = tuple(orders), mix, expert_head
         # bloch8 / obs10 chỉ đọc 8 qubit cuối: không đo tầng side (đỡ tính).
         self.side_level = (side_level or None) if expert_head in SIDE_HEADS else None
@@ -135,8 +139,9 @@ class MoEQCNN(nn.Module):
         self.register_buffer("site_permutations", torch.stack([
             spatial_permutation(*TARGET_SIZE, order) for order in orders
         ]), persistent=False)
+        core_cls = ReuploadQuantumTNCore if bond == 1 else Bond2QuantumTNCore  # --bond 2: thêm 2026-11-30
         self.cores = nn.ModuleList([
-            ReuploadQuantumTNCore(input_sites=TARGET_SIZE[0] * TARGET_SIZE[1], final_qubits=FINAL_QUBITS,
+            core_cls(input_sites=TARGET_SIZE[0] * TARGET_SIZE[1], final_qubits=FINAL_QUBITS,
                                   init_scale=0.01, merge_rounds=2, entangling_type="strongly_entangling",
                                   n_layers=4)
             for _ in orders
