@@ -19,7 +19,7 @@ param(
 )
 $ErrorActionPreference = "Continue"
 # -File passes "2,3,4,1" as one string: split it here
-$Parts = @($Parts -split "[,; ]+" | Where-Object { $_ -ne "" } | ForEach-Object { [int]$_ })
+$PartList = @($Parts -split "[,; ]+" | Where-Object { $_ -ne "" } | ForEach-Object { [int]$_ })
 $R = $PSScriptRoot
 Set-Location $R
 $py = $Python
@@ -108,7 +108,7 @@ function Invoke-Robust([string]$part, [string[]]$extra) {
     return $code
 }
 
-Write-Status ("START parts=" + ($Parts -join ",") + " smoke=$Smoke commit=" + (git log --oneline -1 2>$null))
+Write-Status ("START parts=" + ($PartList -join ",") + " smoke=$Smoke commit=" + (git log --oneline -1 2>$null))
 
 # ---------------------------------------------------------------- part 1: little data
 function Invoke-Part1 {
@@ -158,7 +158,7 @@ function Invoke-Part4 {
 }
 
 # Parts run in the order given, e.g. -Parts 2,3,4,1
-foreach ($k in $Parts) {
+foreach ($k in $PartList) {
     switch ($k) { 1 { Invoke-Part1 } 2 { Invoke-Part2 } 3 { Invoke-Part3 } 4 { Invoke-Part4 } default { Write-Status "WARN unknown part $k" } }
 }
 Write-Status "ALL_DONE"
