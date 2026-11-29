@@ -159,7 +159,7 @@ Chỉ coi là "khía cạnh S1 hơn" nếu đạt ngưỡng ở cả 2 seed MNIS
 powershell -ExecutionPolicy Bypass -File .\run_aspects.ps1 -Python <venv>\Scripts\python.exe -Smoke
 # Chạy thật cả 4 phần (máy 4090 ~20 h: phần 1 ~12-16 h, phần 2 ~3 h, phần 3 vài phút, phần 4 ~1-1,5 h):
 powershell -ExecutionPolicy Bypass -File .\run_aspects.ps1 -Python <venv>\Scripts\python.exe
-# Chỉ vài phần:  ... -Parts 2,3,4
+# Chỉ vài phần / đổi thứ tự:  ... -Parts 2,3,4,1  (chạy đúng thứ tự này; khuyên: 2,3,4 trước vì dùng checkpoint có sẵn)
 # Trạng thái: logs\aspects_status.txt (mốc PART1_DONE ... PART4_DONE, ALL_DONE). Bảng: robust\summary.md
 # (+ robust\summary_*.csv), viết lại sau mỗi phần. Chạy lại script là chạy tiếp (bỏ qua phần đã có kết quả).
 

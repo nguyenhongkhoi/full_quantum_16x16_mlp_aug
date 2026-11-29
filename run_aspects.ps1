@@ -10,7 +10,7 @@
 # GPU only: 2 CPU threads per python, num_workers 0, BelowNormal priority. ASCII only (PowerShell 5.1).
 #
 # Usage (repo root):  powershell -ExecutionPolicy Bypass -File .\run_aspects.ps1 -Python <venv python.exe>
-#   -Parts 2,3,4  only some parts;  -Smoke  tiny smoke test into runs\_smoke_aspects, robust\_smoke (minutes)
+#   -Parts 2,3,4,1  parts in this order (default 1,2,3,4);  -Smoke  tiny smoke test into runs\_smoke_aspects, robust\_smoke (minutes)
 param(
     [string]$Python = "",
     [string]$Device = "cuda",
@@ -109,7 +109,7 @@ function Invoke-Robust([string]$part, [string[]]$extra) {
 Write-Status ("START parts=" + ($Parts -join ",") + " smoke=$Smoke commit=" + (git log --oneline -1 2>$null))
 
 # ---------------------------------------------------------------- part 1: little data
-if ($Parts -contains 1) {
+function Invoke-Part1 {
     Write-Status "PART1 start (little data)"
     $procs = @()
     foreach ($ds in $datasets) { foreach ($n in $sizes) { foreach ($lr in $cnnLrs) {
@@ -135,24 +135,29 @@ if ($Parts -contains 1) {
 }
 
 # ---------------------------------------------------------------- parts 2-4: existing checkpoints
-if ($Parts -contains 2) {
+function Invoke-Part2 {
     Write-Status "PART2 start (attack)"
     $null = Invoke-Robust "attack" @("--attack-samples", "2000", "--attack-batch-size", "32", "--eps", "0.01", "0.02",
                                      "0.05", "0.1", "--pgd-steps", "10")
     Update-Summary
     Write-Status "PART2_DONE"
 }
-if ($Parts -contains 3) {
+function Invoke-Part3 {
     Write-Status "PART3 start (calibration)"
     $null = Invoke-Robust "calib" @("--bins", "15", "--batch-size", "64")
     Update-Summary
     Write-Status "PART3_DONE"
 }
-if ($Parts -contains 4) {
+function Invoke-Part4 {
     Write-Status "PART4 start (corruptions)"
     $null = Invoke-Robust "corrupt" @("--corrupt-samples", "5000", "--batch-size", "64")
     Update-Summary
     Write-Status "PART4_DONE"
+}
+
+# Parts run in the order given, e.g. -Parts 2,3,4,1
+foreach ($k in $Parts) {
+    switch ($k) { 1 { Invoke-Part1 } 2 { Invoke-Part2 } 3 { Invoke-Part3 } 4 { Invoke-Part4 } default { Write-Status "WARN unknown part $k" } }
 }
 Write-Status "ALL_DONE"
 exit 0
