@@ -194,3 +194,24 @@ Lưu ý: B2 đổi cùng lúc bond + thứ tự quét, nên nếu hơn thì khô
 
 Đầu ra mỗi run (trong --out-dir): history.csv, config.json, summary.json, convergence.png, train_log.txt,
 model_best_val_acc.pt, model_best_val_loss.pt, model_last.pt. runs\ và logs\ không đưa lên git.
+
+10. CNN THEO THIẾT KẾ BÀI BÁO (Kadam, Adamuthe, Patil, J. Sci. Res. 64(2), 2020, Architecture 3)
+-------------------------------------------------------------------------------------------------
+--arch paper = PaperCNN: Conv(1->a, 2x2, không padding) ReLU Pool Dropout, Conv(a->b, 2x2) ReLU Pool Dropout,
+Conv(b->b, 2x2) ReLU Dropout, Flatten(4b) -> Linear(4b, h) ReLU Dropout -> Linear(h, 10). KHÔNG BatchNorm
+(như bài). Dropout 0,25 (như bài). Bài dùng a = b = h = 64 trên ảnh 28x28; ở đây ảnh 16x16 như S1.
+Tham số = 5a + 4ab + 4b^2 + 2b + 4bh + 11h + 10.
+  paper9k : a = b = 20, h = 66 ->  9.356 (cùng cỡ S1 9.389)
+  paper85k: a = b = 88, h = 64 -> 85.810 (cùng cỡ std85k 84.754)
+Cách train giữ y như mọi CNN khác của mình (Adam, 3 lr, ReduceLROnPlateau, aug xoay 5 / dịch 0,05, dừng sớm 10,
+cùng split) -> chỉ khác kiến trúc. Bài gốc: Adam lr 1e-3, batch 128, 50 epoch, không aug, chọn trên test.
+
+cd .\classical_cnn
+# 12 run song song (2 cỡ x MNIST/Fashion x lr 3e-3/1e-3/3e-4), trạng thái logs\paper_status.txt:
+powershell -ExecutionPolicy Bypass -File .\run_paper.ps1 -Python <venv>\Scripts\python.exe
+# Chạy thử (2 epoch, 256 ảnh, output runs\_smoke_paper):
+powershell -ExecutionPolicy Bypass -File .\run_paper.ps1 -Python <venv>\Scripts\python.exe -Smoke
+# Một run lẻ:
+python .\run_cnn.py --arch paper --preset paper9k --dataset mnist --lr 1e-3 --seed 0 --dropout 0.25 --weight-decay 0 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --split-seed 20260911 --device cuda --num-workers 0 --data-root ..\mnist_data --out-dir .\runs\mnist_paper9k_lr1e-3_seed0
+cd ..
+Log phải in Total=9356 (paper9k) / Total=85810 (paper85k).

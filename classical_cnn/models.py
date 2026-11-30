@@ -14,6 +14,15 @@ Layout (StandardCNN, --arch standard: a common VGG-style CNN, reference baseline
     Global average pool (b) -> Linear(b, h) ReLU [Dropout] -> Linear(h, 10)       (h = 128 unless --hidden)
 Parameters: 9a^2 + 15a + 9ab + 9b^2 + 6b + bh + 11h + 10 (BN weight + bias counted). std85k: a=32, b=70, h=128
 -> 84,754.
+
+Layout (PaperCNN, --arch paper: Architecture 3 of Kadam, Adamuthe & Patil, J. Sci. Res. 64(2), 2020, at 16x16):
+    Conv(1->a, 2x2, no pad) ReLU MaxPool2 Dropout(p)      16 -> 15 -> 7
+    Conv(a->b, 2x2, no pad) ReLU MaxPool2 Dropout(p)      7 -> 6 -> 3
+    Conv(b->b, 2x2, no pad) ReLU Dropout(p)               3 -> 2
+    Flatten (4b) -> Linear(4b, h) ReLU Dropout(p) -> Linear(h, 10)
+No BatchNorm (as in the paper). p = --dropout (paper: 0.25). The paper uses a = b = 64, h = 64 on 28x28.
+Parameters: 5a + 4ab + 4b^2 + 2b + 4bh + 11h + 10. paper9k: a=b=20, h=66 -> 9,356 (S1 9,389);
+paper85k: a=b=88, h=64 -> 85,810 (std85k 84,754).
 """
 from __future__ import annotations
 
@@ -47,7 +56,16 @@ STANDARD_PRESETS = {
     "std85k": (32, 70, 128),  # 84,754
 }
 STANDARD_EXPECTED = {"std85k": 84754}
-ARCHS = ("small", "standard")
+
+# PaperCNN presets: name: (a, b, hidden)
+PAPER_PRESETS = {
+    "paper9k": (20, 20, 66),   # 9,356  (same size as S1, 9,389)
+    "paper85k": (88, 88, 64),  # 85,810 (same size as std85k, 84,754)
+}
+PAPER_EXPECTED = {"paper9k": 9356, "paper85k": 85810}
+ARCHS = ("small", "standard", "paper")
+ARCH_PRESETS = {"small": PRESETS, "standard": STANDARD_PRESETS, "paper": PAPER_PRESETS}
+DEFAULT_PRESET = {"small": "cnn5k", "standard": "std85k", "paper": "paper9k"}
 
 
 def preprocess(images: torch.Tensor) -> torch.Tensor:
@@ -112,8 +130,41 @@ class StandardCNN(nn.Module):
         return {"conv": conv, "head": head, "total": conv + head}
 
 
+class PaperCNN(nn.Module):
+    """Architecture 3 of Kadam et al. (2020): three 2x2 convs (no padding, no BatchNorm), dropout, FC head."""
+
+    def __init__(self, widths: Sequence[int] = (20, 20), hidden: Optional[int] = None, dropout: float = 0.25,
+                 num_classes: int = 10):
+        super().__init__()
+        first, second = widths
+        hidden = hidden or 64
+
+        def drop() -> list:
+            return [nn.Dropout(dropout)] if dropout > 0 else []
+
+        self.core = nn.Sequential(
+            nn.Conv2d(1, first, 2), nn.ReLU(), nn.MaxPool2d(2), *drop(),         # 16 -> 15 -> 7
+            nn.Conv2d(first, second, 2), nn.ReLU(), nn.MaxPool2d(2), *drop(),    # 7 -> 6 -> 3
+            nn.Conv2d(second, second, 2), nn.ReLU(), *drop(),                    # 3 -> 2
+        )
+        self.head = nn.Sequential(nn.Flatten(), nn.Linear(second * 4, hidden), nn.ReLU(), *drop(),
+                                  nn.Linear(hidden, num_classes))
+
+    def forward(self, images: torch.Tensor) -> torch.Tensor:
+        return self.head(self.core(preprocess(images)))
+
+    def count_parameters(self) -> Dict[str, int]:
+        conv = sum(p.numel() for p in self.core.parameters())
+        head = sum(p.numel() for p in self.head.parameters())
+        return {"conv": conv, "head": head, "total": conv + head}
+
+
 def standard_count(a: int, b: int, h: int = 128) -> int:
     return 9 * a * a + 15 * a + 9 * a * b + 9 * b * b + 6 * b + b * h + 11 * h + 10
+
+
+def paper_count(a: int, b: int, h: int = 64) -> int:
+    return 5 * a + 4 * a * b + 4 * b * b + 2 * b + 4 * b * h + 11 * h + 10
 
 
 def resolve_widths(cfg: dict) -> tuple[int, int]:
@@ -121,6 +172,12 @@ def resolve_widths(cfg: dict) -> tuple[int, int]:
     widths = cfg.get("widths")
     if widths:
         return int(widths[0]), int(widths[1])
+    if cfg.get("arch", "small") == "paper":
+        preset = cfg.get("preset") or DEFAULT_PRESET["paper"]
+        if preset not in PAPER_PRESETS:
+            raise ValueError(f"--arch paper: preset must be one of {list(PAPER_PRESETS)} or --widths a b")
+        a, b, _ = PAPER_PRESETS[preset]
+        return a, b
     if cfg.get("arch", "small") == "standard":
         preset = cfg.get("preset") or "std85k"
         if preset not in STANDARD_PRESETS:
@@ -139,6 +196,9 @@ def resolve_hidden(cfg: dict) -> int:
         return int(cfg["hidden"])
     if cfg.get("arch", "small") == "standard":
         return 128
+    if cfg.get("arch", "small") == "paper":
+        preset = cfg.get("preset") or DEFAULT_PRESET["paper"]
+        return PAPER_PRESETS[preset][2] if preset in PAPER_PRESETS and not cfg.get("widths") else 64
     return resolve_widths(cfg)[1]
 
 
@@ -146,4 +206,6 @@ def build_model(cfg: dict) -> nn.Module:
     """From run arguments (vars(args)) or the args saved in a checkpoint config (old configs: arch small)."""
     if cfg.get("arch", "small") == "standard":
         return StandardCNN(widths=resolve_widths(cfg), hidden=resolve_hidden(cfg), dropout=cfg.get("dropout", 0.0))
+    if cfg.get("arch", "small") == "paper":
+        return PaperCNN(widths=resolve_widths(cfg), hidden=resolve_hidden(cfg), dropout=cfg.get("dropout", 0.0))
     return SmallCNN(widths=resolve_widths(cfg), hidden=cfg.get("hidden"), dropout=cfg.get("dropout", 0.0))

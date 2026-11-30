@@ -27,7 +27,8 @@ from torchvision import datasets, transforms
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from models import ARCHS, PRESETS, STANDARD_PRESETS, build_model, resolve_hidden, resolve_widths
+from models import (ARCH_PRESETS, ARCHS, DEFAULT_PRESET, PAPER_PRESETS, PRESETS, STANDARD_PRESETS, build_model,
+                    resolve_hidden, resolve_widths)
 
 
 def seed_all(seed: int) -> None:
@@ -177,9 +178,10 @@ def main() -> None:
     parser.add_argument("--aug-interpolation", choices=list(AUG_INTERPOLATION), default="bilinear")
     # Model
     parser.add_argument("--arch", choices=ARCHS, default="small",
-                        help="small: SmallCNN (2 conv, same-size baselines); standard: VGG-style StandardCNN")
-    parser.add_argument("--preset", choices=list(PRESETS) + list(STANDARD_PRESETS), default=None,
-                        help="Size preset (see models.py); default cnn5k (small) / std85k (standard)")
+                        help="small: SmallCNN (2 conv, same-size baselines); standard: VGG-style StandardCNN; "
+                             "paper: PaperCNN (Architecture 3 of Kadam et al. 2020, 2x2 convs, no BN)")
+    parser.add_argument("--preset", choices=list(PRESETS) + list(STANDARD_PRESETS) + list(PAPER_PRESETS), default=None,
+                        help="Size preset (see models.py); default cnn5k (small) / std85k (standard) / paper9k (paper)")
     parser.add_argument("--widths", type=int, nargs=2, default=None, help="Conv widths a b; overrides --preset")
     parser.add_argument("--hidden", type=int, default=None, help="Hidden size of the head (default: b)")
     parser.add_argument("--dropout", type=float, default=0.0, help="Dropout after the hidden ReLU (0: none)")
@@ -195,14 +197,16 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.preset is None:
-        args.preset = "std85k" if args.arch == "standard" else "cnn5k"
-    if (args.preset in STANDARD_PRESETS) != (args.arch == "standard"):
+        args.preset = DEFAULT_PRESET[args.arch]
+    if args.preset not in ARCH_PRESETS[args.arch]:
         parser.error(f"--preset {args.preset} does not match --arch {args.arch}")
     widths = resolve_widths(vars(args))
     hidden = resolve_hidden(vars(args))
     name = args.preset if args.widths is None else f"w{widths[0]}_{widths[1]}"
     if args.arch == "standard" and args.widths is not None:
         name = f"std_{name}"
+    if args.arch == "paper" and args.widths is not None:
+        name = f"paper_{name}"
     if args.dataset != "mnist":
         name = f"{args.dataset}_{name}"
     if args.train_samples:

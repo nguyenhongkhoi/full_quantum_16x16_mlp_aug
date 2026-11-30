@@ -12,7 +12,8 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from models import EXPECTED, PRESETS, STANDARD_EXPECTED, STANDARD_PRESETS, build_model, preprocess, standard_count
+from models import (EXPECTED, PAPER_EXPECTED, PAPER_PRESETS, PRESETS, STANDARD_EXPECTED, STANDARD_PRESETS, build_model,
+                    paper_count, preprocess, standard_count)
 
 
 def test_counts():
@@ -32,14 +33,22 @@ def test_counts():
         print(f"    {name:7s} standard ({a}, {b}, h {h}): {counts}")
         assert counts["total"] == STANDARD_EXPECTED[name] == standard_count(a, b, h), (name, counts)
     print("    [PASS] std85k 84,754")
+    for name, (a, b, h) in PAPER_PRESETS.items():
+        counts = build_model({"arch": "paper", "preset": name, "dropout": 0.25}).count_parameters()
+        print(f"    {name:8s} paper ({a}, {b}, h {h}): {counts}")
+        assert counts["total"] == PAPER_EXPECTED[name] == paper_count(a, b, h), (name, counts)
+    # Kadam et al. Architecture 3 widths (64, 64, h 64) at 16x16
+    assert build_model({"arch": "paper", "widths": [64, 64]}).count_parameters()["total"] == paper_count(64, 64) == 50314
+    print("    [PASS] paper9k 9,356, paper85k 85,810")
 
 
 def test_forward_backward():
     print("[-] Forward and backward")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    for name in ("cnn1k", "cnn17k", "cnn85k", "std85k"):
-        arch = "standard" if name in STANDARD_PRESETS else "small"
-        model = build_model({"arch": arch, "preset": name}).to(device).train()
+    for name in ("cnn1k", "cnn17k", "cnn85k", "std85k", "paper9k", "paper85k"):
+        arch = "standard" if name in STANDARD_PRESETS else "paper" if name in PAPER_PRESETS else "small"
+        model = build_model({"arch": arch, "preset": name, "dropout": 0.25 if arch == "paper" else 0.0})
+        model = model.to(device).train()
         images = torch.rand(4, 1, 28, 28, device=device)
         logits = model(images)
         assert logits.shape == (4, 10), logits.shape

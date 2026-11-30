@@ -93,6 +93,8 @@ def cnn_label(run: dict) -> str:
     size = f"{run['params']:,}".replace(",", ".") if run["params"] else "?"
     if w and run.get("arch") == "standard":
         return f"StdCNN {w[0]}-{w[1]} ({size})"
+    if w and run.get("arch") == "paper":
+        return f"PaperCNN {w[0]}-{w[1]} ({size})"
     return f"CNN {w[0]}-{w[1]} ({size})" if w else run["label"]
 
 
