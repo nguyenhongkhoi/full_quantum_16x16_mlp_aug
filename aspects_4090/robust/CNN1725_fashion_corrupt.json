@@ -1,0 +1,93 @@
+{
+  "samples": 5000,
+  "acc": {
+    "clean": 0.913,
+    "rotate10": 0.8792,
+    "rotate15": 0.7714,
+    "rotate20": 0.591,
+    "rotate30": 0.3012,
+    "shift2px": 0.8763,
+    "shift3px": 0.81755,
+    "shift4px": 0.7117,
+    "noise0.1": 0.844,
+    "noise0.2": 0.7124,
+    "noise0.3": 0.4616,
+    "blur0.5": 0.9136,
+    "blur1": 0.866,
+    "blur1.5": 0.7336
+  },
+  "acc_each_direction": {
+    "clean": [
+      0.913
+    ],
+    "rotate10": [
+      0.8794,
+      0.879
+    ],
+    "rotate15": [
+      0.7462,
+      0.7966
+    ],
+    "rotate20": [
+      0.603,
+      0.579
+    ],
+    "rotate30": [
+      0.3198,
+      0.2826
+    ],
+    "shift2px": [
+      0.888,
+      0.8804,
+      0.8692,
+      0.8676
+    ],
+    "shift3px": [
+      0.7966,
+      0.8246,
+      0.8366,
+      0.8124
+    ],
+    "shift4px": [
+      0.613,
+      0.7126,
+      0.789,
+      0.7322
+    ],
+    "noise0.1": [
+      0.844
+    ],
+    "noise0.2": [
+      0.7124
+    ],
+    "noise0.3": [
+      0.4616
+    ],
+    "blur0.5": [
+      0.9136
+    ],
+    "blur1": [
+      0.866
+    ],
+    "blur1.5": [
+      0.7336
+    ]
+  },
+  "label": "CNN1725_fashion",
+  "part": "corrupt",
+  "model": {
+    "checkpoint": "D:\\tensornetwork_mnist\\qcnn_s1\\classical_cnn\\runs\\fashion_w17_25_lr3e-3_seed0\\model_best_val_acc.pt",
+    "kind": "cnn",
+    "epoch": 47,
+    "val_acc_saved": 0.912,
+    "dataset": "fashion",
+    "split_seed": 20260911,
+    "params": {
+      "conv": 4104,
+      "head": 10285,
+      "total": 14389
+    }
+  },
+  "seconds": 2.3,
+  "timestamp": "2026-11-30 03:03:25"
+}

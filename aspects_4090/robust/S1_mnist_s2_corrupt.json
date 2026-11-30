@@ -1,0 +1,106 @@
+{
+  "samples": 5000,
+  "acc": {
+    "clean": 0.9898,
+    "rotate10": 0.9851,
+    "rotate15": 0.9739,
+    "rotate20": 0.9479,
+    "rotate30": 0.8301,
+    "shift2px": 0.97825,
+    "shift3px": 0.9445,
+    "shift4px": 0.8383,
+    "noise0.1": 0.93,
+    "noise0.2": 0.5892,
+    "noise0.3": 0.2948,
+    "blur0.5": 0.9896,
+    "blur1": 0.9662,
+    "blur1.5": 0.6828
+  },
+  "acc_each_direction": {
+    "clean": [
+      0.9898
+    ],
+    "rotate10": [
+      0.9856,
+      0.9846
+    ],
+    "rotate15": [
+      0.9732,
+      0.9746
+    ],
+    "rotate20": [
+      0.9528,
+      0.943
+    ],
+    "rotate30": [
+      0.8554,
+      0.8048
+    ],
+    "shift2px": [
+      0.9818,
+      0.9796,
+      0.975,
+      0.9766
+    ],
+    "shift3px": [
+      0.9594,
+      0.9586,
+      0.9276,
+      0.9324
+    ],
+    "shift4px": [
+      0.8954,
+      0.9088,
+      0.7788,
+      0.7702
+    ],
+    "noise0.1": [
+      0.93
+    ],
+    "noise0.2": [
+      0.5892
+    ],
+    "noise0.3": [
+      0.2948
+    ],
+    "blur0.5": [
+      0.9896
+    ],
+    "blur1": [
+      0.9662
+    ],
+    "blur1.5": [
+      0.6828
+    ]
+  },
+  "label": "S1_mnist_s2",
+  "part": "corrupt",
+  "model": {
+    "checkpoint": "D:\\tensornetwork_mnist\\qcnn_s1\\runs\\mnist_S1_samebasis_seed2\\model_best_val_acc.pt",
+    "kind": "qcnn",
+    "epoch": 47,
+    "val_acc_saved": 0.9886999726295471,
+    "dataset": "mnist",
+    "split_seed": 20260911,
+    "params": {
+      "quantum": 4824,
+      "front": 492,
+      "front_quantum": 324,
+      "head": 6150,
+      "router": 643,
+      "router_quantum": 640,
+      "total": 12109,
+      "quantum_share": 0.4779915765133372,
+      "quantum_free": 2424,
+      "router_quantum_free": 320,
+      "total_free": 9389,
+      "quantum_share_free": 0.32676536372350623,
+      "quantum_free_nophase": 2202,
+      "router_quantum_free_nophase": 288,
+      "total_free_nophase": 9135,
+      "quantum_share_free_nophase": 0.3080459770114943
+    }
+  },
+  "seconds": 729.8,
+  "timestamp": "2026-11-30 02:38:50"
+}

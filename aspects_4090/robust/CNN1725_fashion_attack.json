@@ -1,0 +1,39 @@
+{
+  "samples": 2000,
+  "eps": [
+    0.01,
+    0.02,
+    0.05,
+    0.1
+  ],
+  "pgd_steps": 10,
+  "grad_mode_max_diff": 0.0,
+  "acc": {
+    "clean": 0.91,
+    "fgsm_eps0.01": 0.751,
+    "fgsm_eps0.02": 0.5675,
+    "fgsm_eps0.05": 0.265,
+    "fgsm_eps0.1": 0.1075,
+    "pgd10_eps0.01": 0.7035,
+    "pgd10_eps0.02": 0.4335,
+    "pgd10_eps0.05": 0.0615,
+    "pgd10_eps0.1": 0.0005
+  },
+  "label": "CNN1725_fashion",
+  "part": "attack",
+  "model": {
+    "checkpoint": "D:\\tensornetwork_mnist\\qcnn_s1\\classical_cnn\\runs\\fashion_w17_25_lr3e-3_seed0\\model_best_val_acc.pt",
+    "kind": "cnn",
+    "epoch": 47,
+    "val_acc_saved": 0.912,
+    "dataset": "fashion",
+    "split_seed": 20260911,
+    "params": {
+      "conv": 4104,
+      "head": 10285,
+      "total": 14389
+    }
+  },
+  "seconds": 4.5,
+  "timestamp": "2026-11-30 02:10:46"
+}

@@ -1,0 +1,52 @@
+{
+  "samples": 2000,
+  "eps": [
+    0.01,
+    0.02,
+    0.05,
+    0.1
+  ],
+  "pgd_steps": 10,
+  "grad_mode_max_diff": 0.0,
+  "acc": {
+    "clean": 0.989,
+    "fgsm_eps0.01": 0.9715,
+    "fgsm_eps0.02": 0.9035,
+    "fgsm_eps0.05": 0.3655,
+    "fgsm_eps0.1": 0.1155,
+    "pgd10_eps0.01": 0.971,
+    "pgd10_eps0.02": 0.8885,
+    "pgd10_eps0.05": 0.1335,
+    "pgd10_eps0.1": 0.0005
+  },
+  "label": "S1_mnist_s2",
+  "part": "attack",
+  "model": {
+    "checkpoint": "D:\\tensornetwork_mnist\\qcnn_s1\\runs\\mnist_S1_samebasis_seed2\\model_best_val_acc.pt",
+    "kind": "qcnn",
+    "epoch": 47,
+    "val_acc_saved": 0.9886999726295471,
+    "dataset": "mnist",
+    "split_seed": 20260911,
+    "params": {
+      "quantum": 4824,
+      "front": 492,
+      "front_quantum": 324,
+      "head": 6150,
+      "router": 643,
+      "router_quantum": 640,
+      "total": 12109,
+      "quantum_share": 0.4779915765133372,
+      "quantum_free": 2424,
+      "router_quantum_free": 320,
+      "total_free": 9389,
+      "quantum_share_free": 0.32676536372350623,
+      "quantum_free_nophase": 2202,
+      "router_quantum_free_nophase": 288,
+      "total_free_nophase": 9135,
+      "quantum_share_free_nophase": 0.3080459770114943
+    }
+  },
+  "seconds": 2359.1,
+  "timestamp": "2026-11-30 00:51:46"
+}

@@ -1,0 +1,803 @@
+===== 2026-11-29 23:33:06 robust_eval.py --part attack --data-root .\mnist_data --device cuda --out-dir .\robust --model S1_mnist_s1=runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt S1_mnist_s2=runs\mnist_S1_samebasis_seed2\model_best_val_acc.pt CNN1420_mnist=classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt CNN1021_mnist=classical_cnn\runs\mnist_w10_21_lr3e-3_seed0\model_best_val_acc.pt S1_fashion=runs\fashion_S1_samebasis\model_best_val_acc.pt M1_fashion=runs\fashion_M1_linear\model_best_val_acc.pt CNN1420_fashion=classical_cnn\runs\fashion_w14_20_lr3e-3_seed0\model_best_val_acc.pt CNN1021_fashion=classical_cnn\runs\fashion_w10_21_lr3e-3_seed0\model_best_val_acc.pt CNN1725_fashion=classical_cnn\runs\fashion_w17_25_lr3e-3_seed0\model_best_val_acc.pt Std85k_fashion=classical_cnn\runs\fashion_std85k_lr1e-3_seed0\model_best_val_acc.pt --attack-samples 2000 --attack-batch-size 32 --eps 0.01 0.02 0.05 0.1 --pgd-steps 10
+[S1_mnist_s1] qcnn mnist epoch 47 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 96.88 | fgsm_eps0.01 96.88 fgsm_eps0.02 96.88 fgsm_eps0.05 59.38 fgsm_eps0.1 6.25 pgd10_eps0.01 96.88 pgd10_eps0.02 93.75 pgd10_eps0.05 43.75 pgd10_eps0.1 0.00 | 38s
+  attack batch 2/63 | clean 98.44 | fgsm_eps0.01 98.44 fgsm_eps0.02 98.44 fgsm_eps0.05 70.31 fgsm_eps0.1 7.81 pgd10_eps0.01 98.44 pgd10_eps0.02 96.88 pgd10_eps0.05 51.56 pgd10_eps0.1 0.00 | 75s
+  attack batch 3/63 | clean 98.96 | fgsm_eps0.01 97.92 fgsm_eps0.02 97.92 fgsm_eps0.05 67.71 fgsm_eps0.1 10.42 pgd10_eps0.01 97.92 pgd10_eps0.02 96.88 pgd10_eps0.05 52.08 pgd10_eps0.1 0.00 | 111s
+  attack batch 4/63 | clean 99.22 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.88 fgsm_eps0.05 67.97 fgsm_eps0.1 10.94 pgd10_eps0.01 98.44 pgd10_eps0.02 96.09 pgd10_eps0.05 51.56 pgd10_eps0.1 0.00 | 147s
+  attack batch 5/63 | clean 99.38 | fgsm_eps0.01 98.75 fgsm_eps0.02 95.62 fgsm_eps0.05 66.88 fgsm_eps0.1 8.75 pgd10_eps0.01 98.12 pgd10_eps0.02 95.00 pgd10_eps0.05 48.75 pgd10_eps0.1 0.00 | 184s
+  attack batch 6/63 | clean 98.96 | fgsm_eps0.01 98.44 fgsm_eps0.02 95.31 fgsm_eps0.05 65.62 fgsm_eps0.1 7.29 pgd10_eps0.01 97.92 pgd10_eps0.02 94.27 pgd10_eps0.05 46.35 pgd10_eps0.1 0.00 | 222s
+  attack batch 7/63 | clean 99.11 | fgsm_eps0.01 98.66 fgsm_eps0.02 95.09 fgsm_eps0.05 63.84 fgsm_eps0.1 8.04 pgd10_eps0.01 98.21 pgd10_eps0.02 94.20 pgd10_eps0.05 45.98 pgd10_eps0.1 0.45 | 260s
+  attack batch 8/63 | clean 99.22 | fgsm_eps0.01 98.83 fgsm_eps0.02 95.70 fgsm_eps0.05 64.84 fgsm_eps0.1 9.77 pgd10_eps0.01 98.44 pgd10_eps0.02 94.92 pgd10_eps0.05 45.31 pgd10_eps0.1 0.78 | 299s
+  attack batch 9/63 | clean 99.31 | fgsm_eps0.01 98.96 fgsm_eps0.02 95.83 fgsm_eps0.05 64.58 fgsm_eps0.1 9.72 pgd10_eps0.01 98.61 pgd10_eps0.02 95.14 pgd10_eps0.05 44.79 pgd10_eps0.1 0.69 | 337s
+  attack batch 10/63 | clean 99.38 | fgsm_eps0.01 99.06 fgsm_eps0.02 96.25 fgsm_eps0.05 66.56 fgsm_eps0.1 10.31 pgd10_eps0.01 98.75 pgd10_eps0.02 95.62 pgd10_eps0.05 45.00 pgd10_eps0.1 0.62 | 374s
+  attack batch 11/63 | clean 99.15 | fgsm_eps0.01 98.30 fgsm_eps0.02 95.74 fgsm_eps0.05 65.91 fgsm_eps0.1 10.23 pgd10_eps0.01 98.01 pgd10_eps0.02 95.17 pgd10_eps0.05 44.32 pgd10_eps0.1 0.57 | 411s
+  attack batch 12/63 | clean 99.22 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.09 fgsm_eps0.05 66.41 fgsm_eps0.1 10.68 pgd10_eps0.01 98.18 pgd10_eps0.02 95.57 pgd10_eps0.05 45.31 pgd10_eps0.1 0.52 | 448s
+  attack batch 13/63 | clean 99.28 | fgsm_eps0.01 98.32 fgsm_eps0.02 95.19 fgsm_eps0.05 66.35 fgsm_eps0.1 11.06 pgd10_eps0.01 98.08 pgd10_eps0.02 94.71 pgd10_eps0.05 45.19 pgd10_eps0.1 0.48 | 484s
+  attack batch 14/63 | clean 99.33 | fgsm_eps0.01 98.44 fgsm_eps0.02 95.31 fgsm_eps0.05 65.85 fgsm_eps0.1 11.16 pgd10_eps0.01 98.21 pgd10_eps0.02 94.87 pgd10_eps0.05 44.42 pgd10_eps0.1 0.45 | 521s
+  attack batch 15/63 | clean 99.38 | fgsm_eps0.01 98.54 fgsm_eps0.02 95.62 fgsm_eps0.05 65.62 fgsm_eps0.1 11.25 pgd10_eps0.01 98.33 pgd10_eps0.02 95.21 pgd10_eps0.05 44.17 pgd10_eps0.1 0.42 | 558s
+  attack batch 16/63 | clean 99.41 | fgsm_eps0.01 98.63 fgsm_eps0.02 95.51 fgsm_eps0.05 65.62 fgsm_eps0.1 12.11 pgd10_eps0.01 98.44 pgd10_eps0.02 95.12 pgd10_eps0.05 44.73 pgd10_eps0.1 0.78 | 595s
+  attack batch 17/63 | clean 99.45 | fgsm_eps0.01 98.53 fgsm_eps0.02 95.04 fgsm_eps0.05 65.26 fgsm_eps0.1 12.13 pgd10_eps0.01 98.35 pgd10_eps0.02 94.67 pgd10_eps0.05 44.12 pgd10_eps0.1 0.74 | 633s
+  attack batch 18/63 | clean 99.48 | fgsm_eps0.01 98.61 fgsm_eps0.02 94.97 fgsm_eps0.05 65.28 fgsm_eps0.1 11.63 pgd10_eps0.01 98.44 pgd10_eps0.02 94.62 pgd10_eps0.05 43.75 pgd10_eps0.1 0.69 | 673s
+  attack batch 19/63 | clean 99.51 | fgsm_eps0.01 98.68 fgsm_eps0.02 95.23 fgsm_eps0.05 65.13 fgsm_eps0.1 12.34 pgd10_eps0.01 98.52 pgd10_eps0.02 94.90 pgd10_eps0.05 44.24 pgd10_eps0.1 0.66 | 710s
+  attack batch 20/63 | clean 99.53 | fgsm_eps0.01 98.75 fgsm_eps0.02 95.47 fgsm_eps0.05 65.00 fgsm_eps0.1 12.34 pgd10_eps0.01 98.59 pgd10_eps0.02 95.16 pgd10_eps0.05 43.91 pgd10_eps0.1 0.62 | 748s
+  attack batch 21/63 | clean 99.55 | fgsm_eps0.01 98.81 fgsm_eps0.02 95.39 fgsm_eps0.05 65.48 fgsm_eps0.1 12.20 pgd10_eps0.01 98.66 pgd10_eps0.02 95.09 pgd10_eps0.05 44.35 pgd10_eps0.1 0.60 | 785s
+  attack batch 22/63 | clean 99.43 | fgsm_eps0.01 98.58 fgsm_eps0.02 95.03 fgsm_eps0.05 65.20 fgsm_eps0.1 12.36 pgd10_eps0.01 98.44 pgd10_eps0.02 94.74 pgd10_eps0.05 44.32 pgd10_eps0.1 0.57 | 821s
+  attack batch 23/63 | clean 99.46 | fgsm_eps0.01 98.64 fgsm_eps0.02 94.70 fgsm_eps0.05 65.22 fgsm_eps0.1 12.36 pgd10_eps0.01 98.51 pgd10_eps0.02 94.43 pgd10_eps0.05 44.29 pgd10_eps0.1 0.68 | 857s
+  attack batch 24/63 | clean 99.35 | fgsm_eps0.01 98.57 fgsm_eps0.02 94.53 fgsm_eps0.05 65.10 fgsm_eps0.1 12.63 pgd10_eps0.01 98.44 pgd10_eps0.02 94.27 pgd10_eps0.05 44.14 pgd10_eps0.1 0.78 | 895s
+  attack batch 25/63 | clean 99.38 | fgsm_eps0.01 98.50 fgsm_eps0.02 94.38 fgsm_eps0.05 64.88 fgsm_eps0.1 12.75 pgd10_eps0.01 98.38 pgd10_eps0.02 94.12 pgd10_eps0.05 44.50 pgd10_eps0.1 0.75 | 934s
+  attack batch 26/63 | clean 99.40 | fgsm_eps0.01 98.56 fgsm_eps0.02 94.47 fgsm_eps0.05 64.66 fgsm_eps0.1 12.98 pgd10_eps0.01 98.44 pgd10_eps0.02 94.23 pgd10_eps0.05 44.47 pgd10_eps0.1 0.72 | 971s
+  attack batch 27/63 | clean 99.42 | fgsm_eps0.01 98.61 fgsm_eps0.02 94.56 fgsm_eps0.05 64.47 fgsm_eps0.1 12.85 pgd10_eps0.01 98.50 pgd10_eps0.02 94.33 pgd10_eps0.05 44.21 pgd10_eps0.1 0.69 | 1010s
+  attack batch 28/63 | clean 99.44 | fgsm_eps0.01 98.66 fgsm_eps0.02 94.75 fgsm_eps0.05 64.62 fgsm_eps0.1 12.95 pgd10_eps0.01 98.55 pgd10_eps0.02 94.53 pgd10_eps0.05 44.42 pgd10_eps0.1 0.67 | 1049s
+  attack batch 29/63 | clean 99.35 | fgsm_eps0.01 98.49 fgsm_eps0.02 94.72 fgsm_eps0.05 64.76 fgsm_eps0.1 13.36 pgd10_eps0.01 98.38 pgd10_eps0.02 94.50 pgd10_eps0.05 44.94 pgd10_eps0.1 0.65 | 1086s
+  attack batch 30/63 | clean 99.38 | fgsm_eps0.01 98.54 fgsm_eps0.02 94.69 fgsm_eps0.05 64.27 fgsm_eps0.1 13.33 pgd10_eps0.01 98.44 pgd10_eps0.02 94.48 pgd10_eps0.05 44.17 pgd10_eps0.1 0.62 | 1123s
+  attack batch 31/63 | clean 99.40 | fgsm_eps0.01 98.59 fgsm_eps0.02 94.86 fgsm_eps0.05 64.52 fgsm_eps0.1 13.31 pgd10_eps0.01 98.49 pgd10_eps0.02 94.66 pgd10_eps0.05 44.35 pgd10_eps0.1 0.60 | 1160s
+  attack batch 32/63 | clean 99.41 | fgsm_eps0.01 98.44 fgsm_eps0.02 94.82 fgsm_eps0.05 64.36 fgsm_eps0.1 13.28 pgd10_eps0.01 98.34 pgd10_eps0.02 94.53 pgd10_eps0.05 44.34 pgd10_eps0.1 0.59 | 1196s
+  attack batch 33/63 | clean 99.34 | fgsm_eps0.01 98.39 fgsm_eps0.02 94.89 fgsm_eps0.05 64.39 fgsm_eps0.1 13.26 pgd10_eps0.01 98.30 pgd10_eps0.02 94.60 pgd10_eps0.05 43.94 pgd10_eps0.1 0.57 | 1233s
+  attack batch 34/63 | clean 99.36 | fgsm_eps0.01 98.35 fgsm_eps0.02 94.76 fgsm_eps0.05 63.88 fgsm_eps0.1 13.14 pgd10_eps0.01 98.25 pgd10_eps0.02 94.49 pgd10_eps0.05 43.93 pgd10_eps0.1 0.55 | 1270s
+  attack batch 35/63 | clean 99.38 | fgsm_eps0.01 98.39 fgsm_eps0.02 94.91 fgsm_eps0.05 64.02 fgsm_eps0.1 13.04 pgd10_eps0.01 98.30 pgd10_eps0.02 94.64 pgd10_eps0.05 44.11 pgd10_eps0.1 0.54 | 1308s
+  attack batch 36/63 | clean 99.39 | fgsm_eps0.01 98.44 fgsm_eps0.02 95.05 fgsm_eps0.05 64.58 fgsm_eps0.1 13.28 pgd10_eps0.01 98.35 pgd10_eps0.02 94.79 pgd10_eps0.05 44.88 pgd10_eps0.1 0.52 | 1346s
+  attack batch 37/63 | clean 99.41 | fgsm_eps0.01 98.48 fgsm_eps0.02 95.19 fgsm_eps0.05 64.36 fgsm_eps0.1 13.09 pgd10_eps0.01 98.40 pgd10_eps0.02 94.93 pgd10_eps0.05 44.68 pgd10_eps0.1 0.51 | 1385s
+  attack batch 38/63 | clean 99.42 | fgsm_eps0.01 98.44 fgsm_eps0.02 95.23 fgsm_eps0.05 64.31 fgsm_eps0.1 12.99 pgd10_eps0.01 98.36 pgd10_eps0.02 94.98 pgd10_eps0.05 44.74 pgd10_eps0.1 0.49 | 1423s
+  attack batch 39/63 | clean 99.20 | fgsm_eps0.01 98.16 fgsm_eps0.02 95.03 fgsm_eps0.05 63.94 fgsm_eps0.1 12.82 pgd10_eps0.01 98.08 pgd10_eps0.02 94.79 pgd10_eps0.05 44.63 pgd10_eps0.1 0.48 | 1460s
+  attack batch 40/63 | clean 99.22 | fgsm_eps0.01 98.05 fgsm_eps0.02 95.00 fgsm_eps0.05 63.98 fgsm_eps0.1 12.73 pgd10_eps0.01 97.97 pgd10_eps0.02 94.77 pgd10_eps0.05 44.53 pgd10_eps0.1 0.47 | 1498s
+  attack batch 41/63 | clean 99.16 | fgsm_eps0.01 98.02 fgsm_eps0.02 95.05 fgsm_eps0.05 63.72 fgsm_eps0.1 12.58 pgd10_eps0.01 97.94 pgd10_eps0.02 94.82 pgd10_eps0.05 44.59 pgd10_eps0.1 0.46 | 1535s
+  attack batch 42/63 | clean 99.18 | fgsm_eps0.01 97.99 fgsm_eps0.02 94.94 fgsm_eps0.05 63.84 fgsm_eps0.1 13.02 pgd10_eps0.01 97.92 pgd10_eps0.02 94.72 pgd10_eps0.05 44.72 pgd10_eps0.1 0.45 | 1570s
+  attack batch 43/63 | clean 99.13 | fgsm_eps0.01 97.89 fgsm_eps0.02 94.91 fgsm_eps0.05 63.59 fgsm_eps0.1 13.15 pgd10_eps0.01 97.82 pgd10_eps0.02 94.69 pgd10_eps0.05 44.69 pgd10_eps0.1 0.44 | 1607s
+  attack batch 44/63 | clean 99.08 | fgsm_eps0.01 97.87 fgsm_eps0.02 94.96 fgsm_eps0.05 63.49 fgsm_eps0.1 13.00 pgd10_eps0.01 97.80 pgd10_eps0.02 94.74 pgd10_eps0.05 44.74 pgd10_eps0.1 0.43 | 1644s
+  attack batch 45/63 | clean 99.10 | fgsm_eps0.01 97.92 fgsm_eps0.02 95.00 fgsm_eps0.05 63.68 fgsm_eps0.1 12.85 pgd10_eps0.01 97.85 pgd10_eps0.02 94.79 pgd10_eps0.05 44.86 pgd10_eps0.1 0.42 | 1682s
+  attack batch 46/63 | clean 99.12 | fgsm_eps0.01 97.96 fgsm_eps0.02 95.04 fgsm_eps0.05 63.52 fgsm_eps0.1 12.98 pgd10_eps0.01 97.83 pgd10_eps0.02 94.84 pgd10_eps0.05 44.50 pgd10_eps0.1 0.41 | 1721s
+  attack batch 47/63 | clean 99.14 | fgsm_eps0.01 98.01 fgsm_eps0.02 95.15 fgsm_eps0.05 63.30 fgsm_eps0.1 12.83 pgd10_eps0.01 97.87 pgd10_eps0.02 94.95 pgd10_eps0.05 44.15 pgd10_eps0.1 0.40 | 1760s
+  attack batch 48/63 | clean 99.15 | fgsm_eps0.01 98.05 fgsm_eps0.02 95.25 fgsm_eps0.05 63.48 fgsm_eps0.1 13.15 pgd10_eps0.01 97.92 pgd10_eps0.02 95.05 pgd10_eps0.05 44.60 pgd10_eps0.1 0.39 | 1797s
+  attack batch 49/63 | clean 99.11 | fgsm_eps0.01 98.02 fgsm_eps0.02 95.28 fgsm_eps0.05 63.46 fgsm_eps0.1 13.27 pgd10_eps0.01 97.90 pgd10_eps0.02 95.03 pgd10_eps0.05 44.58 pgd10_eps0.1 0.38 | 1834s
+  attack batch 50/63 | clean 99.12 | fgsm_eps0.01 98.06 fgsm_eps0.02 95.31 fgsm_eps0.05 63.62 fgsm_eps0.1 13.25 pgd10_eps0.01 97.94 pgd10_eps0.02 95.06 pgd10_eps0.05 44.56 pgd10_eps0.1 0.38 | 1873s
+  attack batch 51/63 | clean 99.14 | fgsm_eps0.01 98.10 fgsm_eps0.02 95.34 fgsm_eps0.05 63.66 fgsm_eps0.1 13.24 pgd10_eps0.01 97.98 pgd10_eps0.02 95.10 pgd10_eps0.05 44.49 pgd10_eps0.1 0.37 | 1909s
+  attack batch 52/63 | clean 99.16 | fgsm_eps0.01 98.14 fgsm_eps0.02 95.31 fgsm_eps0.05 63.94 fgsm_eps0.1 13.16 pgd10_eps0.01 98.02 pgd10_eps0.02 95.07 pgd10_eps0.05 44.71 pgd10_eps0.1 0.36 | 1945s
+  attack batch 53/63 | clean 99.06 | fgsm_eps0.01 98.00 fgsm_eps0.02 95.22 fgsm_eps0.05 64.15 fgsm_eps0.1 13.27 pgd10_eps0.01 97.88 pgd10_eps0.02 94.99 pgd10_eps0.05 45.11 pgd10_eps0.1 0.35 | 1983s
+  attack batch 54/63 | clean 99.07 | fgsm_eps0.01 98.03 fgsm_eps0.02 95.25 fgsm_eps0.05 64.06 fgsm_eps0.1 13.14 pgd10_eps0.01 97.92 pgd10_eps0.02 94.97 pgd10_eps0.05 45.08 pgd10_eps0.1 0.35 | 2023s
+  attack batch 55/63 | clean 99.09 | fgsm_eps0.01 98.07 fgsm_eps0.02 95.34 fgsm_eps0.05 63.98 fgsm_eps0.1 13.24 pgd10_eps0.01 97.95 pgd10_eps0.02 95.06 pgd10_eps0.05 45.11 pgd10_eps0.1 0.34 | 2060s
+  attack batch 56/63 | clean 99.11 | fgsm_eps0.01 98.10 fgsm_eps0.02 95.42 fgsm_eps0.05 64.12 fgsm_eps0.1 13.28 pgd10_eps0.01 97.99 pgd10_eps0.02 95.15 pgd10_eps0.05 45.26 pgd10_eps0.1 0.33 | 2099s
+  attack batch 57/63 | clean 99.12 | fgsm_eps0.01 98.08 fgsm_eps0.02 95.45 fgsm_eps0.05 64.14 fgsm_eps0.1 13.32 pgd10_eps0.01 97.97 pgd10_eps0.02 95.18 pgd10_eps0.05 45.29 pgd10_eps0.1 0.33 | 2137s
+  attack batch 58/63 | clean 99.08 | fgsm_eps0.01 98.01 fgsm_eps0.02 95.42 fgsm_eps0.05 64.17 fgsm_eps0.1 13.20 pgd10_eps0.01 97.90 pgd10_eps0.02 95.15 pgd10_eps0.05 45.26 pgd10_eps0.1 0.32 | 2174s
+  attack batch 59/63 | clean 98.99 | fgsm_eps0.01 97.93 fgsm_eps0.02 95.34 fgsm_eps0.05 64.04 fgsm_eps0.1 13.14 pgd10_eps0.01 97.83 pgd10_eps0.02 95.07 pgd10_eps0.05 45.02 pgd10_eps0.1 0.32 | 2211s
+  attack batch 60/63 | clean 99.01 | fgsm_eps0.01 97.97 fgsm_eps0.02 95.31 fgsm_eps0.05 64.01 fgsm_eps0.1 13.18 pgd10_eps0.01 97.86 pgd10_eps0.02 95.05 pgd10_eps0.05 44.95 pgd10_eps0.1 0.31 | 2249s
+  attack batch 61/63 | clean 99.03 | fgsm_eps0.01 98.00 fgsm_eps0.02 95.29 fgsm_eps0.05 64.24 fgsm_eps0.1 13.17 pgd10_eps0.01 97.90 pgd10_eps0.02 95.03 pgd10_eps0.05 45.13 pgd10_eps0.1 0.31 | 2285s
+  attack batch 62/63 | clean 98.99 | fgsm_eps0.01 97.98 fgsm_eps0.02 95.31 fgsm_eps0.05 64.16 fgsm_eps0.1 13.05 pgd10_eps0.01 97.88 pgd10_eps0.02 95.06 pgd10_eps0.05 44.96 pgd10_eps0.1 0.30 | 2321s
+  attack batch 63/63 | clean 99.00 | fgsm_eps0.01 98.00 fgsm_eps0.02 95.35 fgsm_eps0.05 64.40 fgsm_eps0.1 13.05 pgd10_eps0.01 97.90 pgd10_eps0.02 95.10 pgd10_eps0.05 45.10 pgd10_eps0.1 0.30 | 2360s
+[S1_mnist_s1] attack done in 2362s -> S1_mnist_s1_attack.json
+[S1_mnist_s2] qcnn mnist epoch 47 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\mnist_S1_samebasis_seed2\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 100.00 | fgsm_eps0.01 93.75 fgsm_eps0.02 84.38 fgsm_eps0.05 34.38 fgsm_eps0.1 0.00 pgd10_eps0.01 93.75 pgd10_eps0.02 84.38 pgd10_eps0.05 3.12 pgd10_eps0.1 0.00 | 38s
+  attack batch 2/63 | clean 100.00 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.06 fgsm_eps0.05 39.06 fgsm_eps0.1 7.81 pgd10_eps0.01 96.88 pgd10_eps0.02 89.06 pgd10_eps0.05 6.25 pgd10_eps0.1 0.00 | 76s
+  attack batch 3/63 | clean 100.00 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.58 fgsm_eps0.05 40.62 fgsm_eps0.1 13.54 pgd10_eps0.01 96.88 pgd10_eps0.02 89.58 pgd10_eps0.05 12.50 pgd10_eps0.1 0.00 | 116s
+  attack batch 4/63 | clean 99.22 | fgsm_eps0.01 96.09 fgsm_eps0.02 86.72 fgsm_eps0.05 42.19 fgsm_eps0.1 13.28 pgd10_eps0.01 96.09 pgd10_eps0.02 86.72 pgd10_eps0.05 15.62 pgd10_eps0.1 0.00 | 153s
+  attack batch 5/63 | clean 99.38 | fgsm_eps0.01 95.62 fgsm_eps0.02 85.62 fgsm_eps0.05 41.88 fgsm_eps0.1 10.62 pgd10_eps0.01 95.00 pgd10_eps0.02 85.62 pgd10_eps0.05 14.37 pgd10_eps0.1 0.00 | 189s
+  attack batch 6/63 | clean 98.96 | fgsm_eps0.01 95.83 fgsm_eps0.02 87.50 fgsm_eps0.05 39.58 fgsm_eps0.1 9.38 pgd10_eps0.01 95.31 pgd10_eps0.02 86.98 pgd10_eps0.05 12.50 pgd10_eps0.1 0.00 | 228s
+  attack batch 7/63 | clean 99.11 | fgsm_eps0.01 96.43 fgsm_eps0.02 87.50 fgsm_eps0.05 39.29 fgsm_eps0.1 9.38 pgd10_eps0.01 95.98 pgd10_eps0.02 87.05 pgd10_eps0.05 12.95 pgd10_eps0.1 0.00 | 264s
+  attack batch 8/63 | clean 99.22 | fgsm_eps0.01 96.88 fgsm_eps0.02 88.28 fgsm_eps0.05 38.28 fgsm_eps0.1 10.16 pgd10_eps0.01 96.48 pgd10_eps0.02 86.72 pgd10_eps0.05 12.89 pgd10_eps0.1 0.00 | 300s
+  attack batch 9/63 | clean 99.31 | fgsm_eps0.01 97.22 fgsm_eps0.02 87.85 fgsm_eps0.05 38.19 fgsm_eps0.1 10.07 pgd10_eps0.01 96.88 pgd10_eps0.02 86.46 pgd10_eps0.05 13.19 pgd10_eps0.1 0.00 | 337s
+  attack batch 10/63 | clean 99.38 | fgsm_eps0.01 97.50 fgsm_eps0.02 89.06 fgsm_eps0.05 38.12 fgsm_eps0.1 11.25 pgd10_eps0.01 97.19 pgd10_eps0.02 87.81 pgd10_eps0.05 13.12 pgd10_eps0.1 0.00 | 374s
+  attack batch 11/63 | clean 99.15 | fgsm_eps0.01 97.44 fgsm_eps0.02 88.64 fgsm_eps0.05 37.22 fgsm_eps0.1 11.65 pgd10_eps0.01 97.16 pgd10_eps0.02 87.22 pgd10_eps0.05 13.07 pgd10_eps0.1 0.00 | 411s
+  attack batch 12/63 | clean 99.22 | fgsm_eps0.01 97.40 fgsm_eps0.02 89.32 fgsm_eps0.05 37.50 fgsm_eps0.1 11.72 pgd10_eps0.01 97.14 pgd10_eps0.02 88.02 pgd10_eps0.05 13.54 pgd10_eps0.1 0.00 | 450s
+  attack batch 13/63 | clean 99.04 | fgsm_eps0.01 96.88 fgsm_eps0.02 88.94 fgsm_eps0.05 37.26 fgsm_eps0.1 11.54 pgd10_eps0.01 96.63 pgd10_eps0.02 87.26 pgd10_eps0.05 13.70 pgd10_eps0.1 0.00 | 488s
+  attack batch 14/63 | clean 99.11 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.06 fgsm_eps0.05 36.16 fgsm_eps0.1 11.61 pgd10_eps0.01 96.65 pgd10_eps0.02 87.28 pgd10_eps0.05 13.39 pgd10_eps0.1 0.00 | 525s
+  attack batch 15/63 | clean 99.17 | fgsm_eps0.01 97.08 fgsm_eps0.02 89.79 fgsm_eps0.05 35.83 fgsm_eps0.1 11.46 pgd10_eps0.01 96.88 pgd10_eps0.02 88.12 pgd10_eps0.05 13.75 pgd10_eps0.1 0.00 | 562s
+  attack batch 16/63 | clean 99.22 | fgsm_eps0.01 97.27 fgsm_eps0.02 90.04 fgsm_eps0.05 36.33 fgsm_eps0.1 11.72 pgd10_eps0.01 97.07 pgd10_eps0.02 88.28 pgd10_eps0.05 13.87 pgd10_eps0.1 0.00 | 601s
+  attack batch 17/63 | clean 99.08 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.34 fgsm_eps0.05 36.21 fgsm_eps0.1 11.58 pgd10_eps0.01 96.69 pgd10_eps0.02 87.68 pgd10_eps0.05 13.42 pgd10_eps0.1 0.00 | 636s
+  attack batch 18/63 | clean 99.13 | fgsm_eps0.01 97.05 fgsm_eps0.02 89.41 fgsm_eps0.05 35.76 fgsm_eps0.1 11.28 pgd10_eps0.01 96.88 pgd10_eps0.02 87.85 pgd10_eps0.05 12.85 pgd10_eps0.1 0.00 | 672s
+  attack batch 19/63 | clean 99.18 | fgsm_eps0.01 97.20 fgsm_eps0.02 89.64 fgsm_eps0.05 36.35 fgsm_eps0.1 12.01 pgd10_eps0.01 97.04 pgd10_eps0.02 88.16 pgd10_eps0.05 12.99 pgd10_eps0.1 0.00 | 711s
+  attack batch 20/63 | clean 99.22 | fgsm_eps0.01 97.34 fgsm_eps0.02 90.00 fgsm_eps0.05 37.03 fgsm_eps0.1 12.19 pgd10_eps0.01 97.19 pgd10_eps0.02 88.59 pgd10_eps0.05 12.97 pgd10_eps0.1 0.00 | 749s
+  attack batch 21/63 | clean 99.26 | fgsm_eps0.01 97.47 fgsm_eps0.02 90.18 fgsm_eps0.05 37.20 fgsm_eps0.1 12.20 pgd10_eps0.01 97.32 pgd10_eps0.02 88.84 pgd10_eps0.05 13.24 pgd10_eps0.1 0.00 | 787s
+  attack batch 22/63 | clean 99.15 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.91 fgsm_eps0.05 37.93 fgsm_eps0.1 12.50 pgd10_eps0.01 96.73 pgd10_eps0.02 88.64 pgd10_eps0.05 13.49 pgd10_eps0.1 0.00 | 826s
+  attack batch 23/63 | clean 99.18 | fgsm_eps0.01 97.01 fgsm_eps0.02 89.81 fgsm_eps0.05 38.45 fgsm_eps0.1 12.50 pgd10_eps0.01 96.88 pgd10_eps0.02 88.45 pgd10_eps0.05 13.86 pgd10_eps0.1 0.00 | 864s
+  attack batch 24/63 | clean 99.09 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.71 fgsm_eps0.05 38.02 fgsm_eps0.1 12.50 pgd10_eps0.01 96.74 pgd10_eps0.02 88.15 pgd10_eps0.05 13.93 pgd10_eps0.1 0.13 | 900s
+  attack batch 25/63 | clean 99.12 | fgsm_eps0.01 97.00 fgsm_eps0.02 89.50 fgsm_eps0.05 37.88 fgsm_eps0.1 12.38 pgd10_eps0.01 96.88 pgd10_eps0.02 88.00 pgd10_eps0.05 14.00 pgd10_eps0.1 0.12 | 938s
+  attack batch 26/63 | clean 99.16 | fgsm_eps0.01 97.12 fgsm_eps0.02 89.66 fgsm_eps0.05 37.74 fgsm_eps0.1 12.14 pgd10_eps0.01 97.00 pgd10_eps0.02 88.22 pgd10_eps0.05 14.06 pgd10_eps0.1 0.12 | 976s
+  attack batch 27/63 | clean 99.19 | fgsm_eps0.01 97.11 fgsm_eps0.02 89.70 fgsm_eps0.05 37.38 fgsm_eps0.1 12.15 pgd10_eps0.01 96.99 pgd10_eps0.02 88.08 pgd10_eps0.05 14.12 pgd10_eps0.1 0.12 | 1011s
+  attack batch 28/63 | clean 99.22 | fgsm_eps0.01 97.10 fgsm_eps0.02 89.62 fgsm_eps0.05 37.72 fgsm_eps0.1 11.94 pgd10_eps0.01 96.99 pgd10_eps0.02 87.95 pgd10_eps0.05 13.84 pgd10_eps0.1 0.11 | 1048s
+  attack batch 29/63 | clean 99.14 | fgsm_eps0.01 96.98 fgsm_eps0.02 89.66 fgsm_eps0.05 37.93 fgsm_eps0.1 12.07 pgd10_eps0.01 96.88 pgd10_eps0.02 87.93 pgd10_eps0.05 14.01 pgd10_eps0.1 0.11 | 1086s
+  attack batch 30/63 | clean 99.17 | fgsm_eps0.01 97.08 fgsm_eps0.02 89.90 fgsm_eps0.05 37.19 fgsm_eps0.1 11.88 pgd10_eps0.01 96.98 pgd10_eps0.02 88.12 pgd10_eps0.05 13.75 pgd10_eps0.1 0.10 | 1123s
+  attack batch 31/63 | clean 99.19 | fgsm_eps0.01 97.18 fgsm_eps0.02 89.92 fgsm_eps0.05 37.60 fgsm_eps0.1 12.10 pgd10_eps0.01 97.08 pgd10_eps0.02 88.21 pgd10_eps0.05 13.81 pgd10_eps0.1 0.10 | 1161s
+  attack batch 32/63 | clean 99.22 | fgsm_eps0.01 97.17 fgsm_eps0.02 89.84 fgsm_eps0.05 37.50 fgsm_eps0.1 12.30 pgd10_eps0.01 97.07 pgd10_eps0.02 88.18 pgd10_eps0.05 13.87 pgd10_eps0.1 0.10 | 1200s
+  attack batch 33/63 | clean 99.15 | fgsm_eps0.01 97.06 fgsm_eps0.02 89.77 fgsm_eps0.05 37.50 fgsm_eps0.1 12.31 pgd10_eps0.01 96.97 pgd10_eps0.02 88.16 pgd10_eps0.05 13.83 pgd10_eps0.1 0.09 | 1237s
+  attack batch 34/63 | clean 99.17 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.52 fgsm_eps0.05 37.22 fgsm_eps0.1 12.13 pgd10_eps0.01 96.78 pgd10_eps0.02 87.96 pgd10_eps0.05 13.79 pgd10_eps0.1 0.09 | 1274s
+  attack batch 35/63 | clean 99.20 | fgsm_eps0.01 96.96 fgsm_eps0.02 89.73 fgsm_eps0.05 37.23 fgsm_eps0.1 11.88 pgd10_eps0.01 96.88 pgd10_eps0.02 88.21 pgd10_eps0.05 13.66 pgd10_eps0.1 0.09 | 1311s
+  attack batch 36/63 | clean 99.22 | fgsm_eps0.01 97.05 fgsm_eps0.02 89.84 fgsm_eps0.05 37.59 fgsm_eps0.1 11.72 pgd10_eps0.01 96.96 pgd10_eps0.02 88.37 pgd10_eps0.05 13.54 pgd10_eps0.1 0.09 | 1347s
+  attack batch 37/63 | clean 99.24 | fgsm_eps0.01 97.13 fgsm_eps0.02 89.86 fgsm_eps0.05 37.08 fgsm_eps0.1 11.49 pgd10_eps0.01 97.04 pgd10_eps0.02 88.43 pgd10_eps0.05 13.34 pgd10_eps0.1 0.08 | 1383s
+  attack batch 38/63 | clean 99.26 | fgsm_eps0.01 97.12 fgsm_eps0.02 89.88 fgsm_eps0.05 36.92 fgsm_eps0.1 11.35 pgd10_eps0.01 97.04 pgd10_eps0.02 88.40 pgd10_eps0.05 13.40 pgd10_eps0.1 0.08 | 1421s
+  attack batch 39/63 | clean 99.12 | fgsm_eps0.01 96.96 fgsm_eps0.02 89.58 fgsm_eps0.05 36.94 fgsm_eps0.1 11.22 pgd10_eps0.01 96.88 pgd10_eps0.02 88.06 pgd10_eps0.05 13.22 pgd10_eps0.1 0.08 | 1459s
+  attack batch 40/63 | clean 99.06 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.38 fgsm_eps0.05 36.80 fgsm_eps0.1 11.02 pgd10_eps0.01 96.80 pgd10_eps0.02 87.89 pgd10_eps0.05 13.20 pgd10_eps0.1 0.08 | 1497s
+  attack batch 41/63 | clean 99.01 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.18 fgsm_eps0.05 36.28 fgsm_eps0.1 10.98 pgd10_eps0.01 96.80 pgd10_eps0.02 87.65 pgd10_eps0.05 13.11 pgd10_eps0.1 0.08 | 1536s
+  attack batch 42/63 | clean 99.03 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.29 fgsm_eps0.05 36.38 fgsm_eps0.1 11.24 pgd10_eps0.01 96.80 pgd10_eps0.02 87.80 pgd10_eps0.05 13.32 pgd10_eps0.1 0.07 | 1574s
+  attack batch 43/63 | clean 98.91 | fgsm_eps0.01 96.73 fgsm_eps0.02 89.24 fgsm_eps0.05 36.41 fgsm_eps0.1 11.34 pgd10_eps0.01 96.66 pgd10_eps0.02 87.72 pgd10_eps0.05 13.37 pgd10_eps0.1 0.07 | 1611s
+  attack batch 44/63 | clean 98.93 | fgsm_eps0.01 96.73 fgsm_eps0.02 89.28 fgsm_eps0.05 36.01 fgsm_eps0.1 11.22 pgd10_eps0.01 96.66 pgd10_eps0.02 87.78 pgd10_eps0.05 13.28 pgd10_eps0.1 0.07 | 1649s
+  attack batch 45/63 | clean 98.96 | fgsm_eps0.01 96.81 fgsm_eps0.02 89.44 fgsm_eps0.05 36.04 fgsm_eps0.1 11.25 pgd10_eps0.01 96.74 pgd10_eps0.02 87.99 pgd10_eps0.05 13.19 pgd10_eps0.1 0.07 | 1686s
+  attack batch 46/63 | clean 98.98 | fgsm_eps0.01 96.88 fgsm_eps0.02 89.54 fgsm_eps0.05 36.14 fgsm_eps0.1 11.14 pgd10_eps0.01 96.81 pgd10_eps0.02 88.18 pgd10_eps0.05 13.18 pgd10_eps0.1 0.07 | 1722s
+  attack batch 47/63 | clean 99.00 | fgsm_eps0.01 96.94 fgsm_eps0.02 89.69 fgsm_eps0.05 36.04 fgsm_eps0.1 11.04 pgd10_eps0.01 96.88 pgd10_eps0.02 88.36 pgd10_eps0.05 13.03 pgd10_eps0.1 0.07 | 1758s
+  attack batch 48/63 | clean 99.02 | fgsm_eps0.01 97.01 fgsm_eps0.02 89.84 fgsm_eps0.05 36.46 fgsm_eps0.1 11.13 pgd10_eps0.01 96.94 pgd10_eps0.02 88.48 pgd10_eps0.05 13.28 pgd10_eps0.1 0.07 | 1796s
+  attack batch 49/63 | clean 98.98 | fgsm_eps0.01 97.00 fgsm_eps0.02 89.73 fgsm_eps0.05 36.35 fgsm_eps0.1 11.29 pgd10_eps0.01 96.94 pgd10_eps0.02 88.39 pgd10_eps0.05 13.33 pgd10_eps0.1 0.06 | 1833s
+  attack batch 50/63 | clean 99.00 | fgsm_eps0.01 97.06 fgsm_eps0.02 89.88 fgsm_eps0.05 36.56 fgsm_eps0.1 11.38 pgd10_eps0.01 97.00 pgd10_eps0.02 88.56 pgd10_eps0.05 13.19 pgd10_eps0.1 0.06 | 1871s
+  attack batch 51/63 | clean 99.02 | fgsm_eps0.01 97.06 fgsm_eps0.02 89.83 fgsm_eps0.05 36.52 fgsm_eps0.1 11.40 pgd10_eps0.01 97.00 pgd10_eps0.02 88.54 pgd10_eps0.05 13.30 pgd10_eps0.1 0.06 | 1911s
+  attack batch 52/63 | clean 99.04 | fgsm_eps0.01 97.12 fgsm_eps0.02 89.84 fgsm_eps0.05 36.84 fgsm_eps0.1 11.36 pgd10_eps0.01 97.06 pgd10_eps0.02 88.58 pgd10_eps0.05 13.28 pgd10_eps0.1 0.06 | 1948s
+  attack batch 53/63 | clean 98.94 | fgsm_eps0.01 97.05 fgsm_eps0.02 89.80 fgsm_eps0.05 36.79 fgsm_eps0.1 11.50 pgd10_eps0.01 96.99 pgd10_eps0.02 88.56 pgd10_eps0.05 13.33 pgd10_eps0.1 0.06 | 1985s
+  attack batch 54/63 | clean 98.96 | fgsm_eps0.01 97.11 fgsm_eps0.02 89.87 fgsm_eps0.05 36.57 fgsm_eps0.1 11.63 pgd10_eps0.01 97.05 pgd10_eps0.02 88.54 pgd10_eps0.05 13.31 pgd10_eps0.1 0.06 | 2022s
+  attack batch 55/63 | clean 98.98 | fgsm_eps0.01 97.16 fgsm_eps0.02 89.94 fgsm_eps0.05 36.48 fgsm_eps0.1 11.53 pgd10_eps0.01 97.10 pgd10_eps0.02 88.58 pgd10_eps0.05 13.24 pgd10_eps0.1 0.06 | 2059s
+  attack batch 56/63 | clean 99.00 | fgsm_eps0.01 97.21 fgsm_eps0.02 90.12 fgsm_eps0.05 36.50 fgsm_eps0.1 11.50 pgd10_eps0.01 97.15 pgd10_eps0.02 88.78 pgd10_eps0.05 13.34 pgd10_eps0.1 0.06 | 2094s
+  attack batch 57/63 | clean 99.01 | fgsm_eps0.01 97.15 fgsm_eps0.02 90.19 fgsm_eps0.05 36.40 fgsm_eps0.1 11.51 pgd10_eps0.01 97.09 pgd10_eps0.02 88.76 pgd10_eps0.05 13.38 pgd10_eps0.1 0.05 | 2132s
+  attack batch 58/63 | clean 98.92 | fgsm_eps0.01 97.09 fgsm_eps0.02 90.19 fgsm_eps0.05 36.37 fgsm_eps0.1 11.48 pgd10_eps0.01 97.04 pgd10_eps0.02 88.79 pgd10_eps0.05 13.25 pgd10_eps0.1 0.05 | 2170s
+  attack batch 59/63 | clean 98.83 | fgsm_eps0.01 96.98 fgsm_eps0.02 90.15 fgsm_eps0.05 36.44 fgsm_eps0.1 11.44 pgd10_eps0.01 96.93 pgd10_eps0.02 88.72 pgd10_eps0.05 13.29 pgd10_eps0.1 0.05 | 2207s
+  attack batch 60/63 | clean 98.85 | fgsm_eps0.01 97.03 fgsm_eps0.02 90.16 fgsm_eps0.05 36.41 fgsm_eps0.1 11.56 pgd10_eps0.01 96.98 pgd10_eps0.02 88.70 pgd10_eps0.05 13.44 pgd10_eps0.1 0.05 | 2245s
+  attack batch 61/63 | clean 98.87 | fgsm_eps0.01 97.08 fgsm_eps0.02 90.27 fgsm_eps0.05 36.48 fgsm_eps0.1 11.53 pgd10_eps0.01 97.03 pgd10_eps0.02 88.78 pgd10_eps0.05 13.37 pgd10_eps0.1 0.05 | 2285s
+  attack batch 62/63 | clean 98.89 | fgsm_eps0.01 97.13 fgsm_eps0.02 90.27 fgsm_eps0.05 36.49 fgsm_eps0.1 11.54 pgd10_eps0.01 97.08 pgd10_eps0.02 88.76 pgd10_eps0.05 13.31 pgd10_eps0.1 0.05 | 2321s
+  attack batch 63/63 | clean 98.90 | fgsm_eps0.01 97.15 fgsm_eps0.02 90.35 fgsm_eps0.05 36.55 fgsm_eps0.1 11.55 pgd10_eps0.01 97.10 pgd10_eps0.02 88.85 pgd10_eps0.05 13.35 pgd10_eps0.1 0.05 | 2359s
+[S1_mnist_s2] attack done in 2359s -> S1_mnist_s2_attack.json
+[CNN1420_mnist] cnn mnist epoch 30 params 9378 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 100.00 | fgsm_eps0.01 100.00 fgsm_eps0.02 96.88 fgsm_eps0.05 84.38 fgsm_eps0.1 37.50 pgd10_eps0.01 100.00 pgd10_eps0.02 96.88 pgd10_eps0.05 50.00 pgd10_eps0.1 3.12 | 0s
+  attack batch 2/63 | clean 100.00 | fgsm_eps0.01 100.00 fgsm_eps0.02 98.44 fgsm_eps0.05 87.50 fgsm_eps0.1 50.00 pgd10_eps0.01 100.00 pgd10_eps0.02 96.88 pgd10_eps0.05 67.19 pgd10_eps0.1 6.25 | 0s
+  attack batch 3/63 | clean 98.96 | fgsm_eps0.01 98.96 fgsm_eps0.02 97.92 fgsm_eps0.05 87.50 fgsm_eps0.1 51.04 pgd10_eps0.01 98.96 pgd10_eps0.02 96.88 pgd10_eps0.05 69.79 pgd10_eps0.1 4.17 | 0s
+  attack batch 4/63 | clean 99.22 | fgsm_eps0.01 99.22 fgsm_eps0.02 98.44 fgsm_eps0.05 86.72 fgsm_eps0.1 48.44 pgd10_eps0.01 99.22 pgd10_eps0.02 97.66 pgd10_eps0.05 64.06 pgd10_eps0.1 3.12 | 0s
+  attack batch 5/63 | clean 99.38 | fgsm_eps0.01 99.38 fgsm_eps0.02 98.75 fgsm_eps0.05 87.50 fgsm_eps0.1 49.38 pgd10_eps0.01 99.38 pgd10_eps0.02 98.12 pgd10_eps0.05 63.75 pgd10_eps0.1 3.12 | 0s
+  attack batch 6/63 | clean 98.96 | fgsm_eps0.01 98.96 fgsm_eps0.02 98.44 fgsm_eps0.05 86.46 fgsm_eps0.1 48.96 pgd10_eps0.01 98.96 pgd10_eps0.02 97.92 pgd10_eps0.05 64.06 pgd10_eps0.1 2.60 | 0s
+  attack batch 7/63 | clean 99.11 | fgsm_eps0.01 99.11 fgsm_eps0.02 98.66 fgsm_eps0.05 87.50 fgsm_eps0.1 50.00 pgd10_eps0.01 99.11 pgd10_eps0.02 98.21 pgd10_eps0.05 65.62 pgd10_eps0.1 3.12 | 1s
+  attack batch 8/63 | clean 99.22 | fgsm_eps0.01 99.22 fgsm_eps0.02 98.83 fgsm_eps0.05 87.89 fgsm_eps0.1 50.78 pgd10_eps0.01 99.22 pgd10_eps0.02 98.44 pgd10_eps0.05 66.80 pgd10_eps0.1 3.12 | 1s
+  attack batch 9/63 | clean 99.31 | fgsm_eps0.01 99.31 fgsm_eps0.02 98.96 fgsm_eps0.05 86.81 fgsm_eps0.1 50.35 pgd10_eps0.01 99.31 pgd10_eps0.02 98.61 pgd10_eps0.05 65.97 pgd10_eps0.1 3.47 | 1s
+  attack batch 10/63 | clean 99.38 | fgsm_eps0.01 99.38 fgsm_eps0.02 99.06 fgsm_eps0.05 87.19 fgsm_eps0.1 51.56 pgd10_eps0.01 99.38 pgd10_eps0.02 98.44 pgd10_eps0.05 67.19 pgd10_eps0.1 3.75 | 1s
+  attack batch 11/63 | clean 99.43 | fgsm_eps0.01 99.43 fgsm_eps0.02 98.86 fgsm_eps0.05 87.22 fgsm_eps0.1 50.85 pgd10_eps0.01 99.43 pgd10_eps0.02 98.30 pgd10_eps0.05 66.48 pgd10_eps0.1 3.98 | 1s
+  attack batch 12/63 | clean 99.48 | fgsm_eps0.01 99.48 fgsm_eps0.02 98.96 fgsm_eps0.05 87.50 fgsm_eps0.1 51.56 pgd10_eps0.01 99.48 pgd10_eps0.02 98.44 pgd10_eps0.05 67.19 pgd10_eps0.1 3.65 | 1s
+  attack batch 13/63 | clean 99.52 | fgsm_eps0.01 99.52 fgsm_eps0.02 99.04 fgsm_eps0.05 86.78 fgsm_eps0.1 50.48 pgd10_eps0.01 99.52 pgd10_eps0.02 98.08 pgd10_eps0.05 66.11 pgd10_eps0.1 3.61 | 1s
+  attack batch 14/63 | clean 99.55 | fgsm_eps0.01 99.33 fgsm_eps0.02 98.88 fgsm_eps0.05 87.05 fgsm_eps0.1 50.67 pgd10_eps0.01 99.33 pgd10_eps0.02 97.99 pgd10_eps0.05 66.52 pgd10_eps0.1 3.79 | 1s
+  attack batch 15/63 | clean 99.58 | fgsm_eps0.01 99.38 fgsm_eps0.02 98.96 fgsm_eps0.05 87.71 fgsm_eps0.1 50.21 pgd10_eps0.01 99.38 pgd10_eps0.02 98.12 pgd10_eps0.05 66.67 pgd10_eps0.1 3.54 | 1s
+  attack batch 16/63 | clean 99.61 | fgsm_eps0.01 99.41 fgsm_eps0.02 99.02 fgsm_eps0.05 88.09 fgsm_eps0.1 51.17 pgd10_eps0.01 99.41 pgd10_eps0.02 98.24 pgd10_eps0.05 66.60 pgd10_eps0.1 3.52 | 1s
+  attack batch 17/63 | clean 99.45 | fgsm_eps0.01 99.26 fgsm_eps0.02 98.71 fgsm_eps0.05 87.87 fgsm_eps0.1 50.55 pgd10_eps0.01 99.08 pgd10_eps0.02 97.98 pgd10_eps0.05 65.81 pgd10_eps0.1 3.49 | 1s
+  attack batch 18/63 | clean 99.48 | fgsm_eps0.01 99.13 fgsm_eps0.02 98.61 fgsm_eps0.05 87.85 fgsm_eps0.1 50.35 pgd10_eps0.01 98.96 pgd10_eps0.02 97.92 pgd10_eps0.05 65.45 pgd10_eps0.1 3.47 | 1s
+  attack batch 19/63 | clean 99.51 | fgsm_eps0.01 99.18 fgsm_eps0.02 98.68 fgsm_eps0.05 87.99 fgsm_eps0.1 50.49 pgd10_eps0.01 99.01 pgd10_eps0.02 98.03 pgd10_eps0.05 65.46 pgd10_eps0.1 3.45 | 1s
+  attack batch 20/63 | clean 99.53 | fgsm_eps0.01 99.22 fgsm_eps0.02 98.75 fgsm_eps0.05 88.44 fgsm_eps0.1 50.47 pgd10_eps0.01 99.06 pgd10_eps0.02 97.97 pgd10_eps0.05 66.41 pgd10_eps0.1 3.28 | 1s
+  attack batch 21/63 | clean 99.55 | fgsm_eps0.01 99.11 fgsm_eps0.02 98.51 fgsm_eps0.05 88.39 fgsm_eps0.1 50.30 pgd10_eps0.01 98.96 pgd10_eps0.02 97.77 pgd10_eps0.05 66.52 pgd10_eps0.1 3.12 | 2s
+  attack batch 22/63 | clean 99.43 | fgsm_eps0.01 99.01 fgsm_eps0.02 98.01 fgsm_eps0.05 87.93 fgsm_eps0.1 50.00 pgd10_eps0.01 98.72 pgd10_eps0.02 97.16 pgd10_eps0.05 65.91 pgd10_eps0.1 3.41 | 2s
+  attack batch 23/63 | clean 99.46 | fgsm_eps0.01 98.64 fgsm_eps0.02 97.55 fgsm_eps0.05 87.64 fgsm_eps0.1 50.14 pgd10_eps0.01 98.23 pgd10_eps0.02 96.74 pgd10_eps0.05 65.49 pgd10_eps0.1 3.67 | 2s
+  attack batch 24/63 | clean 99.48 | fgsm_eps0.01 98.70 fgsm_eps0.02 97.53 fgsm_eps0.05 87.63 fgsm_eps0.1 50.13 pgd10_eps0.01 98.31 pgd10_eps0.02 96.61 pgd10_eps0.05 65.36 pgd10_eps0.1 3.78 | 2s
+  attack batch 25/63 | clean 99.38 | fgsm_eps0.01 98.62 fgsm_eps0.02 97.50 fgsm_eps0.05 87.62 fgsm_eps0.1 50.00 pgd10_eps0.01 98.25 pgd10_eps0.02 96.50 pgd10_eps0.05 65.00 pgd10_eps0.1 3.62 | 2s
+  attack batch 26/63 | clean 99.40 | fgsm_eps0.01 98.68 fgsm_eps0.02 97.48 fgsm_eps0.05 87.50 fgsm_eps0.1 49.52 pgd10_eps0.01 98.32 pgd10_eps0.02 96.51 pgd10_eps0.05 65.14 pgd10_eps0.1 3.61 | 2s
+  attack batch 27/63 | clean 99.42 | fgsm_eps0.01 98.73 fgsm_eps0.02 97.45 fgsm_eps0.05 87.27 fgsm_eps0.1 48.96 pgd10_eps0.01 98.38 pgd10_eps0.02 96.30 pgd10_eps0.05 64.93 pgd10_eps0.1 3.47 | 2s
+  attack batch 28/63 | clean 99.44 | fgsm_eps0.01 98.77 fgsm_eps0.02 97.43 fgsm_eps0.05 87.50 fgsm_eps0.1 49.22 pgd10_eps0.01 98.33 pgd10_eps0.02 96.32 pgd10_eps0.05 65.18 pgd10_eps0.1 3.46 | 2s
+  attack batch 29/63 | clean 99.35 | fgsm_eps0.01 98.71 fgsm_eps0.02 97.41 fgsm_eps0.05 87.61 fgsm_eps0.1 49.46 pgd10_eps0.01 98.28 pgd10_eps0.02 96.34 pgd10_eps0.05 65.09 pgd10_eps0.1 3.66 | 2s
+  attack batch 30/63 | clean 99.38 | fgsm_eps0.01 98.75 fgsm_eps0.02 97.50 fgsm_eps0.05 87.60 fgsm_eps0.1 49.38 pgd10_eps0.01 98.33 pgd10_eps0.02 96.35 pgd10_eps0.05 65.21 pgd10_eps0.1 3.54 | 2s
+  attack batch 31/63 | clean 99.40 | fgsm_eps0.01 98.79 fgsm_eps0.02 97.48 fgsm_eps0.05 87.80 fgsm_eps0.1 48.79 pgd10_eps0.01 98.39 pgd10_eps0.02 96.37 pgd10_eps0.05 65.22 pgd10_eps0.1 3.63 | 2s
+  attack batch 32/63 | clean 99.41 | fgsm_eps0.01 98.83 fgsm_eps0.02 97.46 fgsm_eps0.05 87.70 fgsm_eps0.1 48.44 pgd10_eps0.01 98.44 pgd10_eps0.02 96.39 pgd10_eps0.05 65.33 pgd10_eps0.1 3.52 | 2s
+  attack batch 33/63 | clean 99.34 | fgsm_eps0.01 98.77 fgsm_eps0.02 97.35 fgsm_eps0.05 87.88 fgsm_eps0.1 48.67 pgd10_eps0.01 98.39 pgd10_eps0.02 96.31 pgd10_eps0.05 65.53 pgd10_eps0.1 3.50 | 3s
+  attack batch 34/63 | clean 99.36 | fgsm_eps0.01 98.71 fgsm_eps0.02 97.15 fgsm_eps0.05 87.41 fgsm_eps0.1 48.25 pgd10_eps0.01 98.25 pgd10_eps0.02 96.05 pgd10_eps0.05 65.07 pgd10_eps0.1 3.40 | 3s
+  attack batch 35/63 | clean 99.38 | fgsm_eps0.01 98.75 fgsm_eps0.02 97.14 fgsm_eps0.05 87.68 fgsm_eps0.1 48.39 pgd10_eps0.01 98.30 pgd10_eps0.02 96.07 pgd10_eps0.05 65.09 pgd10_eps0.1 3.39 | 3s
+  attack batch 36/63 | clean 99.39 | fgsm_eps0.01 98.78 fgsm_eps0.02 97.22 fgsm_eps0.05 87.93 fgsm_eps0.1 48.96 pgd10_eps0.01 98.35 pgd10_eps0.02 96.18 pgd10_eps0.05 65.62 pgd10_eps0.1 3.39 | 3s
+  attack batch 37/63 | clean 99.41 | fgsm_eps0.01 98.82 fgsm_eps0.02 97.30 fgsm_eps0.05 87.75 fgsm_eps0.1 48.56 pgd10_eps0.01 98.40 pgd10_eps0.02 96.28 pgd10_eps0.05 65.29 pgd10_eps0.1 3.38 | 3s
+  attack batch 38/63 | clean 99.42 | fgsm_eps0.01 98.85 fgsm_eps0.02 97.37 fgsm_eps0.05 87.58 fgsm_eps0.1 48.52 pgd10_eps0.01 98.44 pgd10_eps0.02 96.38 pgd10_eps0.05 65.13 pgd10_eps0.1 3.37 | 3s
+  attack batch 39/63 | clean 99.44 | fgsm_eps0.01 98.72 fgsm_eps0.02 97.28 fgsm_eps0.05 87.26 fgsm_eps0.1 48.16 pgd10_eps0.01 98.32 pgd10_eps0.02 96.23 pgd10_eps0.05 64.90 pgd10_eps0.1 3.29 | 3s
+  attack batch 40/63 | clean 99.38 | fgsm_eps0.01 98.67 fgsm_eps0.02 97.27 fgsm_eps0.05 87.27 fgsm_eps0.1 48.36 pgd10_eps0.01 98.28 pgd10_eps0.02 96.17 pgd10_eps0.05 65.08 pgd10_eps0.1 3.28 | 3s
+  attack batch 41/63 | clean 99.39 | fgsm_eps0.01 98.63 fgsm_eps0.02 97.18 fgsm_eps0.05 86.81 fgsm_eps0.1 47.87 pgd10_eps0.01 98.25 pgd10_eps0.02 95.96 pgd10_eps0.05 64.63 pgd10_eps0.1 3.43 | 3s
+  attack batch 42/63 | clean 99.40 | fgsm_eps0.01 98.66 fgsm_eps0.02 97.25 fgsm_eps0.05 86.90 fgsm_eps0.1 48.21 pgd10_eps0.01 98.29 pgd10_eps0.02 95.98 pgd10_eps0.05 64.81 pgd10_eps0.1 3.50 | 3s
+  attack batch 43/63 | clean 99.35 | fgsm_eps0.01 98.55 fgsm_eps0.02 97.02 fgsm_eps0.05 86.63 fgsm_eps0.1 48.47 pgd10_eps0.01 98.18 pgd10_eps0.02 95.78 pgd10_eps0.05 64.75 pgd10_eps0.1 3.49 | 3s
+  attack batch 44/63 | clean 99.29 | fgsm_eps0.01 98.51 fgsm_eps0.02 97.02 fgsm_eps0.05 86.58 fgsm_eps0.1 48.37 pgd10_eps0.01 98.15 pgd10_eps0.02 95.74 pgd10_eps0.05 64.84 pgd10_eps0.1 3.48 | 3s
+  attack batch 45/63 | clean 99.31 | fgsm_eps0.01 98.54 fgsm_eps0.02 97.08 fgsm_eps0.05 86.74 fgsm_eps0.1 48.89 pgd10_eps0.01 98.19 pgd10_eps0.02 95.83 pgd10_eps0.05 65.14 pgd10_eps0.1 3.40 | 4s
+  attack batch 46/63 | clean 99.32 | fgsm_eps0.01 98.57 fgsm_eps0.02 97.15 fgsm_eps0.05 86.75 fgsm_eps0.1 48.85 pgd10_eps0.01 98.23 pgd10_eps0.02 95.92 pgd10_eps0.05 65.22 pgd10_eps0.1 3.40 | 4s
+  attack batch 47/63 | clean 99.34 | fgsm_eps0.01 98.60 fgsm_eps0.02 97.14 fgsm_eps0.05 86.90 fgsm_eps0.1 48.74 pgd10_eps0.01 98.20 pgd10_eps0.02 95.94 pgd10_eps0.05 65.23 pgd10_eps0.1 3.32 | 4s
+  attack batch 48/63 | clean 99.35 | fgsm_eps0.01 98.63 fgsm_eps0.02 97.20 fgsm_eps0.05 87.04 fgsm_eps0.1 49.28 pgd10_eps0.01 98.24 pgd10_eps0.02 96.03 pgd10_eps0.05 65.62 pgd10_eps0.1 3.45 | 4s
+  attack batch 49/63 | clean 99.23 | fgsm_eps0.01 98.47 fgsm_eps0.02 97.00 fgsm_eps0.05 86.80 fgsm_eps0.1 49.11 pgd10_eps0.01 98.09 pgd10_eps0.02 95.85 pgd10_eps0.05 65.56 pgd10_eps0.1 3.44 | 4s
+  attack batch 50/63 | clean 99.25 | fgsm_eps0.01 98.50 fgsm_eps0.02 97.06 fgsm_eps0.05 86.94 fgsm_eps0.1 49.19 pgd10_eps0.01 98.12 pgd10_eps0.02 95.88 pgd10_eps0.05 65.81 pgd10_eps0.1 3.44 | 4s
+  attack batch 51/63 | clean 99.26 | fgsm_eps0.01 98.53 fgsm_eps0.02 97.06 fgsm_eps0.05 86.95 fgsm_eps0.1 49.33 pgd10_eps0.01 98.16 pgd10_eps0.02 95.89 pgd10_eps0.05 65.81 pgd10_eps0.1 3.49 | 4s
+  attack batch 52/63 | clean 99.28 | fgsm_eps0.01 98.44 fgsm_eps0.02 97.00 fgsm_eps0.05 87.08 fgsm_eps0.1 49.70 pgd10_eps0.01 98.08 pgd10_eps0.02 95.85 pgd10_eps0.05 66.17 pgd10_eps0.1 3.55 | 4s
+  attack batch 53/63 | clean 99.17 | fgsm_eps0.01 98.29 fgsm_eps0.02 96.88 fgsm_eps0.05 87.09 fgsm_eps0.1 49.47 pgd10_eps0.01 97.94 pgd10_eps0.02 95.75 pgd10_eps0.05 66.04 pgd10_eps0.1 3.66 | 4s
+  attack batch 54/63 | clean 99.19 | fgsm_eps0.01 98.32 fgsm_eps0.02 96.88 fgsm_eps0.05 86.98 fgsm_eps0.1 49.31 pgd10_eps0.01 97.97 pgd10_eps0.02 95.78 pgd10_eps0.05 65.97 pgd10_eps0.1 3.59 | 4s
+  attack batch 55/63 | clean 99.20 | fgsm_eps0.01 98.35 fgsm_eps0.02 96.93 fgsm_eps0.05 86.88 fgsm_eps0.1 49.32 pgd10_eps0.01 98.01 pgd10_eps0.02 95.85 pgd10_eps0.05 65.80 pgd10_eps0.1 3.52 | 4s
+  attack batch 56/63 | clean 99.22 | fgsm_eps0.01 98.38 fgsm_eps0.02 96.99 fgsm_eps0.05 86.94 fgsm_eps0.1 49.55 pgd10_eps0.01 98.05 pgd10_eps0.02 95.93 pgd10_eps0.05 65.90 pgd10_eps0.1 3.52 | 4s
+  attack batch 57/63 | clean 99.18 | fgsm_eps0.01 98.36 fgsm_eps0.02 96.98 fgsm_eps0.05 87.06 fgsm_eps0.1 49.62 pgd10_eps0.01 98.03 pgd10_eps0.02 95.94 pgd10_eps0.05 65.90 pgd10_eps0.1 3.56 | 5s
+  attack batch 58/63 | clean 99.08 | fgsm_eps0.01 98.28 fgsm_eps0.02 96.93 fgsm_eps0.05 87.02 fgsm_eps0.1 49.52 pgd10_eps0.01 97.95 pgd10_eps0.02 95.91 pgd10_eps0.05 65.84 pgd10_eps0.1 3.50 | 5s
+  attack batch 59/63 | clean 99.05 | fgsm_eps0.01 98.20 fgsm_eps0.02 96.82 fgsm_eps0.05 86.86 fgsm_eps0.1 49.58 pgd10_eps0.01 97.88 pgd10_eps0.02 95.76 pgd10_eps0.05 65.89 pgd10_eps0.1 3.44 | 5s
+  attack batch 60/63 | clean 99.06 | fgsm_eps0.01 98.23 fgsm_eps0.02 96.82 fgsm_eps0.05 86.67 fgsm_eps0.1 49.48 pgd10_eps0.01 97.92 pgd10_eps0.02 95.78 pgd10_eps0.05 65.83 pgd10_eps0.1 3.44 | 5s
+  attack batch 61/63 | clean 99.08 | fgsm_eps0.01 98.26 fgsm_eps0.02 96.77 fgsm_eps0.05 86.68 fgsm_eps0.1 49.44 pgd10_eps0.01 97.95 pgd10_eps0.02 95.75 pgd10_eps0.05 65.98 pgd10_eps0.1 3.59 | 5s
+  attack batch 62/63 | clean 99.09 | fgsm_eps0.01 98.29 fgsm_eps0.02 96.77 fgsm_eps0.05 86.69 fgsm_eps0.1 49.24 pgd10_eps0.01 97.98 pgd10_eps0.02 95.72 pgd10_eps0.05 66.03 pgd10_eps0.1 3.58 | 5s
+  attack batch 63/63 | clean 99.10 | fgsm_eps0.01 98.30 fgsm_eps0.02 96.80 fgsm_eps0.05 86.75 fgsm_eps0.1 49.40 pgd10_eps0.01 98.00 pgd10_eps0.02 95.75 pgd10_eps0.05 66.20 pgd10_eps0.1 3.55 | 5s
+[CNN1420_mnist] attack done in 5s -> CNN1420_mnist_attack.json
+[CNN1021_mnist] cnn mnist epoch 39 params 9370 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\mnist_w10_21_lr3e-3_seed0\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 100.00 | fgsm_eps0.01 96.88 fgsm_eps0.02 93.75 fgsm_eps0.05 68.75 fgsm_eps0.1 34.38 pgd10_eps0.01 96.88 pgd10_eps0.02 87.50 pgd10_eps0.05 53.12 pgd10_eps0.1 3.12 | 0s
+  attack batch 2/63 | clean 100.00 | fgsm_eps0.01 98.44 fgsm_eps0.02 95.31 fgsm_eps0.05 81.25 fgsm_eps0.1 46.88 pgd10_eps0.01 98.44 pgd10_eps0.02 92.19 pgd10_eps0.05 60.94 pgd10_eps0.1 7.81 | 0s
+  attack batch 3/63 | clean 98.96 | fgsm_eps0.01 97.92 fgsm_eps0.02 95.83 fgsm_eps0.05 82.29 fgsm_eps0.1 46.88 pgd10_eps0.01 97.92 pgd10_eps0.02 93.75 pgd10_eps0.05 61.46 pgd10_eps0.1 6.25 | 0s
+  attack batch 4/63 | clean 99.22 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.88 fgsm_eps0.05 79.69 fgsm_eps0.1 46.88 pgd10_eps0.01 98.44 pgd10_eps0.02 95.31 pgd10_eps0.05 60.94 pgd10_eps0.1 5.47 | 0s
+  attack batch 5/63 | clean 99.38 | fgsm_eps0.01 98.75 fgsm_eps0.02 97.50 fgsm_eps0.05 82.50 fgsm_eps0.1 44.38 pgd10_eps0.01 98.75 pgd10_eps0.02 96.25 pgd10_eps0.05 59.38 pgd10_eps0.1 4.38 | 0s
+  attack batch 6/63 | clean 98.96 | fgsm_eps0.01 98.44 fgsm_eps0.02 97.40 fgsm_eps0.05 82.81 fgsm_eps0.1 43.75 pgd10_eps0.01 98.44 pgd10_eps0.02 96.35 pgd10_eps0.05 57.29 pgd10_eps0.1 3.65 | 1s
+  attack batch 7/63 | clean 98.66 | fgsm_eps0.01 98.21 fgsm_eps0.02 97.32 fgsm_eps0.05 83.48 fgsm_eps0.1 43.30 pgd10_eps0.01 98.21 pgd10_eps0.02 96.43 pgd10_eps0.05 58.48 pgd10_eps0.1 3.12 | 1s
+  attack batch 8/63 | clean 98.83 | fgsm_eps0.01 98.05 fgsm_eps0.02 96.88 fgsm_eps0.05 84.77 fgsm_eps0.1 45.31 pgd10_eps0.01 98.05 pgd10_eps0.02 96.09 pgd10_eps0.05 58.20 pgd10_eps0.1 3.91 | 1s
+  attack batch 9/63 | clean 98.96 | fgsm_eps0.01 98.26 fgsm_eps0.02 97.22 fgsm_eps0.05 82.29 fgsm_eps0.1 42.71 pgd10_eps0.01 98.26 pgd10_eps0.02 96.53 pgd10_eps0.05 55.90 pgd10_eps0.1 3.82 | 1s
+  attack batch 10/63 | clean 99.06 | fgsm_eps0.01 98.44 fgsm_eps0.02 97.50 fgsm_eps0.05 82.81 fgsm_eps0.1 43.12 pgd10_eps0.01 98.44 pgd10_eps0.02 96.56 pgd10_eps0.05 56.56 pgd10_eps0.1 3.75 | 1s
+  attack batch 11/63 | clean 99.15 | fgsm_eps0.01 98.01 fgsm_eps0.02 97.16 fgsm_eps0.05 82.67 fgsm_eps0.1 43.47 pgd10_eps0.01 98.01 pgd10_eps0.02 96.31 pgd10_eps0.05 57.39 pgd10_eps0.1 3.69 | 1s
+  attack batch 12/63 | clean 99.22 | fgsm_eps0.01 98.18 fgsm_eps0.02 96.61 fgsm_eps0.05 83.07 fgsm_eps0.1 43.75 pgd10_eps0.01 98.18 pgd10_eps0.02 95.83 pgd10_eps0.05 58.07 pgd10_eps0.1 3.91 | 1s
+  attack batch 13/63 | clean 99.28 | fgsm_eps0.01 98.08 fgsm_eps0.02 96.63 fgsm_eps0.05 82.93 fgsm_eps0.1 43.51 pgd10_eps0.01 98.08 pgd10_eps0.02 95.67 pgd10_eps0.05 57.21 pgd10_eps0.1 3.61 | 1s
+  attack batch 14/63 | clean 99.33 | fgsm_eps0.01 98.21 fgsm_eps0.02 96.88 fgsm_eps0.05 82.59 fgsm_eps0.1 43.53 pgd10_eps0.01 98.21 pgd10_eps0.02 95.76 pgd10_eps0.05 57.59 pgd10_eps0.1 3.57 | 1s
+  attack batch 15/63 | clean 99.38 | fgsm_eps0.01 98.33 fgsm_eps0.02 97.08 fgsm_eps0.05 83.12 fgsm_eps0.1 43.54 pgd10_eps0.01 98.33 pgd10_eps0.02 95.83 pgd10_eps0.05 58.33 pgd10_eps0.1 3.33 | 1s
+  attack batch 16/63 | clean 99.41 | fgsm_eps0.01 98.24 fgsm_eps0.02 96.88 fgsm_eps0.05 83.40 fgsm_eps0.1 44.53 pgd10_eps0.01 98.05 pgd10_eps0.02 95.70 pgd10_eps0.05 58.79 pgd10_eps0.1 3.71 | 1s
+  attack batch 17/63 | clean 99.45 | fgsm_eps0.01 98.16 fgsm_eps0.02 96.88 fgsm_eps0.05 83.27 fgsm_eps0.1 44.67 pgd10_eps0.01 97.98 pgd10_eps0.02 95.77 pgd10_eps0.05 58.46 pgd10_eps0.1 3.68 | 1s
+  attack batch 18/63 | clean 99.48 | fgsm_eps0.01 98.09 fgsm_eps0.02 96.88 fgsm_eps0.05 83.16 fgsm_eps0.1 44.62 pgd10_eps0.01 97.92 pgd10_eps0.02 95.83 pgd10_eps0.05 58.33 pgd10_eps0.1 3.82 | 2s
+  attack batch 19/63 | clean 99.51 | fgsm_eps0.01 98.19 fgsm_eps0.02 96.88 fgsm_eps0.05 83.72 fgsm_eps0.1 44.41 pgd10_eps0.01 97.86 pgd10_eps0.02 95.89 pgd10_eps0.05 58.55 pgd10_eps0.1 3.78 | 2s
+  attack batch 20/63 | clean 99.53 | fgsm_eps0.01 98.28 fgsm_eps0.02 97.03 fgsm_eps0.05 83.75 fgsm_eps0.1 44.84 pgd10_eps0.01 97.97 pgd10_eps0.02 96.09 pgd10_eps0.05 58.91 pgd10_eps0.1 3.75 | 2s
+  attack batch 21/63 | clean 99.40 | fgsm_eps0.01 98.21 fgsm_eps0.02 97.02 fgsm_eps0.05 84.08 fgsm_eps0.1 45.09 pgd10_eps0.01 97.92 pgd10_eps0.02 96.13 pgd10_eps0.05 59.23 pgd10_eps0.1 3.57 | 2s
+  attack batch 22/63 | clean 99.29 | fgsm_eps0.01 98.15 fgsm_eps0.02 96.73 fgsm_eps0.05 83.52 fgsm_eps0.1 45.17 pgd10_eps0.01 97.87 pgd10_eps0.02 95.74 pgd10_eps0.05 58.66 pgd10_eps0.1 3.69 | 2s
+  attack batch 23/63 | clean 99.32 | fgsm_eps0.01 98.23 fgsm_eps0.02 96.60 fgsm_eps0.05 83.02 fgsm_eps0.1 45.11 pgd10_eps0.01 97.96 pgd10_eps0.02 95.38 pgd10_eps0.05 58.56 pgd10_eps0.1 3.80 | 2s
+  attack batch 24/63 | clean 99.35 | fgsm_eps0.01 98.31 fgsm_eps0.02 96.61 fgsm_eps0.05 83.20 fgsm_eps0.1 44.92 pgd10_eps0.01 98.05 pgd10_eps0.02 95.44 pgd10_eps0.05 58.33 pgd10_eps0.1 4.04 | 2s
+  attack batch 25/63 | clean 99.38 | fgsm_eps0.01 98.38 fgsm_eps0.02 96.50 fgsm_eps0.05 83.38 fgsm_eps0.1 44.75 pgd10_eps0.01 98.12 pgd10_eps0.02 95.38 pgd10_eps0.05 58.25 pgd10_eps0.1 3.88 | 2s
+  attack batch 26/63 | clean 99.40 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.63 fgsm_eps0.05 83.41 fgsm_eps0.1 44.71 pgd10_eps0.01 98.20 pgd10_eps0.02 95.55 pgd10_eps0.05 58.65 pgd10_eps0.1 3.97 | 2s
+  attack batch 27/63 | clean 99.42 | fgsm_eps0.01 98.50 fgsm_eps0.02 96.76 fgsm_eps0.05 82.99 fgsm_eps0.1 44.56 pgd10_eps0.01 98.26 pgd10_eps0.02 95.60 pgd10_eps0.05 58.45 pgd10_eps0.1 4.17 | 2s
+  attack batch 28/63 | clean 99.44 | fgsm_eps0.01 98.55 fgsm_eps0.02 96.88 fgsm_eps0.05 83.04 fgsm_eps0.1 44.75 pgd10_eps0.01 98.33 pgd10_eps0.02 95.76 pgd10_eps0.05 58.59 pgd10_eps0.1 4.35 | 2s
+  attack batch 29/63 | clean 99.35 | fgsm_eps0.01 98.38 fgsm_eps0.02 96.66 fgsm_eps0.05 83.30 fgsm_eps0.1 44.50 pgd10_eps0.01 98.17 pgd10_eps0.02 95.58 pgd10_eps0.05 58.41 pgd10_eps0.1 4.53 | 3s
+  attack batch 30/63 | clean 99.38 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.67 fgsm_eps0.05 83.44 fgsm_eps0.1 44.48 pgd10_eps0.01 98.12 pgd10_eps0.02 95.62 pgd10_eps0.05 58.23 pgd10_eps0.1 4.38 | 3s
+  attack batch 31/63 | clean 99.40 | fgsm_eps0.01 98.49 fgsm_eps0.02 96.77 fgsm_eps0.05 83.67 fgsm_eps0.1 44.25 pgd10_eps0.01 98.19 pgd10_eps0.02 95.67 pgd10_eps0.05 58.47 pgd10_eps0.1 4.44 | 3s
+  attack batch 32/63 | clean 99.41 | fgsm_eps0.01 98.54 fgsm_eps0.02 96.88 fgsm_eps0.05 83.69 fgsm_eps0.1 44.34 pgd10_eps0.01 98.24 pgd10_eps0.02 95.51 pgd10_eps0.05 58.11 pgd10_eps0.1 4.30 | 3s
+  attack batch 33/63 | clean 99.34 | fgsm_eps0.01 98.39 fgsm_eps0.02 96.78 fgsm_eps0.05 83.71 fgsm_eps0.1 44.22 pgd10_eps0.01 98.11 pgd10_eps0.02 95.45 pgd10_eps0.05 58.33 pgd10_eps0.1 4.17 | 3s
+  attack batch 34/63 | clean 99.36 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.69 fgsm_eps0.05 83.55 fgsm_eps0.1 44.30 pgd10_eps0.01 98.07 pgd10_eps0.02 95.40 pgd10_eps0.05 58.36 pgd10_eps0.1 4.14 | 3s
+  attack batch 35/63 | clean 99.38 | fgsm_eps0.01 98.39 fgsm_eps0.02 96.61 fgsm_eps0.05 83.39 fgsm_eps0.1 44.29 pgd10_eps0.01 98.04 pgd10_eps0.02 95.36 pgd10_eps0.05 58.13 pgd10_eps0.1 4.20 | 3s
+  attack batch 36/63 | clean 99.39 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.70 fgsm_eps0.05 83.77 fgsm_eps0.1 44.70 pgd10_eps0.01 98.09 pgd10_eps0.02 95.49 pgd10_eps0.05 58.68 pgd10_eps0.1 4.34 | 3s
+  attack batch 37/63 | clean 99.32 | fgsm_eps0.01 98.40 fgsm_eps0.02 96.71 fgsm_eps0.05 83.78 fgsm_eps0.1 44.68 pgd10_eps0.01 98.06 pgd10_eps0.02 95.52 pgd10_eps0.05 58.28 pgd10_eps0.1 4.22 | 3s
+  attack batch 38/63 | clean 99.34 | fgsm_eps0.01 98.44 fgsm_eps0.02 96.71 fgsm_eps0.05 83.96 fgsm_eps0.1 44.74 pgd10_eps0.01 98.11 pgd10_eps0.02 95.56 pgd10_eps0.05 58.47 pgd10_eps0.1 4.11 | 3s
+  attack batch 39/63 | clean 99.28 | fgsm_eps0.01 98.24 fgsm_eps0.02 96.55 fgsm_eps0.05 83.57 fgsm_eps0.1 44.79 pgd10_eps0.01 97.92 pgd10_eps0.02 95.27 pgd10_eps0.05 58.41 pgd10_eps0.1 4.01 | 3s
+  attack batch 40/63 | clean 99.30 | fgsm_eps0.01 98.12 fgsm_eps0.02 96.41 fgsm_eps0.05 83.52 fgsm_eps0.1 44.77 pgd10_eps0.01 97.81 pgd10_eps0.02 95.16 pgd10_eps0.05 58.52 pgd10_eps0.1 4.06 | 4s
+  attack batch 41/63 | clean 99.31 | fgsm_eps0.01 98.17 fgsm_eps0.02 96.42 fgsm_eps0.05 83.23 fgsm_eps0.1 44.51 pgd10_eps0.01 97.87 pgd10_eps0.02 95.20 pgd10_eps0.05 58.38 pgd10_eps0.1 4.12 | 4s
+  attack batch 42/63 | clean 99.33 | fgsm_eps0.01 98.21 fgsm_eps0.02 96.50 fgsm_eps0.05 83.41 fgsm_eps0.1 44.79 pgd10_eps0.01 97.92 pgd10_eps0.02 95.31 pgd10_eps0.05 58.56 pgd10_eps0.1 4.17 | 4s
+  attack batch 43/63 | clean 99.27 | fgsm_eps0.01 98.18 fgsm_eps0.02 96.37 fgsm_eps0.05 83.36 fgsm_eps0.1 44.55 pgd10_eps0.01 97.89 pgd10_eps0.02 95.13 pgd10_eps0.05 58.50 pgd10_eps0.1 4.22 | 4s
+  attack batch 44/63 | clean 99.29 | fgsm_eps0.01 98.22 fgsm_eps0.02 96.45 fgsm_eps0.05 83.45 fgsm_eps0.1 44.39 pgd10_eps0.01 97.94 pgd10_eps0.02 95.17 pgd10_eps0.05 58.24 pgd10_eps0.1 4.26 | 4s
+  attack batch 45/63 | clean 99.31 | fgsm_eps0.01 98.26 fgsm_eps0.02 96.53 fgsm_eps0.05 83.61 fgsm_eps0.1 44.51 pgd10_eps0.01 97.99 pgd10_eps0.02 95.21 pgd10_eps0.05 58.33 pgd10_eps0.1 4.38 | 4s
+  attack batch 46/63 | clean 99.32 | fgsm_eps0.01 98.30 fgsm_eps0.02 96.54 fgsm_eps0.05 83.70 fgsm_eps0.1 44.57 pgd10_eps0.01 98.03 pgd10_eps0.02 95.24 pgd10_eps0.05 58.49 pgd10_eps0.1 4.28 | 4s
+  attack batch 47/63 | clean 99.34 | fgsm_eps0.01 98.34 fgsm_eps0.02 96.61 fgsm_eps0.05 83.84 fgsm_eps0.1 44.28 pgd10_eps0.01 98.07 pgd10_eps0.02 95.28 pgd10_eps0.05 58.44 pgd10_eps0.1 4.19 | 4s
+  attack batch 48/63 | clean 99.35 | fgsm_eps0.01 98.37 fgsm_eps0.02 96.68 fgsm_eps0.05 83.92 fgsm_eps0.1 44.47 pgd10_eps0.01 98.11 pgd10_eps0.02 95.38 pgd10_eps0.05 58.46 pgd10_eps0.1 4.23 | 4s
+  attack batch 49/63 | clean 99.30 | fgsm_eps0.01 98.34 fgsm_eps0.02 96.62 fgsm_eps0.05 83.80 fgsm_eps0.1 44.45 pgd10_eps0.01 98.09 pgd10_eps0.02 95.28 pgd10_eps0.05 58.35 pgd10_eps0.1 4.15 | 4s
+  attack batch 50/63 | clean 99.31 | fgsm_eps0.01 98.38 fgsm_eps0.02 96.62 fgsm_eps0.05 84.00 fgsm_eps0.1 44.69 pgd10_eps0.01 98.06 pgd10_eps0.02 95.31 pgd10_eps0.05 58.75 pgd10_eps0.1 4.12 | 4s
+  attack batch 51/63 | clean 99.33 | fgsm_eps0.01 98.41 fgsm_eps0.02 96.69 fgsm_eps0.05 84.07 fgsm_eps0.1 44.67 pgd10_eps0.01 98.10 pgd10_eps0.02 95.40 pgd10_eps0.05 58.76 pgd10_eps0.1 4.11 | 4s
+  attack batch 52/63 | clean 99.34 | fgsm_eps0.01 98.38 fgsm_eps0.02 96.63 fgsm_eps0.05 84.13 fgsm_eps0.1 44.77 pgd10_eps0.01 98.02 pgd10_eps0.02 95.37 pgd10_eps0.05 59.07 pgd10_eps0.1 4.15 | 4s
+  attack batch 53/63 | clean 99.29 | fgsm_eps0.01 98.29 fgsm_eps0.02 96.52 fgsm_eps0.05 84.20 fgsm_eps0.1 44.81 pgd10_eps0.01 97.94 pgd10_eps0.02 95.28 pgd10_eps0.05 59.20 pgd10_eps0.1 4.07 | 4s
+  attack batch 54/63 | clean 99.31 | fgsm_eps0.01 98.32 fgsm_eps0.02 96.59 fgsm_eps0.05 84.14 fgsm_eps0.1 44.85 pgd10_eps0.01 97.97 pgd10_eps0.02 95.31 pgd10_eps0.05 59.20 pgd10_eps0.1 4.05 | 4s
+  attack batch 55/63 | clean 99.32 | fgsm_eps0.01 98.35 fgsm_eps0.02 96.65 fgsm_eps0.05 84.20 fgsm_eps0.1 44.77 pgd10_eps0.01 98.01 pgd10_eps0.02 95.34 pgd10_eps0.05 59.38 pgd10_eps0.1 3.98 | 5s
+  attack batch 56/63 | clean 99.33 | fgsm_eps0.01 98.38 fgsm_eps0.02 96.65 fgsm_eps0.05 84.32 fgsm_eps0.1 44.70 pgd10_eps0.01 98.05 pgd10_eps0.02 95.37 pgd10_eps0.05 59.54 pgd10_eps0.1 3.96 | 5s
+  attack batch 57/63 | clean 99.29 | fgsm_eps0.01 98.36 fgsm_eps0.02 96.66 fgsm_eps0.05 84.38 fgsm_eps0.1 44.85 pgd10_eps0.01 98.03 pgd10_eps0.02 95.39 pgd10_eps0.05 59.48 pgd10_eps0.1 3.89 | 5s
+  attack batch 58/63 | clean 99.25 | fgsm_eps0.01 98.28 fgsm_eps0.02 96.61 fgsm_eps0.05 84.32 fgsm_eps0.1 44.83 pgd10_eps0.01 97.95 pgd10_eps0.02 95.37 pgd10_eps0.05 59.38 pgd10_eps0.1 3.83 | 5s
+  attack batch 59/63 | clean 99.21 | fgsm_eps0.01 98.20 fgsm_eps0.02 96.56 fgsm_eps0.05 84.16 fgsm_eps0.1 44.44 pgd10_eps0.01 97.88 pgd10_eps0.02 95.29 pgd10_eps0.05 59.11 pgd10_eps0.1 3.87 | 5s
+  attack batch 60/63 | clean 99.22 | fgsm_eps0.01 98.12 fgsm_eps0.02 96.46 fgsm_eps0.05 84.01 fgsm_eps0.1 44.38 pgd10_eps0.01 97.81 pgd10_eps0.02 95.10 pgd10_eps0.05 59.01 pgd10_eps0.1 3.91 | 5s
+  attack batch 61/63 | clean 99.23 | fgsm_eps0.01 98.16 fgsm_eps0.02 96.52 fgsm_eps0.05 84.07 fgsm_eps0.1 44.57 pgd10_eps0.01 97.85 pgd10_eps0.02 95.13 pgd10_eps0.05 59.07 pgd10_eps0.1 4.00 | 5s
+  attack batch 62/63 | clean 99.24 | fgsm_eps0.01 98.14 fgsm_eps0.02 96.52 fgsm_eps0.05 83.97 fgsm_eps0.1 44.46 pgd10_eps0.01 97.83 pgd10_eps0.02 95.16 pgd10_eps0.05 58.97 pgd10_eps0.1 3.93 | 5s
+  attack batch 63/63 | clean 99.25 | fgsm_eps0.01 98.15 fgsm_eps0.02 96.55 fgsm_eps0.05 84.10 fgsm_eps0.1 44.60 pgd10_eps0.01 97.85 pgd10_eps0.02 95.20 pgd10_eps0.05 59.05 pgd10_eps0.1 3.95 | 5s
+[CNN1021_mnist] attack done in 5s -> CNN1021_mnist_attack.json
+[S1_fashion] qcnn fashion epoch 44 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\fashion_S1_samebasis\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 87.50 | fgsm_eps0.01 53.12 fgsm_eps0.02 37.50 fgsm_eps0.05 6.25 fgsm_eps0.1 0.00 pgd10_eps0.01 50.00 pgd10_eps0.02 28.12 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 37s
+  attack batch 2/63 | clean 87.50 | fgsm_eps0.01 57.81 fgsm_eps0.02 37.50 fgsm_eps0.05 6.25 fgsm_eps0.1 1.56 pgd10_eps0.01 54.69 pgd10_eps0.02 28.12 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 74s
+  attack batch 3/63 | clean 87.50 | fgsm_eps0.01 57.29 fgsm_eps0.02 34.38 fgsm_eps0.05 6.25 fgsm_eps0.1 1.04 pgd10_eps0.01 55.21 pgd10_eps0.02 26.04 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 111s
+  attack batch 4/63 | clean 89.06 | fgsm_eps0.01 57.81 fgsm_eps0.02 34.38 fgsm_eps0.05 7.03 fgsm_eps0.1 2.34 pgd10_eps0.01 56.25 pgd10_eps0.02 27.34 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 148s
+  attack batch 5/63 | clean 89.38 | fgsm_eps0.01 59.38 fgsm_eps0.02 33.75 fgsm_eps0.05 6.88 fgsm_eps0.1 2.50 pgd10_eps0.01 57.50 pgd10_eps0.02 28.12 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 186s
+  attack batch 6/63 | clean 89.06 | fgsm_eps0.01 58.85 fgsm_eps0.02 32.29 fgsm_eps0.05 7.29 fgsm_eps0.1 2.60 pgd10_eps0.01 56.25 pgd10_eps0.02 27.08 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 224s
+  attack batch 7/63 | clean 89.73 | fgsm_eps0.01 60.71 fgsm_eps0.02 32.59 fgsm_eps0.05 6.70 fgsm_eps0.1 2.68 pgd10_eps0.01 57.59 pgd10_eps0.02 26.34 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 263s
+  attack batch 8/63 | clean 89.45 | fgsm_eps0.01 59.77 fgsm_eps0.02 32.03 fgsm_eps0.05 7.42 fgsm_eps0.1 2.73 pgd10_eps0.01 56.64 pgd10_eps0.02 24.61 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 301s
+  attack batch 9/63 | clean 89.58 | fgsm_eps0.01 60.07 fgsm_eps0.02 31.25 fgsm_eps0.05 7.29 fgsm_eps0.1 2.43 pgd10_eps0.01 56.94 pgd10_eps0.02 23.26 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 338s
+  attack batch 10/63 | clean 89.69 | fgsm_eps0.01 61.25 fgsm_eps0.02 30.94 fgsm_eps0.05 7.19 fgsm_eps0.1 2.19 pgd10_eps0.01 58.13 pgd10_eps0.02 22.81 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 376s
+  attack batch 11/63 | clean 90.06 | fgsm_eps0.01 62.22 fgsm_eps0.02 31.82 fgsm_eps0.05 7.67 fgsm_eps0.1 2.27 pgd10_eps0.01 58.81 pgd10_eps0.02 23.86 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 413s
+  attack batch 12/63 | clean 90.36 | fgsm_eps0.01 62.50 fgsm_eps0.02 31.77 fgsm_eps0.05 7.55 fgsm_eps0.1 2.34 pgd10_eps0.01 59.38 pgd10_eps0.02 23.70 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 449s
+  attack batch 13/63 | clean 90.62 | fgsm_eps0.01 62.26 fgsm_eps0.02 32.69 fgsm_eps0.05 8.17 fgsm_eps0.1 2.40 pgd10_eps0.01 59.38 pgd10_eps0.02 24.28 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 486s
+  attack batch 14/63 | clean 90.40 | fgsm_eps0.01 61.16 fgsm_eps0.02 32.81 fgsm_eps0.05 8.26 fgsm_eps0.1 2.23 pgd10_eps0.01 58.48 pgd10_eps0.02 24.55 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 523s
+  attack batch 15/63 | clean 90.42 | fgsm_eps0.01 61.46 fgsm_eps0.02 33.33 fgsm_eps0.05 8.12 fgsm_eps0.1 2.08 pgd10_eps0.01 58.54 pgd10_eps0.02 25.00 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 561s
+  attack batch 16/63 | clean 90.82 | fgsm_eps0.01 62.70 fgsm_eps0.02 34.18 fgsm_eps0.05 8.01 fgsm_eps0.1 1.95 pgd10_eps0.01 59.77 pgd10_eps0.02 25.78 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 600s
+  attack batch 17/63 | clean 90.62 | fgsm_eps0.01 62.68 fgsm_eps0.02 33.82 fgsm_eps0.05 7.72 fgsm_eps0.1 2.02 pgd10_eps0.01 59.74 pgd10_eps0.02 25.55 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 639s
+  attack batch 18/63 | clean 90.45 | fgsm_eps0.01 63.02 fgsm_eps0.02 33.85 fgsm_eps0.05 7.64 fgsm_eps0.1 2.08 pgd10_eps0.01 60.24 pgd10_eps0.02 25.35 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 676s
+  attack batch 19/63 | clean 90.46 | fgsm_eps0.01 63.16 fgsm_eps0.02 33.72 fgsm_eps0.05 8.22 fgsm_eps0.1 2.47 pgd10_eps0.01 60.03 pgd10_eps0.02 25.33 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 713s
+  attack batch 20/63 | clean 89.69 | fgsm_eps0.01 62.81 fgsm_eps0.02 33.59 fgsm_eps0.05 8.44 fgsm_eps0.1 2.34 pgd10_eps0.01 59.84 pgd10_eps0.02 25.47 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 751s
+  attack batch 21/63 | clean 89.43 | fgsm_eps0.01 62.80 fgsm_eps0.02 33.33 fgsm_eps0.05 8.18 fgsm_eps0.1 2.23 pgd10_eps0.01 59.67 pgd10_eps0.02 25.45 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 787s
+  attack batch 22/63 | clean 89.20 | fgsm_eps0.01 62.93 fgsm_eps0.02 32.95 fgsm_eps0.05 8.10 fgsm_eps0.1 2.13 pgd10_eps0.01 59.66 pgd10_eps0.02 25.28 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 823s
+  attack batch 23/63 | clean 89.13 | fgsm_eps0.01 62.64 fgsm_eps0.02 32.47 fgsm_eps0.05 7.74 fgsm_eps0.1 2.04 pgd10_eps0.01 59.24 pgd10_eps0.02 25.00 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 860s
+  attack batch 24/63 | clean 88.93 | fgsm_eps0.01 62.37 fgsm_eps0.02 32.29 fgsm_eps0.05 7.68 fgsm_eps0.1 1.95 pgd10_eps0.01 58.98 pgd10_eps0.02 24.87 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 898s
+  attack batch 25/63 | clean 88.88 | fgsm_eps0.01 62.25 fgsm_eps0.02 32.12 fgsm_eps0.05 7.62 fgsm_eps0.1 1.88 pgd10_eps0.01 58.88 pgd10_eps0.02 25.00 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 936s
+  attack batch 26/63 | clean 89.06 | fgsm_eps0.01 62.14 fgsm_eps0.02 32.21 fgsm_eps0.05 7.57 fgsm_eps0.1 1.92 pgd10_eps0.01 58.89 pgd10_eps0.02 25.00 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 976s
+  attack batch 27/63 | clean 88.89 | fgsm_eps0.01 62.15 fgsm_eps0.02 31.83 fgsm_eps0.05 7.29 fgsm_eps0.1 1.85 pgd10_eps0.01 58.91 pgd10_eps0.02 24.65 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1014s
+  attack batch 28/63 | clean 88.84 | fgsm_eps0.01 62.50 fgsm_eps0.02 31.70 fgsm_eps0.05 7.25 fgsm_eps0.1 1.79 pgd10_eps0.01 59.26 pgd10_eps0.02 24.55 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1050s
+  attack batch 29/63 | clean 89.12 | fgsm_eps0.01 62.50 fgsm_eps0.02 31.68 fgsm_eps0.05 7.44 fgsm_eps0.1 1.83 pgd10_eps0.01 59.27 pgd10_eps0.02 24.68 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1088s
+  attack batch 30/63 | clean 89.06 | fgsm_eps0.01 62.29 fgsm_eps0.02 31.98 fgsm_eps0.05 7.29 fgsm_eps0.1 1.77 pgd10_eps0.01 58.96 pgd10_eps0.02 24.69 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1126s
+  attack batch 31/63 | clean 89.21 | fgsm_eps0.01 62.70 fgsm_eps0.02 32.16 fgsm_eps0.05 7.46 fgsm_eps0.1 1.81 pgd10_eps0.01 59.48 pgd10_eps0.02 24.70 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1161s
+  attack batch 32/63 | clean 89.06 | fgsm_eps0.01 62.40 fgsm_eps0.02 31.84 fgsm_eps0.05 7.23 fgsm_eps0.1 1.86 pgd10_eps0.01 59.28 pgd10_eps0.02 24.02 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1198s
+  attack batch 33/63 | clean 89.11 | fgsm_eps0.01 62.50 fgsm_eps0.02 32.01 fgsm_eps0.05 7.29 fgsm_eps0.1 1.89 pgd10_eps0.01 59.38 pgd10_eps0.02 23.77 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1236s
+  attack batch 34/63 | clean 89.34 | fgsm_eps0.01 62.59 fgsm_eps0.02 32.08 fgsm_eps0.05 7.44 fgsm_eps0.1 1.93 pgd10_eps0.01 59.56 pgd10_eps0.02 23.90 pgd10_eps0.05 0.09 pgd10_eps0.1 0.00 | 1273s
+  attack batch 35/63 | clean 89.46 | fgsm_eps0.01 63.04 fgsm_eps0.02 32.32 fgsm_eps0.05 7.68 fgsm_eps0.1 1.96 pgd10_eps0.01 59.91 pgd10_eps0.02 24.02 pgd10_eps0.05 0.09 pgd10_eps0.1 0.00 | 1311s
+  attack batch 36/63 | clean 89.50 | fgsm_eps0.01 63.19 fgsm_eps0.02 32.64 fgsm_eps0.05 7.73 fgsm_eps0.1 2.08 pgd10_eps0.01 60.16 pgd10_eps0.02 24.22 pgd10_eps0.05 0.09 pgd10_eps0.1 0.00 | 1350s
+  attack batch 37/63 | clean 89.44 | fgsm_eps0.01 63.34 fgsm_eps0.02 32.94 fgsm_eps0.05 7.85 fgsm_eps0.1 2.03 pgd10_eps0.01 60.30 pgd10_eps0.02 24.41 pgd10_eps0.05 0.08 pgd10_eps0.1 0.00 | 1387s
+  attack batch 38/63 | clean 89.56 | fgsm_eps0.01 63.65 fgsm_eps0.02 33.06 fgsm_eps0.05 7.98 fgsm_eps0.1 2.06 pgd10_eps0.01 60.69 pgd10_eps0.02 24.51 pgd10_eps0.05 0.08 pgd10_eps0.1 0.00 | 1424s
+  attack batch 39/63 | clean 89.74 | fgsm_eps0.01 63.38 fgsm_eps0.02 33.09 fgsm_eps0.05 8.25 fgsm_eps0.1 2.08 pgd10_eps0.01 60.50 pgd10_eps0.02 24.52 pgd10_eps0.05 0.08 pgd10_eps0.1 0.00 | 1462s
+  attack batch 40/63 | clean 89.69 | fgsm_eps0.01 63.52 fgsm_eps0.02 33.05 fgsm_eps0.05 8.20 fgsm_eps0.1 2.11 pgd10_eps0.01 60.70 pgd10_eps0.02 24.53 pgd10_eps0.05 0.08 pgd10_eps0.1 0.00 | 1499s
+  attack batch 41/63 | clean 89.48 | fgsm_eps0.01 63.41 fgsm_eps0.02 32.77 fgsm_eps0.05 8.08 fgsm_eps0.1 2.13 pgd10_eps0.01 60.52 pgd10_eps0.02 24.16 pgd10_eps0.05 0.08 pgd10_eps0.1 0.00 | 1534s
+  attack batch 42/63 | clean 89.36 | fgsm_eps0.01 63.17 fgsm_eps0.02 32.51 fgsm_eps0.05 7.96 fgsm_eps0.1 2.08 pgd10_eps0.01 60.27 pgd10_eps0.02 23.88 pgd10_eps0.05 0.07 pgd10_eps0.1 0.00 | 1572s
+  attack batch 43/63 | clean 89.46 | fgsm_eps0.01 63.30 fgsm_eps0.02 32.41 fgsm_eps0.05 7.99 fgsm_eps0.1 2.11 pgd10_eps0.01 60.47 pgd10_eps0.02 23.91 pgd10_eps0.05 0.07 pgd10_eps0.1 0.00 | 1610s
+  attack batch 44/63 | clean 89.49 | fgsm_eps0.01 63.35 fgsm_eps0.02 32.10 fgsm_eps0.05 8.10 fgsm_eps0.1 2.20 pgd10_eps0.01 60.37 pgd10_eps0.02 23.72 pgd10_eps0.05 0.07 pgd10_eps0.1 0.00 | 1648s
+  attack batch 45/63 | clean 89.38 | fgsm_eps0.01 63.47 fgsm_eps0.02 32.01 fgsm_eps0.05 8.19 fgsm_eps0.1 2.22 pgd10_eps0.01 60.49 pgd10_eps0.02 23.54 pgd10_eps0.05 0.07 pgd10_eps0.1 0.00 | 1686s
+  attack batch 46/63 | clean 89.27 | fgsm_eps0.01 63.65 fgsm_eps0.02 31.93 fgsm_eps0.05 8.08 fgsm_eps0.1 2.17 pgd10_eps0.01 60.73 pgd10_eps0.02 23.37 pgd10_eps0.05 0.07 pgd10_eps0.1 0.00 | 1725s
+  attack batch 47/63 | clean 89.10 | fgsm_eps0.01 63.50 fgsm_eps0.02 31.91 fgsm_eps0.05 7.98 fgsm_eps0.1 2.13 pgd10_eps0.01 60.64 pgd10_eps0.02 23.40 pgd10_eps0.05 0.07 pgd10_eps0.1 0.00 | 1761s
+  attack batch 48/63 | clean 89.00 | fgsm_eps0.01 63.41 fgsm_eps0.02 32.03 fgsm_eps0.05 7.94 fgsm_eps0.1 2.15 pgd10_eps0.01 60.48 pgd10_eps0.02 23.57 pgd10_eps0.05 0.07 pgd10_eps0.1 0.00 | 1798s
+  attack batch 49/63 | clean 89.03 | fgsm_eps0.01 63.78 fgsm_eps0.02 32.46 fgsm_eps0.05 7.97 fgsm_eps0.1 2.17 pgd10_eps0.01 60.91 pgd10_eps0.02 23.79 pgd10_eps0.05 0.06 pgd10_eps0.1 0.00 | 1836s
+  attack batch 50/63 | clean 89.12 | fgsm_eps0.01 63.62 fgsm_eps0.02 32.31 fgsm_eps0.05 7.94 fgsm_eps0.1 2.19 pgd10_eps0.01 60.75 pgd10_eps0.02 23.69 pgd10_eps0.05 0.06 pgd10_eps0.1 0.00 | 1871s
+  attack batch 51/63 | clean 89.03 | fgsm_eps0.01 63.42 fgsm_eps0.02 32.17 fgsm_eps0.05 7.84 fgsm_eps0.1 2.14 pgd10_eps0.01 60.60 pgd10_eps0.02 23.53 pgd10_eps0.05 0.06 pgd10_eps0.1 0.00 | 1908s
+  attack batch 52/63 | clean 89.18 | fgsm_eps0.01 63.34 fgsm_eps0.02 32.09 fgsm_eps0.05 7.99 fgsm_eps0.1 2.22 pgd10_eps0.01 60.52 pgd10_eps0.02 23.50 pgd10_eps0.05 0.06 pgd10_eps0.1 0.00 | 1947s
+  attack batch 53/63 | clean 89.21 | fgsm_eps0.01 63.27 fgsm_eps0.02 32.19 fgsm_eps0.05 8.02 fgsm_eps0.1 2.18 pgd10_eps0.01 60.38 pgd10_eps0.02 23.64 pgd10_eps0.05 0.06 pgd10_eps0.1 0.00 | 1985s
+  attack batch 54/63 | clean 89.24 | fgsm_eps0.01 63.31 fgsm_eps0.02 32.41 fgsm_eps0.05 8.22 fgsm_eps0.1 2.26 pgd10_eps0.01 60.47 pgd10_eps0.02 23.84 pgd10_eps0.05 0.12 pgd10_eps0.1 0.00 | 2023s
+  attack batch 55/63 | clean 89.20 | fgsm_eps0.01 63.30 fgsm_eps0.02 32.39 fgsm_eps0.05 8.18 fgsm_eps0.1 2.22 pgd10_eps0.01 60.40 pgd10_eps0.02 23.69 pgd10_eps0.05 0.11 pgd10_eps0.1 0.00 | 2062s
+  attack batch 56/63 | clean 89.34 | fgsm_eps0.01 63.45 fgsm_eps0.02 32.37 fgsm_eps0.05 8.15 fgsm_eps0.1 2.18 pgd10_eps0.01 60.44 pgd10_eps0.02 23.60 pgd10_eps0.05 0.11 pgd10_eps0.1 0.00 | 2100s
+  attack batch 57/63 | clean 89.42 | fgsm_eps0.01 63.49 fgsm_eps0.02 32.24 fgsm_eps0.05 8.06 fgsm_eps0.1 2.14 pgd10_eps0.01 60.47 pgd10_eps0.02 23.52 pgd10_eps0.05 0.11 pgd10_eps0.1 0.00 | 2137s
+  attack batch 58/63 | clean 89.55 | fgsm_eps0.01 63.52 fgsm_eps0.02 32.54 fgsm_eps0.05 8.24 fgsm_eps0.1 2.26 pgd10_eps0.01 60.51 pgd10_eps0.02 23.76 pgd10_eps0.05 0.11 pgd10_eps0.1 0.00 | 2176s
+  attack batch 59/63 | clean 89.57 | fgsm_eps0.01 63.51 fgsm_eps0.02 32.36 fgsm_eps0.05 8.32 fgsm_eps0.1 2.28 pgd10_eps0.01 60.54 pgd10_eps0.02 23.73 pgd10_eps0.05 0.11 pgd10_eps0.1 0.00 | 2212s
+  attack batch 60/63 | clean 89.58 | fgsm_eps0.01 63.59 fgsm_eps0.02 32.40 fgsm_eps0.05 8.33 fgsm_eps0.1 2.24 pgd10_eps0.01 60.62 pgd10_eps0.02 23.91 pgd10_eps0.05 0.10 pgd10_eps0.1 0.00 | 2248s
+  attack batch 61/63 | clean 89.60 | fgsm_eps0.01 63.47 fgsm_eps0.02 32.33 fgsm_eps0.05 8.40 fgsm_eps0.1 2.25 pgd10_eps0.01 60.50 pgd10_eps0.02 23.82 pgd10_eps0.05 0.10 pgd10_eps0.1 0.00 | 2285s
+  attack batch 62/63 | clean 89.62 | fgsm_eps0.01 63.46 fgsm_eps0.02 32.41 fgsm_eps0.05 8.42 fgsm_eps0.1 2.27 pgd10_eps0.01 60.43 pgd10_eps0.02 23.99 pgd10_eps0.05 0.10 pgd10_eps0.1 0.00 | 2323s
+  attack batch 63/63 | clean 89.60 | fgsm_eps0.01 63.35 fgsm_eps0.02 32.40 fgsm_eps0.05 8.40 fgsm_eps0.1 2.30 pgd10_eps0.01 60.30 pgd10_eps0.02 23.95 pgd10_eps0.05 0.10 pgd10_eps0.1 0.00 | 2361s
+[S1_fashion] attack done in 2362s -> S1_fashion_attack.json
+[M1_fashion] qcnn fashion epoch 49 params 14429 <- D:\tensornetwork_mnist\qcnn_s1\runs\fashion_M1_linear\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 84.38 | fgsm_eps0.01 53.12 fgsm_eps0.02 37.50 fgsm_eps0.05 3.12 fgsm_eps0.1 0.00 pgd10_eps0.01 50.00 pgd10_eps0.02 34.38 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 39s
+  attack batch 2/63 | clean 89.06 | fgsm_eps0.01 56.25 fgsm_eps0.02 35.94 fgsm_eps0.05 7.81 fgsm_eps0.1 4.69 pgd10_eps0.01 54.69 pgd10_eps0.02 31.25 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 78s
+  attack batch 3/63 | clean 88.54 | fgsm_eps0.01 55.21 fgsm_eps0.02 35.42 fgsm_eps0.05 8.33 fgsm_eps0.1 4.17 pgd10_eps0.01 54.17 pgd10_eps0.02 28.12 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 115s
+  attack batch 4/63 | clean 88.28 | fgsm_eps0.01 59.38 fgsm_eps0.02 36.72 fgsm_eps0.05 9.38 fgsm_eps0.1 3.91 pgd10_eps0.01 58.59 pgd10_eps0.02 28.91 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 152s
+  attack batch 5/63 | clean 88.75 | fgsm_eps0.01 60.62 fgsm_eps0.02 39.38 fgsm_eps0.05 8.75 fgsm_eps0.1 4.38 pgd10_eps0.01 60.00 pgd10_eps0.02 28.75 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 189s
+  attack batch 6/63 | clean 88.02 | fgsm_eps0.01 60.94 fgsm_eps0.02 37.50 fgsm_eps0.05 7.81 fgsm_eps0.1 3.65 pgd10_eps0.01 59.38 pgd10_eps0.02 27.60 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 225s
+  attack batch 7/63 | clean 89.29 | fgsm_eps0.01 62.50 fgsm_eps0.02 37.05 fgsm_eps0.05 7.14 fgsm_eps0.1 3.12 pgd10_eps0.01 61.16 pgd10_eps0.02 26.34 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 262s
+  attack batch 8/63 | clean 87.50 | fgsm_eps0.01 63.67 fgsm_eps0.02 35.16 fgsm_eps0.05 7.42 fgsm_eps0.1 3.52 pgd10_eps0.01 61.72 pgd10_eps0.02 24.61 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 299s
+  attack batch 9/63 | clean 87.50 | fgsm_eps0.01 62.85 fgsm_eps0.02 35.42 fgsm_eps0.05 7.29 fgsm_eps0.1 3.82 pgd10_eps0.01 61.11 pgd10_eps0.02 23.61 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 336s
+  attack batch 10/63 | clean 87.81 | fgsm_eps0.01 63.12 fgsm_eps0.02 35.62 fgsm_eps0.05 7.50 fgsm_eps0.1 3.75 pgd10_eps0.01 61.56 pgd10_eps0.02 23.75 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 375s
+  attack batch 11/63 | clean 88.07 | fgsm_eps0.01 63.64 fgsm_eps0.02 36.65 fgsm_eps0.05 7.67 fgsm_eps0.1 3.41 pgd10_eps0.01 61.93 pgd10_eps0.02 24.43 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 413s
+  attack batch 12/63 | clean 88.54 | fgsm_eps0.01 64.32 fgsm_eps0.02 36.72 fgsm_eps0.05 8.07 fgsm_eps0.1 3.91 pgd10_eps0.01 62.24 pgd10_eps0.02 25.26 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 452s
+  attack batch 13/63 | clean 88.70 | fgsm_eps0.01 64.18 fgsm_eps0.02 36.78 fgsm_eps0.05 7.69 fgsm_eps0.1 3.61 pgd10_eps0.01 61.78 pgd10_eps0.02 25.72 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 489s
+  attack batch 14/63 | clean 88.84 | fgsm_eps0.01 63.84 fgsm_eps0.02 36.38 fgsm_eps0.05 7.81 fgsm_eps0.1 3.79 pgd10_eps0.01 61.16 pgd10_eps0.02 25.67 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 527s
+  attack batch 15/63 | clean 88.96 | fgsm_eps0.01 64.17 fgsm_eps0.02 36.25 fgsm_eps0.05 7.92 fgsm_eps0.1 3.75 pgd10_eps0.01 61.67 pgd10_eps0.02 25.42 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 564s
+  attack batch 16/63 | clean 89.65 | fgsm_eps0.01 64.84 fgsm_eps0.02 36.91 fgsm_eps0.05 7.62 fgsm_eps0.1 3.52 pgd10_eps0.01 62.50 pgd10_eps0.02 26.37 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 600s
+  attack batch 17/63 | clean 89.52 | fgsm_eps0.01 64.52 fgsm_eps0.02 36.58 fgsm_eps0.05 7.72 fgsm_eps0.1 3.31 pgd10_eps0.01 62.13 pgd10_eps0.02 26.47 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 637s
+  attack batch 18/63 | clean 89.58 | fgsm_eps0.01 65.10 fgsm_eps0.02 36.81 fgsm_eps0.05 7.81 fgsm_eps0.1 3.30 pgd10_eps0.01 62.85 pgd10_eps0.02 26.04 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 674s
+  attack batch 19/63 | clean 89.64 | fgsm_eps0.01 65.46 fgsm_eps0.02 37.17 fgsm_eps0.05 8.22 fgsm_eps0.1 3.29 pgd10_eps0.01 62.83 pgd10_eps0.02 25.99 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 713s
+  attack batch 20/63 | clean 88.91 | fgsm_eps0.01 65.00 fgsm_eps0.02 37.19 fgsm_eps0.05 8.12 fgsm_eps0.1 3.12 pgd10_eps0.01 62.50 pgd10_eps0.02 26.09 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 750s
+  attack batch 21/63 | clean 88.84 | fgsm_eps0.01 64.58 fgsm_eps0.02 37.05 fgsm_eps0.05 8.18 fgsm_eps0.1 3.12 pgd10_eps0.01 62.20 pgd10_eps0.02 26.04 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 789s
+  attack batch 22/63 | clean 88.78 | fgsm_eps0.01 64.35 fgsm_eps0.02 36.79 fgsm_eps0.05 8.52 fgsm_eps0.1 2.98 pgd10_eps0.01 61.79 pgd10_eps0.02 25.99 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 826s
+  attack batch 23/63 | clean 88.59 | fgsm_eps0.01 63.72 fgsm_eps0.02 36.55 fgsm_eps0.05 8.42 fgsm_eps0.1 2.85 pgd10_eps0.01 61.01 pgd10_eps0.02 25.68 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 863s
+  attack batch 24/63 | clean 88.15 | fgsm_eps0.01 63.28 fgsm_eps0.02 36.46 fgsm_eps0.05 8.33 fgsm_eps0.1 2.73 pgd10_eps0.01 60.68 pgd10_eps0.02 25.65 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 901s
+  attack batch 25/63 | clean 88.12 | fgsm_eps0.01 62.88 fgsm_eps0.02 36.00 fgsm_eps0.05 8.00 fgsm_eps0.1 2.62 pgd10_eps0.01 60.38 pgd10_eps0.02 25.37 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 937s
+  attack batch 26/63 | clean 88.22 | fgsm_eps0.01 63.34 fgsm_eps0.02 36.06 fgsm_eps0.05 8.05 fgsm_eps0.1 2.64 pgd10_eps0.01 60.94 pgd10_eps0.02 25.48 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 974s
+  attack batch 27/63 | clean 88.08 | fgsm_eps0.01 63.54 fgsm_eps0.02 35.65 fgsm_eps0.05 7.87 fgsm_eps0.1 2.55 pgd10_eps0.01 61.23 pgd10_eps0.02 25.12 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1010s
+  attack batch 28/63 | clean 88.28 | fgsm_eps0.01 63.84 fgsm_eps0.02 35.71 fgsm_eps0.05 7.81 fgsm_eps0.1 2.46 pgd10_eps0.01 61.38 pgd10_eps0.02 25.22 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1048s
+  attack batch 29/63 | clean 88.36 | fgsm_eps0.01 63.69 fgsm_eps0.02 35.45 fgsm_eps0.05 7.76 fgsm_eps0.1 2.48 pgd10_eps0.01 61.31 pgd10_eps0.02 25.11 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1085s
+  attack batch 30/63 | clean 88.44 | fgsm_eps0.01 63.54 fgsm_eps0.02 35.52 fgsm_eps0.05 7.50 fgsm_eps0.1 2.40 pgd10_eps0.01 61.15 pgd10_eps0.02 25.00 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1124s
+  attack batch 31/63 | clean 88.71 | fgsm_eps0.01 63.81 fgsm_eps0.02 35.58 fgsm_eps0.05 7.66 fgsm_eps0.1 2.32 pgd10_eps0.01 61.29 pgd10_eps0.02 24.90 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1162s
+  attack batch 32/63 | clean 88.67 | fgsm_eps0.01 63.28 fgsm_eps0.02 35.16 fgsm_eps0.05 7.52 fgsm_eps0.1 2.34 pgd10_eps0.01 60.84 pgd10_eps0.02 24.51 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1199s
+  attack batch 33/63 | clean 88.64 | fgsm_eps0.01 63.16 fgsm_eps0.02 35.04 fgsm_eps0.05 7.48 fgsm_eps0.1 2.27 pgd10_eps0.01 60.80 pgd10_eps0.02 24.34 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1236s
+  attack batch 34/63 | clean 88.79 | fgsm_eps0.01 63.24 fgsm_eps0.02 35.29 fgsm_eps0.05 7.26 fgsm_eps0.1 2.21 pgd10_eps0.01 61.03 pgd10_eps0.02 24.45 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1273s
+  attack batch 35/63 | clean 88.93 | fgsm_eps0.01 63.48 fgsm_eps0.02 35.80 fgsm_eps0.05 7.32 fgsm_eps0.1 2.23 pgd10_eps0.01 61.34 pgd10_eps0.02 24.82 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1309s
+  attack batch 36/63 | clean 88.98 | fgsm_eps0.01 63.89 fgsm_eps0.02 35.85 fgsm_eps0.05 7.29 fgsm_eps0.1 2.26 pgd10_eps0.01 61.63 pgd10_eps0.02 24.91 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1345s
+  attack batch 37/63 | clean 88.94 | fgsm_eps0.01 63.85 fgsm_eps0.02 36.06 fgsm_eps0.05 7.35 fgsm_eps0.1 2.36 pgd10_eps0.01 61.66 pgd10_eps0.02 24.83 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1383s
+  attack batch 38/63 | clean 88.90 | fgsm_eps0.01 63.90 fgsm_eps0.02 36.27 fgsm_eps0.05 7.40 fgsm_eps0.1 2.47 pgd10_eps0.01 61.76 pgd10_eps0.02 25.00 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1421s
+  attack batch 39/63 | clean 89.02 | fgsm_eps0.01 63.94 fgsm_eps0.02 36.30 fgsm_eps0.05 7.37 fgsm_eps0.1 2.48 pgd10_eps0.01 61.70 pgd10_eps0.02 25.08 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1459s
+  attack batch 40/63 | clean 89.06 | fgsm_eps0.01 63.91 fgsm_eps0.02 36.25 fgsm_eps0.05 7.58 fgsm_eps0.1 2.50 pgd10_eps0.01 61.72 pgd10_eps0.02 25.16 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1499s
+  attack batch 41/63 | clean 89.02 | fgsm_eps0.01 63.80 fgsm_eps0.02 35.90 fgsm_eps0.05 7.39 fgsm_eps0.1 2.44 pgd10_eps0.01 61.59 pgd10_eps0.02 24.85 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1535s
+  attack batch 42/63 | clean 88.91 | fgsm_eps0.01 63.54 fgsm_eps0.02 35.71 fgsm_eps0.05 7.44 fgsm_eps0.1 2.53 pgd10_eps0.01 61.38 pgd10_eps0.02 24.78 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1572s
+  attack batch 43/63 | clean 88.95 | fgsm_eps0.01 63.66 fgsm_eps0.02 35.68 fgsm_eps0.05 7.49 fgsm_eps0.1 2.47 pgd10_eps0.01 61.56 pgd10_eps0.02 24.85 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1609s
+  attack batch 44/63 | clean 88.99 | fgsm_eps0.01 63.71 fgsm_eps0.02 35.51 fgsm_eps0.05 7.53 fgsm_eps0.1 2.49 pgd10_eps0.01 61.65 pgd10_eps0.02 24.86 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1646s
+  attack batch 45/63 | clean 88.82 | fgsm_eps0.01 63.54 fgsm_eps0.02 35.49 fgsm_eps0.05 7.50 fgsm_eps0.1 2.50 pgd10_eps0.01 61.53 pgd10_eps0.02 24.65 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1681s
+  attack batch 46/63 | clean 88.86 | fgsm_eps0.01 63.65 fgsm_eps0.02 35.46 fgsm_eps0.05 7.68 fgsm_eps0.1 2.58 pgd10_eps0.01 61.62 pgd10_eps0.02 24.66 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1718s
+  attack batch 47/63 | clean 88.76 | fgsm_eps0.01 63.36 fgsm_eps0.02 35.64 fgsm_eps0.05 7.71 fgsm_eps0.1 2.66 pgd10_eps0.01 61.37 pgd10_eps0.02 24.67 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1755s
+  attack batch 48/63 | clean 88.67 | fgsm_eps0.01 63.28 fgsm_eps0.02 35.61 fgsm_eps0.05 7.81 fgsm_eps0.1 2.67 pgd10_eps0.01 61.26 pgd10_eps0.02 24.74 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1793s
+  attack batch 49/63 | clean 88.71 | fgsm_eps0.01 63.65 fgsm_eps0.02 35.97 fgsm_eps0.05 7.91 fgsm_eps0.1 2.74 pgd10_eps0.01 61.67 pgd10_eps0.02 25.06 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1831s
+  attack batch 50/63 | clean 88.62 | fgsm_eps0.01 63.44 fgsm_eps0.02 35.75 fgsm_eps0.05 7.81 fgsm_eps0.1 2.69 pgd10_eps0.01 61.50 pgd10_eps0.02 24.88 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1870s
+  attack batch 51/63 | clean 88.42 | fgsm_eps0.01 63.30 fgsm_eps0.02 35.72 fgsm_eps0.05 7.90 fgsm_eps0.1 2.70 pgd10_eps0.01 61.27 pgd10_eps0.02 24.75 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1907s
+  attack batch 52/63 | clean 88.58 | fgsm_eps0.01 63.34 fgsm_eps0.02 35.64 fgsm_eps0.05 7.87 fgsm_eps0.1 2.64 pgd10_eps0.01 61.18 pgd10_eps0.02 24.70 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1944s
+  attack batch 53/63 | clean 88.74 | fgsm_eps0.01 63.21 fgsm_eps0.02 35.55 fgsm_eps0.05 8.02 fgsm_eps0.1 2.59 pgd10_eps0.01 60.91 pgd10_eps0.02 24.82 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1981s
+  attack batch 54/63 | clean 88.77 | fgsm_eps0.01 63.25 fgsm_eps0.02 35.59 fgsm_eps0.05 7.99 fgsm_eps0.1 2.60 pgd10_eps0.01 61.00 pgd10_eps0.02 24.88 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2018s
+  attack batch 55/63 | clean 88.75 | fgsm_eps0.01 63.24 fgsm_eps0.02 35.45 fgsm_eps0.05 7.90 fgsm_eps0.1 2.56 pgd10_eps0.01 60.97 pgd10_eps0.02 24.77 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2053s
+  attack batch 56/63 | clean 88.90 | fgsm_eps0.01 63.45 fgsm_eps0.02 35.38 fgsm_eps0.05 7.87 fgsm_eps0.1 2.57 pgd10_eps0.01 61.22 pgd10_eps0.02 24.78 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2090s
+  attack batch 57/63 | clean 88.87 | fgsm_eps0.01 63.43 fgsm_eps0.02 35.36 fgsm_eps0.05 7.79 fgsm_eps0.1 2.52 pgd10_eps0.01 61.24 pgd10_eps0.02 24.62 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2127s
+  attack batch 58/63 | clean 88.90 | fgsm_eps0.01 63.63 fgsm_eps0.02 35.51 fgsm_eps0.05 7.92 fgsm_eps0.1 2.53 pgd10_eps0.01 61.42 pgd10_eps0.02 24.78 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2165s
+  attack batch 59/63 | clean 88.88 | fgsm_eps0.01 63.61 fgsm_eps0.02 35.49 fgsm_eps0.05 7.79 fgsm_eps0.1 2.49 pgd10_eps0.01 61.44 pgd10_eps0.02 24.89 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2203s
+  attack batch 60/63 | clean 88.91 | fgsm_eps0.01 63.59 fgsm_eps0.02 35.52 fgsm_eps0.05 7.66 fgsm_eps0.1 2.45 pgd10_eps0.01 61.46 pgd10_eps0.02 24.90 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2242s
+  attack batch 61/63 | clean 88.93 | fgsm_eps0.01 63.37 fgsm_eps0.02 35.40 fgsm_eps0.05 7.74 fgsm_eps0.1 2.41 pgd10_eps0.01 61.27 pgd10_eps0.02 24.85 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2278s
+  attack batch 62/63 | clean 88.96 | fgsm_eps0.01 63.41 fgsm_eps0.02 35.53 fgsm_eps0.05 7.71 fgsm_eps0.1 2.42 pgd10_eps0.01 61.29 pgd10_eps0.02 24.90 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2315s
+  attack batch 63/63 | clean 88.95 | fgsm_eps0.01 63.35 fgsm_eps0.02 35.60 fgsm_eps0.05 7.70 fgsm_eps0.1 2.40 pgd10_eps0.01 61.25 pgd10_eps0.02 24.95 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 2353s
+[M1_fashion] attack done in 2354s -> M1_fashion_attack.json
+[CNN1420_fashion] cnn fashion epoch 34 params 9378 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w14_20_lr3e-3_seed0\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 84.38 | fgsm_eps0.01 65.62 fgsm_eps0.02 50.00 fgsm_eps0.05 21.88 fgsm_eps0.1 9.38 pgd10_eps0.01 65.62 pgd10_eps0.02 40.62 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 0s
+  attack batch 2/63 | clean 87.50 | fgsm_eps0.01 70.31 fgsm_eps0.02 59.38 fgsm_eps0.05 29.69 fgsm_eps0.1 10.94 pgd10_eps0.01 68.75 pgd10_eps0.02 48.44 pgd10_eps0.05 10.94 pgd10_eps0.1 0.00 | 0s
+  attack batch 3/63 | clean 88.54 | fgsm_eps0.01 69.79 fgsm_eps0.02 58.33 fgsm_eps0.05 28.12 fgsm_eps0.1 12.50 pgd10_eps0.01 68.75 pgd10_eps0.02 45.83 pgd10_eps0.05 11.46 pgd10_eps0.1 0.00 | 0s
+  attack batch 4/63 | clean 90.62 | fgsm_eps0.01 71.09 fgsm_eps0.02 57.03 fgsm_eps0.05 26.56 fgsm_eps0.1 12.50 pgd10_eps0.01 69.53 pgd10_eps0.02 46.88 pgd10_eps0.05 13.28 pgd10_eps0.1 0.00 | 0s
+  attack batch 5/63 | clean 90.00 | fgsm_eps0.01 71.25 fgsm_eps0.02 56.25 fgsm_eps0.05 27.50 fgsm_eps0.1 12.50 pgd10_eps0.01 69.38 pgd10_eps0.02 46.25 pgd10_eps0.05 13.75 pgd10_eps0.1 0.00 | 0s
+  attack batch 6/63 | clean 90.10 | fgsm_eps0.01 72.92 fgsm_eps0.02 55.73 fgsm_eps0.05 27.08 fgsm_eps0.1 11.98 pgd10_eps0.01 71.35 pgd10_eps0.02 45.83 pgd10_eps0.05 12.50 pgd10_eps0.1 0.00 | 0s
+  attack batch 7/63 | clean 91.07 | fgsm_eps0.01 75.89 fgsm_eps0.02 58.04 fgsm_eps0.05 27.68 fgsm_eps0.1 11.16 pgd10_eps0.01 74.11 pgd10_eps0.02 48.21 pgd10_eps0.05 11.61 pgd10_eps0.1 0.00 | 1s
+  attack batch 8/63 | clean 90.62 | fgsm_eps0.01 75.00 fgsm_eps0.02 57.03 fgsm_eps0.05 28.12 fgsm_eps0.1 10.94 pgd10_eps0.01 73.44 pgd10_eps0.02 47.27 pgd10_eps0.05 10.94 pgd10_eps0.1 0.00 | 1s
+  attack batch 9/63 | clean 90.28 | fgsm_eps0.01 74.65 fgsm_eps0.02 57.29 fgsm_eps0.05 28.47 fgsm_eps0.1 10.42 pgd10_eps0.01 72.92 pgd10_eps0.02 46.88 pgd10_eps0.05 10.07 pgd10_eps0.1 0.00 | 1s
+  attack batch 10/63 | clean 90.31 | fgsm_eps0.01 75.94 fgsm_eps0.02 56.88 fgsm_eps0.05 28.44 fgsm_eps0.1 10.00 pgd10_eps0.01 73.44 pgd10_eps0.02 45.62 pgd10_eps0.05 9.69 pgd10_eps0.1 0.00 | 1s
+  attack batch 11/63 | clean 90.91 | fgsm_eps0.01 75.85 fgsm_eps0.02 57.10 fgsm_eps0.05 28.41 fgsm_eps0.1 9.94 pgd10_eps0.01 72.16 pgd10_eps0.02 45.74 pgd10_eps0.05 9.66 pgd10_eps0.1 0.00 | 1s
+  attack batch 12/63 | clean 90.89 | fgsm_eps0.01 75.52 fgsm_eps0.02 57.03 fgsm_eps0.05 28.39 fgsm_eps0.1 10.42 pgd10_eps0.01 72.14 pgd10_eps0.02 45.31 pgd10_eps0.05 9.64 pgd10_eps0.1 0.00 | 1s
+  attack batch 13/63 | clean 90.87 | fgsm_eps0.01 75.00 fgsm_eps0.02 57.69 fgsm_eps0.05 29.33 fgsm_eps0.1 10.58 pgd10_eps0.01 71.88 pgd10_eps0.02 45.91 pgd10_eps0.05 9.86 pgd10_eps0.1 0.00 | 1s
+  attack batch 14/63 | clean 90.62 | fgsm_eps0.01 74.11 fgsm_eps0.02 56.25 fgsm_eps0.05 29.46 fgsm_eps0.1 11.16 pgd10_eps0.01 70.54 pgd10_eps0.02 45.31 pgd10_eps0.05 10.71 pgd10_eps0.1 0.00 | 1s
+  attack batch 15/63 | clean 91.04 | fgsm_eps0.01 73.33 fgsm_eps0.02 56.46 fgsm_eps0.05 28.75 fgsm_eps0.1 10.83 pgd10_eps0.01 69.79 pgd10_eps0.02 45.42 pgd10_eps0.05 10.62 pgd10_eps0.1 0.00 | 1s
+  attack batch 16/63 | clean 91.60 | fgsm_eps0.01 74.61 fgsm_eps0.02 57.03 fgsm_eps0.05 29.30 fgsm_eps0.1 11.13 pgd10_eps0.01 70.51 pgd10_eps0.02 45.70 pgd10_eps0.05 10.94 pgd10_eps0.1 0.00 | 1s
+  attack batch 17/63 | clean 91.54 | fgsm_eps0.01 74.63 fgsm_eps0.02 57.17 fgsm_eps0.05 29.41 fgsm_eps0.1 11.58 pgd10_eps0.01 70.59 pgd10_eps0.02 45.96 pgd10_eps0.05 11.40 pgd10_eps0.1 0.00 | 1s
+  attack batch 18/63 | clean 91.32 | fgsm_eps0.01 74.48 fgsm_eps0.02 57.12 fgsm_eps0.05 28.99 fgsm_eps0.1 11.28 pgd10_eps0.01 70.66 pgd10_eps0.02 45.49 pgd10_eps0.05 11.11 pgd10_eps0.1 0.00 | 1s
+  attack batch 19/63 | clean 91.28 | fgsm_eps0.01 74.34 fgsm_eps0.02 57.40 fgsm_eps0.05 29.11 fgsm_eps0.1 11.02 pgd10_eps0.01 70.72 pgd10_eps0.02 45.89 pgd10_eps0.05 10.86 pgd10_eps0.1 0.00 | 2s
+  attack batch 20/63 | clean 90.94 | fgsm_eps0.01 73.75 fgsm_eps0.02 57.03 fgsm_eps0.05 29.69 fgsm_eps0.1 10.62 pgd10_eps0.01 70.16 pgd10_eps0.02 46.09 pgd10_eps0.05 10.78 pgd10_eps0.1 0.00 | 2s
+  attack batch 21/63 | clean 90.77 | fgsm_eps0.01 73.21 fgsm_eps0.02 56.10 fgsm_eps0.05 29.46 fgsm_eps0.1 10.42 pgd10_eps0.01 69.64 pgd10_eps0.02 45.39 pgd10_eps0.05 10.71 pgd10_eps0.1 0.00 | 2s
+  attack batch 22/63 | clean 90.62 | fgsm_eps0.01 72.87 fgsm_eps0.02 55.82 fgsm_eps0.05 29.55 fgsm_eps0.1 10.09 pgd10_eps0.01 69.18 pgd10_eps0.02 45.31 pgd10_eps0.05 10.37 pgd10_eps0.1 0.00 | 2s
+  attack batch 23/63 | clean 90.62 | fgsm_eps0.01 72.83 fgsm_eps0.02 56.25 fgsm_eps0.05 29.35 fgsm_eps0.1 9.92 pgd10_eps0.01 69.29 pgd10_eps0.02 45.24 pgd10_eps0.05 10.19 pgd10_eps0.1 0.00 | 2s
+  attack batch 24/63 | clean 90.62 | fgsm_eps0.01 72.01 fgsm_eps0.02 55.73 fgsm_eps0.05 29.17 fgsm_eps0.1 9.64 pgd10_eps0.01 68.49 pgd10_eps0.02 44.66 pgd10_eps0.05 9.90 pgd10_eps0.1 0.00 | 2s
+  attack batch 25/63 | clean 90.75 | fgsm_eps0.01 71.88 fgsm_eps0.02 55.75 fgsm_eps0.05 29.25 fgsm_eps0.1 9.62 pgd10_eps0.01 68.50 pgd10_eps0.02 45.00 pgd10_eps0.05 10.00 pgd10_eps0.1 0.00 | 2s
+  attack batch 26/63 | clean 90.87 | fgsm_eps0.01 71.63 fgsm_eps0.02 55.77 fgsm_eps0.05 28.97 fgsm_eps0.1 9.38 pgd10_eps0.01 68.27 pgd10_eps0.02 44.95 pgd10_eps0.05 9.98 pgd10_eps0.1 0.00 | 2s
+  attack batch 27/63 | clean 90.51 | fgsm_eps0.01 71.53 fgsm_eps0.02 55.56 fgsm_eps0.05 29.05 fgsm_eps0.1 9.84 pgd10_eps0.01 68.29 pgd10_eps0.02 44.68 pgd10_eps0.05 10.30 pgd10_eps0.1 0.00 | 2s
+  attack batch 28/63 | clean 90.62 | fgsm_eps0.01 72.21 fgsm_eps0.02 56.14 fgsm_eps0.05 29.58 fgsm_eps0.1 10.16 pgd10_eps0.01 69.08 pgd10_eps0.02 45.31 pgd10_eps0.05 10.27 pgd10_eps0.1 0.00 | 2s
+  attack batch 29/63 | clean 90.84 | fgsm_eps0.01 72.20 fgsm_eps0.02 55.50 fgsm_eps0.05 29.20 fgsm_eps0.1 10.24 pgd10_eps0.01 68.97 pgd10_eps0.02 45.04 pgd10_eps0.05 10.34 pgd10_eps0.1 0.00 | 2s
+  attack batch 30/63 | clean 90.94 | fgsm_eps0.01 72.29 fgsm_eps0.02 55.42 fgsm_eps0.05 28.65 fgsm_eps0.1 10.00 pgd10_eps0.01 68.96 pgd10_eps0.02 44.90 pgd10_eps0.05 10.10 pgd10_eps0.1 0.00 | 2s
+  attack batch 31/63 | clean 91.03 | fgsm_eps0.01 72.78 fgsm_eps0.02 55.85 fgsm_eps0.05 28.73 fgsm_eps0.1 10.08 pgd10_eps0.01 69.25 pgd10_eps0.02 45.46 pgd10_eps0.05 10.08 pgd10_eps0.1 0.00 | 2s
+  attack batch 32/63 | clean 91.02 | fgsm_eps0.01 72.75 fgsm_eps0.02 55.76 fgsm_eps0.05 28.42 fgsm_eps0.1 9.86 pgd10_eps0.01 68.95 pgd10_eps0.02 45.41 pgd10_eps0.05 9.96 pgd10_eps0.1 0.00 | 2s
+  attack batch 33/63 | clean 90.91 | fgsm_eps0.01 73.11 fgsm_eps0.02 56.06 fgsm_eps0.05 28.50 fgsm_eps0.1 9.75 pgd10_eps0.01 69.41 pgd10_eps0.02 45.45 pgd10_eps0.05 9.85 pgd10_eps0.1 0.00 | 3s
+  attack batch 34/63 | clean 90.90 | fgsm_eps0.01 73.35 fgsm_eps0.02 56.25 fgsm_eps0.05 28.40 fgsm_eps0.1 9.83 pgd10_eps0.01 69.67 pgd10_eps0.02 45.31 pgd10_eps0.05 10.02 pgd10_eps0.1 0.00 | 3s
+  attack batch 35/63 | clean 90.98 | fgsm_eps0.01 73.66 fgsm_eps0.02 56.70 fgsm_eps0.05 28.48 fgsm_eps0.1 9.73 pgd10_eps0.01 70.00 pgd10_eps0.02 45.62 pgd10_eps0.05 10.00 pgd10_eps0.1 0.00 | 3s
+  attack batch 36/63 | clean 90.89 | fgsm_eps0.01 73.87 fgsm_eps0.02 56.86 fgsm_eps0.05 28.73 fgsm_eps0.1 9.64 pgd10_eps0.01 70.23 pgd10_eps0.02 45.83 pgd10_eps0.05 10.07 pgd10_eps0.1 0.00 | 3s
+  attack batch 37/63 | clean 90.79 | fgsm_eps0.01 74.16 fgsm_eps0.02 57.43 fgsm_eps0.05 28.89 fgsm_eps0.1 9.63 pgd10_eps0.01 70.61 pgd10_eps0.02 46.54 pgd10_eps0.05 9.97 pgd10_eps0.1 0.00 | 3s
+  attack batch 38/63 | clean 90.71 | fgsm_eps0.01 74.26 fgsm_eps0.02 57.40 fgsm_eps0.05 28.78 fgsm_eps0.1 9.46 pgd10_eps0.01 70.81 pgd10_eps0.02 46.55 pgd10_eps0.05 9.87 pgd10_eps0.1 0.00 | 3s
+  attack batch 39/63 | clean 90.71 | fgsm_eps0.01 74.12 fgsm_eps0.02 57.05 fgsm_eps0.05 28.77 fgsm_eps0.1 9.54 pgd10_eps0.01 70.59 pgd10_eps0.02 46.39 pgd10_eps0.05 9.94 pgd10_eps0.1 0.00 | 3s
+  attack batch 40/63 | clean 90.62 | fgsm_eps0.01 74.14 fgsm_eps0.02 56.95 fgsm_eps0.05 28.67 fgsm_eps0.1 9.45 pgd10_eps0.01 70.55 pgd10_eps0.02 46.25 pgd10_eps0.05 9.84 pgd10_eps0.1 0.00 | 3s
+  attack batch 41/63 | clean 90.62 | fgsm_eps0.01 74.01 fgsm_eps0.02 56.71 fgsm_eps0.05 28.51 fgsm_eps0.1 9.45 pgd10_eps0.01 70.43 pgd10_eps0.02 46.11 pgd10_eps0.05 9.60 pgd10_eps0.1 0.00 | 3s
+  attack batch 42/63 | clean 90.62 | fgsm_eps0.01 73.81 fgsm_eps0.02 56.62 fgsm_eps0.05 28.35 fgsm_eps0.1 9.45 pgd10_eps0.01 70.31 pgd10_eps0.02 45.98 pgd10_eps0.05 9.45 pgd10_eps0.1 0.00 | 3s
+  attack batch 43/63 | clean 90.62 | fgsm_eps0.01 73.91 fgsm_eps0.02 56.83 fgsm_eps0.05 28.42 fgsm_eps0.1 9.52 pgd10_eps0.01 70.49 pgd10_eps0.02 46.08 pgd10_eps0.05 9.30 pgd10_eps0.1 0.00 | 3s
+  attack batch 44/63 | clean 90.84 | fgsm_eps0.01 73.93 fgsm_eps0.02 56.61 fgsm_eps0.05 28.27 fgsm_eps0.1 9.59 pgd10_eps0.01 70.53 pgd10_eps0.02 45.81 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 3s
+  attack batch 45/63 | clean 90.76 | fgsm_eps0.01 73.89 fgsm_eps0.02 56.25 fgsm_eps0.05 28.06 fgsm_eps0.1 9.51 pgd10_eps0.01 70.42 pgd10_eps0.02 45.42 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 3s
+  attack batch 46/63 | clean 90.76 | fgsm_eps0.01 73.91 fgsm_eps0.02 56.32 fgsm_eps0.05 28.26 fgsm_eps0.1 9.58 pgd10_eps0.01 70.45 pgd10_eps0.02 45.65 pgd10_eps0.05 9.51 pgd10_eps0.1 0.00 | 3s
+  attack batch 47/63 | clean 90.62 | fgsm_eps0.01 73.74 fgsm_eps0.02 56.38 fgsm_eps0.05 28.06 fgsm_eps0.1 9.57 pgd10_eps0.01 70.35 pgd10_eps0.02 45.55 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 4s
+  attack batch 48/63 | clean 90.62 | fgsm_eps0.01 73.76 fgsm_eps0.02 56.32 fgsm_eps0.05 28.26 fgsm_eps0.1 9.51 pgd10_eps0.01 70.38 pgd10_eps0.02 45.57 pgd10_eps0.05 9.51 pgd10_eps0.1 0.00 | 4s
+  attack batch 49/63 | clean 90.69 | fgsm_eps0.01 73.92 fgsm_eps0.02 56.38 fgsm_eps0.05 28.38 fgsm_eps0.1 9.82 pgd10_eps0.01 70.54 pgd10_eps0.02 45.79 pgd10_eps0.05 9.69 pgd10_eps0.1 0.00 | 4s
+  attack batch 50/63 | clean 90.69 | fgsm_eps0.01 73.75 fgsm_eps0.02 56.12 fgsm_eps0.05 28.38 fgsm_eps0.1 9.88 pgd10_eps0.01 70.44 pgd10_eps0.02 45.69 pgd10_eps0.05 9.75 pgd10_eps0.1 0.00 | 4s
+  attack batch 51/63 | clean 90.62 | fgsm_eps0.01 73.77 fgsm_eps0.02 55.82 fgsm_eps0.05 28.37 fgsm_eps0.1 9.74 pgd10_eps0.01 70.40 pgd10_eps0.02 45.40 pgd10_eps0.05 9.74 pgd10_eps0.1 0.00 | 4s
+  attack batch 52/63 | clean 90.69 | fgsm_eps0.01 73.80 fgsm_eps0.02 55.95 fgsm_eps0.05 28.19 fgsm_eps0.1 9.68 pgd10_eps0.01 70.43 pgd10_eps0.02 45.31 pgd10_eps0.05 9.68 pgd10_eps0.1 0.00 | 4s
+  attack batch 53/63 | clean 90.57 | fgsm_eps0.01 73.64 fgsm_eps0.02 55.90 fgsm_eps0.05 28.30 fgsm_eps0.1 9.67 pgd10_eps0.01 70.34 pgd10_eps0.02 45.46 pgd10_eps0.05 9.79 pgd10_eps0.1 0.00 | 4s
+  attack batch 54/63 | clean 90.57 | fgsm_eps0.01 73.73 fgsm_eps0.02 56.02 fgsm_eps0.05 28.41 fgsm_eps0.1 9.84 pgd10_eps0.01 70.49 pgd10_eps0.02 45.54 pgd10_eps0.05 9.90 pgd10_eps0.1 0.00 | 4s
+  attack batch 55/63 | clean 90.45 | fgsm_eps0.01 73.69 fgsm_eps0.02 55.74 fgsm_eps0.05 28.24 fgsm_eps0.1 9.77 pgd10_eps0.01 70.45 pgd10_eps0.02 45.28 pgd10_eps0.05 9.83 pgd10_eps0.1 0.00 | 4s
+  attack batch 56/63 | clean 90.62 | fgsm_eps0.01 73.88 fgsm_eps0.02 56.03 fgsm_eps0.05 28.40 fgsm_eps0.1 9.88 pgd10_eps0.01 70.59 pgd10_eps0.02 45.48 pgd10_eps0.05 9.77 pgd10_eps0.1 0.00 | 4s
+  attack batch 57/63 | clean 90.57 | fgsm_eps0.01 73.90 fgsm_eps0.02 56.09 fgsm_eps0.05 28.45 fgsm_eps0.1 9.81 pgd10_eps0.01 70.61 pgd10_eps0.02 45.50 pgd10_eps0.05 9.81 pgd10_eps0.1 0.00 | 4s
+  attack batch 58/63 | clean 90.68 | fgsm_eps0.01 73.98 fgsm_eps0.02 56.25 fgsm_eps0.05 28.61 fgsm_eps0.1 9.86 pgd10_eps0.01 70.69 pgd10_eps0.02 45.64 pgd10_eps0.05 9.91 pgd10_eps0.1 0.00 | 4s
+  attack batch 59/63 | clean 90.52 | fgsm_eps0.01 73.89 fgsm_eps0.02 56.14 fgsm_eps0.05 28.60 fgsm_eps0.1 9.80 pgd10_eps0.01 70.50 pgd10_eps0.02 45.50 pgd10_eps0.05 9.90 pgd10_eps0.1 0.00 | 4s
+  attack batch 60/63 | clean 90.62 | fgsm_eps0.01 73.80 fgsm_eps0.02 56.20 fgsm_eps0.05 28.49 fgsm_eps0.1 9.84 pgd10_eps0.01 70.47 pgd10_eps0.02 45.68 pgd10_eps0.05 9.95 pgd10_eps0.1 0.00 | 4s
+  attack batch 61/63 | clean 90.62 | fgsm_eps0.01 73.72 fgsm_eps0.02 55.99 fgsm_eps0.05 28.28 fgsm_eps0.1 9.78 pgd10_eps0.01 70.29 pgd10_eps0.02 45.54 pgd10_eps0.05 9.94 pgd10_eps0.1 0.00 | 5s
+  attack batch 62/63 | clean 90.62 | fgsm_eps0.01 73.74 fgsm_eps0.02 56.05 fgsm_eps0.05 28.23 fgsm_eps0.1 9.73 pgd10_eps0.01 70.26 pgd10_eps0.02 45.56 pgd10_eps0.05 9.88 pgd10_eps0.1 0.00 | 5s
+  attack batch 63/63 | clean 90.60 | fgsm_eps0.01 73.75 fgsm_eps0.02 56.05 fgsm_eps0.05 28.25 fgsm_eps0.1 9.70 pgd10_eps0.01 70.30 pgd10_eps0.02 45.55 pgd10_eps0.05 9.90 pgd10_eps0.1 0.00 | 5s
+[CNN1420_fashion] attack done in 5s -> CNN1420_fashion_attack.json
+[CNN1021_fashion] cnn fashion epoch 48 params 9370 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w10_21_lr3e-3_seed0\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 81.25 | fgsm_eps0.01 68.75 fgsm_eps0.02 59.38 fgsm_eps0.05 15.62 fgsm_eps0.1 9.38 pgd10_eps0.01 62.50 pgd10_eps0.02 50.00 pgd10_eps0.05 6.25 pgd10_eps0.1 0.00 | 0s
+  attack batch 2/63 | clean 89.06 | fgsm_eps0.01 75.00 fgsm_eps0.02 67.19 fgsm_eps0.05 25.00 fgsm_eps0.1 12.50 pgd10_eps0.01 70.31 pgd10_eps0.02 50.00 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 0s
+  attack batch 3/63 | clean 89.58 | fgsm_eps0.01 71.88 fgsm_eps0.02 59.38 fgsm_eps0.05 27.08 fgsm_eps0.1 13.54 pgd10_eps0.01 66.67 pgd10_eps0.02 45.83 pgd10_eps0.05 12.50 pgd10_eps0.1 0.00 | 0s
+  attack batch 4/63 | clean 90.62 | fgsm_eps0.01 71.88 fgsm_eps0.02 60.16 fgsm_eps0.05 28.12 fgsm_eps0.1 14.84 pgd10_eps0.01 67.97 pgd10_eps0.02 46.88 pgd10_eps0.05 11.72 pgd10_eps0.1 0.00 | 0s
+  attack batch 5/63 | clean 90.00 | fgsm_eps0.01 71.88 fgsm_eps0.02 60.62 fgsm_eps0.05 28.75 fgsm_eps0.1 15.62 pgd10_eps0.01 68.75 pgd10_eps0.02 46.25 pgd10_eps0.05 11.25 pgd10_eps0.1 0.00 | 0s
+  attack batch 6/63 | clean 89.58 | fgsm_eps0.01 71.35 fgsm_eps0.02 60.42 fgsm_eps0.05 29.17 fgsm_eps0.1 14.58 pgd10_eps0.01 67.19 pgd10_eps0.02 46.88 pgd10_eps0.05 10.42 pgd10_eps0.1 0.00 | 0s
+  attack batch 7/63 | clean 90.62 | fgsm_eps0.01 73.66 fgsm_eps0.02 63.39 fgsm_eps0.05 29.02 fgsm_eps0.1 13.84 pgd10_eps0.01 70.09 pgd10_eps0.02 49.11 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 1s
+  attack batch 8/63 | clean 90.23 | fgsm_eps0.01 73.05 fgsm_eps0.02 62.50 fgsm_eps0.05 29.30 fgsm_eps0.1 13.67 pgd10_eps0.01 69.14 pgd10_eps0.02 47.66 pgd10_eps0.05 8.98 pgd10_eps0.1 0.00 | 1s
+  attack batch 9/63 | clean 90.62 | fgsm_eps0.01 73.61 fgsm_eps0.02 61.81 fgsm_eps0.05 29.51 fgsm_eps0.1 13.19 pgd10_eps0.01 69.44 pgd10_eps0.02 46.88 pgd10_eps0.05 8.33 pgd10_eps0.1 0.00 | 1s
+  attack batch 10/63 | clean 90.62 | fgsm_eps0.01 74.69 fgsm_eps0.02 61.56 fgsm_eps0.05 29.38 fgsm_eps0.1 12.50 pgd10_eps0.01 70.31 pgd10_eps0.02 47.50 pgd10_eps0.05 8.12 pgd10_eps0.1 0.00 | 1s
+  attack batch 11/63 | clean 91.19 | fgsm_eps0.01 75.57 fgsm_eps0.02 61.93 fgsm_eps0.05 29.26 fgsm_eps0.1 11.93 pgd10_eps0.01 71.31 pgd10_eps0.02 46.88 pgd10_eps0.05 7.95 pgd10_eps0.1 0.00 | 1s
+  attack batch 12/63 | clean 90.62 | fgsm_eps0.01 74.48 fgsm_eps0.02 61.46 fgsm_eps0.05 29.69 fgsm_eps0.1 11.98 pgd10_eps0.01 70.57 pgd10_eps0.02 46.35 pgd10_eps0.05 8.33 pgd10_eps0.1 0.00 | 1s
+  attack batch 13/63 | clean 90.38 | fgsm_eps0.01 74.52 fgsm_eps0.02 62.26 fgsm_eps0.05 30.05 fgsm_eps0.1 11.78 pgd10_eps0.01 70.43 pgd10_eps0.02 46.88 pgd10_eps0.05 8.65 pgd10_eps0.1 0.00 | 1s
+  attack batch 14/63 | clean 89.73 | fgsm_eps0.01 72.99 fgsm_eps0.02 60.94 fgsm_eps0.05 29.69 fgsm_eps0.1 12.05 pgd10_eps0.01 69.20 pgd10_eps0.02 46.21 pgd10_eps0.05 9.15 pgd10_eps0.1 0.00 | 1s
+  attack batch 15/63 | clean 89.79 | fgsm_eps0.01 73.12 fgsm_eps0.02 60.42 fgsm_eps0.05 29.58 fgsm_eps0.1 12.08 pgd10_eps0.01 69.17 pgd10_eps0.02 45.83 pgd10_eps0.05 9.17 pgd10_eps0.1 0.00 | 1s
+  attack batch 16/63 | clean 90.23 | fgsm_eps0.01 74.02 fgsm_eps0.02 60.94 fgsm_eps0.05 29.69 fgsm_eps0.1 12.30 pgd10_eps0.01 69.92 pgd10_eps0.02 45.51 pgd10_eps0.05 9.77 pgd10_eps0.1 0.00 | 1s
+  attack batch 17/63 | clean 90.26 | fgsm_eps0.01 74.08 fgsm_eps0.02 60.85 fgsm_eps0.05 29.96 fgsm_eps0.1 12.68 pgd10_eps0.01 69.85 pgd10_eps0.02 45.40 pgd10_eps0.05 10.11 pgd10_eps0.1 0.00 | 1s
+  attack batch 18/63 | clean 90.45 | fgsm_eps0.01 74.83 fgsm_eps0.02 60.59 fgsm_eps0.05 30.03 fgsm_eps0.1 12.67 pgd10_eps0.01 70.31 pgd10_eps0.02 44.44 pgd10_eps0.05 10.07 pgd10_eps0.1 0.00 | 1s
+  attack batch 19/63 | clean 90.46 | fgsm_eps0.01 74.84 fgsm_eps0.02 60.69 fgsm_eps0.05 30.26 fgsm_eps0.1 12.50 pgd10_eps0.01 70.23 pgd10_eps0.02 44.90 pgd10_eps0.05 10.20 pgd10_eps0.1 0.00 | 1s
+  attack batch 20/63 | clean 89.69 | fgsm_eps0.01 74.22 fgsm_eps0.02 60.47 fgsm_eps0.05 30.47 fgsm_eps0.1 12.19 pgd10_eps0.01 69.84 pgd10_eps0.02 45.00 pgd10_eps0.05 10.31 pgd10_eps0.1 0.00 | 1s
+  attack batch 21/63 | clean 89.43 | fgsm_eps0.01 73.81 fgsm_eps0.02 59.82 fgsm_eps0.05 29.91 fgsm_eps0.1 11.90 pgd10_eps0.01 69.35 pgd10_eps0.02 44.35 pgd10_eps0.05 10.12 pgd10_eps0.1 0.00 | 2s
+  attack batch 22/63 | clean 89.49 | fgsm_eps0.01 73.44 fgsm_eps0.02 59.66 fgsm_eps0.05 29.97 fgsm_eps0.1 11.93 pgd10_eps0.01 69.18 pgd10_eps0.02 44.32 pgd10_eps0.05 9.94 pgd10_eps0.1 0.00 | 2s
+  attack batch 23/63 | clean 89.67 | fgsm_eps0.01 73.51 fgsm_eps0.02 59.78 fgsm_eps0.05 29.48 fgsm_eps0.1 11.96 pgd10_eps0.01 69.29 pgd10_eps0.02 44.57 pgd10_eps0.05 9.65 pgd10_eps0.1 0.00 | 2s
+  attack batch 24/63 | clean 89.45 | fgsm_eps0.01 73.18 fgsm_eps0.02 59.11 fgsm_eps0.05 29.30 fgsm_eps0.1 11.72 pgd10_eps0.01 69.01 pgd10_eps0.02 43.88 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 2s
+  attack batch 25/63 | clean 89.75 | fgsm_eps0.01 73.38 fgsm_eps0.02 59.13 fgsm_eps0.05 29.62 fgsm_eps0.1 11.75 pgd10_eps0.01 69.25 pgd10_eps0.02 44.00 pgd10_eps0.05 9.62 pgd10_eps0.1 0.00 | 2s
+  attack batch 26/63 | clean 89.66 | fgsm_eps0.01 73.32 fgsm_eps0.02 58.65 fgsm_eps0.05 29.57 fgsm_eps0.1 11.54 pgd10_eps0.01 68.75 pgd10_eps0.02 43.87 pgd10_eps0.05 9.62 pgd10_eps0.1 0.00 | 2s
+  attack batch 27/63 | clean 89.24 | fgsm_eps0.01 72.92 fgsm_eps0.02 58.10 fgsm_eps0.05 29.28 fgsm_eps0.1 11.57 pgd10_eps0.01 68.40 pgd10_eps0.02 43.63 pgd10_eps0.05 9.49 pgd10_eps0.1 0.00 | 2s
+  attack batch 28/63 | clean 89.40 | fgsm_eps0.01 73.33 fgsm_eps0.02 58.48 fgsm_eps0.05 29.46 fgsm_eps0.1 11.61 pgd10_eps0.01 68.97 pgd10_eps0.02 44.08 pgd10_eps0.05 9.49 pgd10_eps0.1 0.00 | 2s
+  attack batch 29/63 | clean 89.33 | fgsm_eps0.01 73.28 fgsm_eps0.02 58.62 fgsm_eps0.05 29.20 fgsm_eps0.1 11.64 pgd10_eps0.01 68.75 pgd10_eps0.02 43.97 pgd10_eps0.05 9.38 pgd10_eps0.1 0.00 | 2s
+  attack batch 30/63 | clean 89.38 | fgsm_eps0.01 73.23 fgsm_eps0.02 58.44 fgsm_eps0.05 29.06 fgsm_eps0.1 11.46 pgd10_eps0.01 68.54 pgd10_eps0.02 43.75 pgd10_eps0.05 9.06 pgd10_eps0.1 0.00 | 2s
+  attack batch 31/63 | clean 89.52 | fgsm_eps0.01 73.59 fgsm_eps0.02 58.87 fgsm_eps0.05 29.23 fgsm_eps0.1 11.59 pgd10_eps0.01 68.85 pgd10_eps0.02 44.25 pgd10_eps0.05 9.17 pgd10_eps0.1 0.10 | 2s
+  attack batch 32/63 | clean 89.36 | fgsm_eps0.01 73.44 fgsm_eps0.02 58.69 fgsm_eps0.05 28.91 fgsm_eps0.1 11.33 pgd10_eps0.01 68.75 pgd10_eps0.02 44.04 pgd10_eps0.05 8.98 pgd10_eps0.1 0.10 | 2s
+  attack batch 33/63 | clean 89.39 | fgsm_eps0.01 73.48 fgsm_eps0.02 58.90 fgsm_eps0.05 29.17 fgsm_eps0.1 11.55 pgd10_eps0.01 68.75 pgd10_eps0.02 44.41 pgd10_eps0.05 8.90 pgd10_eps0.1 0.09 | 2s
+  attack batch 34/63 | clean 89.61 | fgsm_eps0.01 73.81 fgsm_eps0.02 58.73 fgsm_eps0.05 28.95 fgsm_eps0.1 11.76 pgd10_eps0.01 68.93 pgd10_eps0.02 43.93 pgd10_eps0.05 9.01 pgd10_eps0.1 0.09 | 2s
+  attack batch 35/63 | clean 89.82 | fgsm_eps0.01 74.20 fgsm_eps0.02 59.02 fgsm_eps0.05 29.20 fgsm_eps0.1 12.05 pgd10_eps0.01 69.38 pgd10_eps0.02 44.11 pgd10_eps0.05 9.02 pgd10_eps0.1 0.09 | 3s
+  attack batch 36/63 | clean 89.84 | fgsm_eps0.01 74.39 fgsm_eps0.02 59.11 fgsm_eps0.05 29.08 fgsm_eps0.1 11.89 pgd10_eps0.01 69.70 pgd10_eps0.02 44.36 pgd10_eps0.05 8.85 pgd10_eps0.1 0.09 | 3s
+  attack batch 37/63 | clean 89.95 | fgsm_eps0.01 74.49 fgsm_eps0.02 59.46 fgsm_eps0.05 29.48 fgsm_eps0.1 11.82 pgd10_eps0.01 69.85 pgd10_eps0.02 44.85 pgd10_eps0.05 8.87 pgd10_eps0.1 0.08 | 3s
+  attack batch 38/63 | clean 89.88 | fgsm_eps0.01 74.34 fgsm_eps0.02 59.29 fgsm_eps0.05 29.36 fgsm_eps0.1 12.01 pgd10_eps0.01 69.74 pgd10_eps0.02 44.82 pgd10_eps0.05 8.80 pgd10_eps0.1 0.08 | 3s
+  attack batch 39/63 | clean 89.82 | fgsm_eps0.01 74.04 fgsm_eps0.02 59.13 fgsm_eps0.05 29.41 fgsm_eps0.1 11.94 pgd10_eps0.01 69.47 pgd10_eps0.02 44.79 pgd10_eps0.05 8.81 pgd10_eps0.1 0.08 | 3s
+  attack batch 40/63 | clean 89.77 | fgsm_eps0.01 74.14 fgsm_eps0.02 59.06 fgsm_eps0.05 29.53 fgsm_eps0.1 11.88 pgd10_eps0.01 69.38 pgd10_eps0.02 44.77 pgd10_eps0.05 8.83 pgd10_eps0.1 0.08 | 3s
+  attack batch 41/63 | clean 89.71 | fgsm_eps0.01 74.31 fgsm_eps0.02 59.07 fgsm_eps0.05 29.57 fgsm_eps0.1 11.74 pgd10_eps0.01 69.51 pgd10_eps0.02 44.74 pgd10_eps0.05 8.69 pgd10_eps0.1 0.08 | 3s
+  attack batch 42/63 | clean 89.51 | fgsm_eps0.01 74.18 fgsm_eps0.02 58.93 fgsm_eps0.05 29.24 fgsm_eps0.1 11.68 pgd10_eps0.01 69.42 pgd10_eps0.02 44.64 pgd10_eps0.05 8.56 pgd10_eps0.1 0.07 | 3s
+  attack batch 43/63 | clean 89.53 | fgsm_eps0.01 74.35 fgsm_eps0.02 58.87 fgsm_eps0.05 29.58 fgsm_eps0.1 11.70 pgd10_eps0.01 69.62 pgd10_eps0.02 44.69 pgd10_eps0.05 8.43 pgd10_eps0.1 0.07 | 3s
+  attack batch 44/63 | clean 89.56 | fgsm_eps0.01 74.29 fgsm_eps0.02 58.74 fgsm_eps0.05 29.40 fgsm_eps0.1 11.65 pgd10_eps0.01 69.46 pgd10_eps0.02 44.67 pgd10_eps0.05 8.52 pgd10_eps0.1 0.07 | 3s
+  attack batch 45/63 | clean 89.65 | fgsm_eps0.01 74.24 fgsm_eps0.02 58.54 fgsm_eps0.05 29.38 fgsm_eps0.1 11.53 pgd10_eps0.01 69.38 pgd10_eps0.02 44.72 pgd10_eps0.05 8.40 pgd10_eps0.1 0.07 | 3s
+  attack batch 46/63 | clean 89.74 | fgsm_eps0.01 74.25 fgsm_eps0.02 58.63 fgsm_eps0.05 29.28 fgsm_eps0.1 11.41 pgd10_eps0.01 69.50 pgd10_eps0.02 44.63 pgd10_eps0.05 8.36 pgd10_eps0.1 0.07 | 3s
+  attack batch 47/63 | clean 89.76 | fgsm_eps0.01 74.20 fgsm_eps0.02 58.38 fgsm_eps0.05 29.19 fgsm_eps0.1 11.44 pgd10_eps0.01 69.35 pgd10_eps0.02 44.48 pgd10_eps0.05 8.31 pgd10_eps0.1 0.07 | 3s
+  attack batch 48/63 | clean 89.71 | fgsm_eps0.01 74.28 fgsm_eps0.02 58.46 fgsm_eps0.05 29.43 fgsm_eps0.1 11.39 pgd10_eps0.01 69.53 pgd10_eps0.02 44.66 pgd10_eps0.05 8.33 pgd10_eps0.1 0.07 | 4s
+  attack batch 49/63 | clean 89.80 | fgsm_eps0.01 74.49 fgsm_eps0.02 58.74 fgsm_eps0.05 29.66 fgsm_eps0.1 11.67 pgd10_eps0.01 69.83 pgd10_eps0.02 45.03 pgd10_eps0.05 8.42 pgd10_eps0.1 0.06 | 4s
+  attack batch 50/63 | clean 89.88 | fgsm_eps0.01 74.44 fgsm_eps0.02 58.81 fgsm_eps0.05 29.56 fgsm_eps0.1 11.75 pgd10_eps0.01 69.81 pgd10_eps0.02 45.00 pgd10_eps0.05 8.44 pgd10_eps0.1 0.06 | 4s
+  attack batch 51/63 | clean 89.83 | fgsm_eps0.01 74.14 fgsm_eps0.02 58.70 fgsm_eps0.05 29.47 fgsm_eps0.1 11.64 pgd10_eps0.01 69.55 pgd10_eps0.02 44.98 pgd10_eps0.05 8.52 pgd10_eps0.1 0.06 | 4s
+  attack batch 52/63 | clean 89.84 | fgsm_eps0.01 74.16 fgsm_eps0.02 58.71 fgsm_eps0.05 29.27 fgsm_eps0.1 11.60 pgd10_eps0.01 69.53 pgd10_eps0.02 44.83 pgd10_eps0.05 8.47 pgd10_eps0.1 0.06 | 4s
+  attack batch 53/63 | clean 89.80 | fgsm_eps0.01 74.00 fgsm_eps0.02 58.67 fgsm_eps0.05 29.30 fgsm_eps0.1 11.62 pgd10_eps0.01 69.28 pgd10_eps0.02 44.87 pgd10_eps0.05 8.43 pgd10_eps0.1 0.06 | 4s
+  attack batch 54/63 | clean 89.87 | fgsm_eps0.01 74.25 fgsm_eps0.02 58.91 fgsm_eps0.05 29.51 fgsm_eps0.1 11.57 pgd10_eps0.01 69.56 pgd10_eps0.02 45.02 pgd10_eps0.05 8.39 pgd10_eps0.1 0.06 | 4s
+  attack batch 55/63 | clean 89.83 | fgsm_eps0.01 74.26 fgsm_eps0.02 58.86 fgsm_eps0.05 29.26 fgsm_eps0.1 11.36 pgd10_eps0.01 69.60 pgd10_eps0.02 44.94 pgd10_eps0.05 8.30 pgd10_eps0.1 0.06 | 4s
+  attack batch 56/63 | clean 89.96 | fgsm_eps0.01 74.39 fgsm_eps0.02 58.93 fgsm_eps0.05 29.24 fgsm_eps0.1 11.16 pgd10_eps0.01 69.75 pgd10_eps0.02 45.03 pgd10_eps0.05 8.26 pgd10_eps0.1 0.06 | 4s
+  attack batch 57/63 | clean 89.97 | fgsm_eps0.01 74.51 fgsm_eps0.02 58.77 fgsm_eps0.05 29.22 fgsm_eps0.1 11.18 pgd10_eps0.01 69.85 pgd10_eps0.02 44.96 pgd10_eps0.05 8.22 pgd10_eps0.1 0.05 | 4s
+  attack batch 58/63 | clean 90.09 | fgsm_eps0.01 74.46 fgsm_eps0.02 58.84 fgsm_eps0.05 29.42 fgsm_eps0.1 11.31 pgd10_eps0.01 69.83 pgd10_eps0.02 45.04 pgd10_eps0.05 8.35 pgd10_eps0.1 0.05 | 4s
+  attack batch 59/63 | clean 90.04 | fgsm_eps0.01 74.52 fgsm_eps0.02 58.79 fgsm_eps0.05 29.50 fgsm_eps0.1 11.33 pgd10_eps0.01 69.86 pgd10_eps0.02 44.97 pgd10_eps0.05 8.26 pgd10_eps0.1 0.05 | 4s
+  attack batch 60/63 | clean 90.16 | fgsm_eps0.01 74.69 fgsm_eps0.02 58.85 fgsm_eps0.05 29.64 fgsm_eps0.1 11.30 pgd10_eps0.01 70.05 pgd10_eps0.02 45.10 pgd10_eps0.05 8.33 pgd10_eps0.1 0.05 | 4s
+  attack batch 61/63 | clean 90.11 | fgsm_eps0.01 74.69 fgsm_eps0.02 58.71 fgsm_eps0.05 29.56 fgsm_eps0.1 11.17 pgd10_eps0.01 69.98 pgd10_eps0.02 44.98 pgd10_eps0.05 8.25 pgd10_eps0.1 0.05 | 4s
+  attack batch 62/63 | clean 90.12 | fgsm_eps0.01 74.80 fgsm_eps0.02 58.82 fgsm_eps0.05 29.44 fgsm_eps0.1 11.04 pgd10_eps0.01 70.11 pgd10_eps0.02 44.96 pgd10_eps0.05 8.22 pgd10_eps0.1 0.05 | 4s
+  attack batch 63/63 | clean 90.10 | fgsm_eps0.01 74.80 fgsm_eps0.02 58.90 fgsm_eps0.05 29.55 fgsm_eps0.1 11.10 pgd10_eps0.01 70.15 pgd10_eps0.02 44.95 pgd10_eps0.05 8.20 pgd10_eps0.1 0.05 | 5s
+[CNN1021_fashion] attack done in 5s -> CNN1021_fashion_attack.json
+[CNN1725_fashion] cnn fashion epoch 47 params 14389 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w17_25_lr3e-3_seed0\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 87.50 | fgsm_eps0.01 62.50 fgsm_eps0.02 50.00 fgsm_eps0.05 31.25 fgsm_eps0.1 6.25 pgd10_eps0.01 62.50 pgd10_eps0.02 40.62 pgd10_eps0.05 3.12 pgd10_eps0.1 0.00 | 0s
+  attack batch 2/63 | clean 90.62 | fgsm_eps0.01 73.44 fgsm_eps0.02 56.25 fgsm_eps0.05 32.81 fgsm_eps0.1 12.50 pgd10_eps0.01 67.19 pgd10_eps0.02 46.88 pgd10_eps0.05 4.69 pgd10_eps0.1 0.00 | 0s
+  attack batch 3/63 | clean 89.58 | fgsm_eps0.01 72.92 fgsm_eps0.02 54.17 fgsm_eps0.05 31.25 fgsm_eps0.1 14.58 pgd10_eps0.01 66.67 pgd10_eps0.02 42.71 pgd10_eps0.05 8.33 pgd10_eps0.1 0.00 | 0s
+  attack batch 4/63 | clean 90.62 | fgsm_eps0.01 75.00 fgsm_eps0.02 54.69 fgsm_eps0.05 30.47 fgsm_eps0.1 15.62 pgd10_eps0.01 69.53 pgd10_eps0.02 40.62 pgd10_eps0.05 8.59 pgd10_eps0.1 0.00 | 0s
+  attack batch 5/63 | clean 90.62 | fgsm_eps0.01 75.62 fgsm_eps0.02 55.62 fgsm_eps0.05 30.00 fgsm_eps0.1 15.00 pgd10_eps0.01 69.38 pgd10_eps0.02 42.50 pgd10_eps0.05 8.75 pgd10_eps0.1 0.00 | 0s
+  attack batch 6/63 | clean 90.62 | fgsm_eps0.01 76.04 fgsm_eps0.02 54.17 fgsm_eps0.05 28.12 fgsm_eps0.1 14.06 pgd10_eps0.01 69.27 pgd10_eps0.02 42.19 pgd10_eps0.05 7.81 pgd10_eps0.1 0.00 | 0s
+  attack batch 7/63 | clean 91.52 | fgsm_eps0.01 79.02 fgsm_eps0.02 56.25 fgsm_eps0.05 26.79 fgsm_eps0.1 13.39 pgd10_eps0.01 72.32 pgd10_eps0.02 43.30 pgd10_eps0.05 7.59 pgd10_eps0.1 0.00 | 1s
+  attack batch 8/63 | clean 91.41 | fgsm_eps0.01 77.34 fgsm_eps0.02 54.69 fgsm_eps0.05 27.34 fgsm_eps0.1 12.50 pgd10_eps0.01 70.31 pgd10_eps0.02 42.19 pgd10_eps0.05 7.03 pgd10_eps0.1 0.00 | 1s
+  attack batch 9/63 | clean 91.32 | fgsm_eps0.01 77.78 fgsm_eps0.02 54.86 fgsm_eps0.05 27.08 fgsm_eps0.1 11.81 pgd10_eps0.01 71.53 pgd10_eps0.02 41.67 pgd10_eps0.05 6.94 pgd10_eps0.1 0.00 | 1s
+  attack batch 10/63 | clean 91.25 | fgsm_eps0.01 78.12 fgsm_eps0.02 55.00 fgsm_eps0.05 27.81 fgsm_eps0.1 11.88 pgd10_eps0.01 71.25 pgd10_eps0.02 41.88 pgd10_eps0.05 6.88 pgd10_eps0.1 0.00 | 1s
+  attack batch 11/63 | clean 91.48 | fgsm_eps0.01 78.69 fgsm_eps0.02 55.68 fgsm_eps0.05 28.12 fgsm_eps0.1 11.08 pgd10_eps0.01 72.16 pgd10_eps0.02 41.76 pgd10_eps0.05 6.53 pgd10_eps0.1 0.00 | 1s
+  attack batch 12/63 | clean 91.67 | fgsm_eps0.01 78.65 fgsm_eps0.02 55.73 fgsm_eps0.05 27.86 fgsm_eps0.1 10.94 pgd10_eps0.01 72.40 pgd10_eps0.02 41.67 pgd10_eps0.05 6.51 pgd10_eps0.1 0.26 | 1s
+  attack batch 13/63 | clean 92.31 | fgsm_eps0.01 78.37 fgsm_eps0.02 56.49 fgsm_eps0.05 27.64 fgsm_eps0.1 11.06 pgd10_eps0.01 72.12 pgd10_eps0.02 42.55 pgd10_eps0.05 6.73 pgd10_eps0.1 0.24 | 1s
+  attack batch 14/63 | clean 91.29 | fgsm_eps0.01 76.79 fgsm_eps0.02 55.36 fgsm_eps0.05 27.46 fgsm_eps0.1 11.38 pgd10_eps0.01 70.98 pgd10_eps0.02 41.96 pgd10_eps0.05 7.37 pgd10_eps0.1 0.22 | 1s
+  attack batch 15/63 | clean 91.46 | fgsm_eps0.01 76.67 fgsm_eps0.02 55.21 fgsm_eps0.05 27.71 fgsm_eps0.1 11.46 pgd10_eps0.01 70.83 pgd10_eps0.02 41.88 pgd10_eps0.05 7.08 pgd10_eps0.1 0.21 | 1s
+  attack batch 16/63 | clean 91.80 | fgsm_eps0.01 76.95 fgsm_eps0.02 55.47 fgsm_eps0.05 28.12 fgsm_eps0.1 11.91 pgd10_eps0.01 70.90 pgd10_eps0.02 42.38 pgd10_eps0.05 7.23 pgd10_eps0.1 0.20 | 1s
+  attack batch 17/63 | clean 91.73 | fgsm_eps0.01 76.84 fgsm_eps0.02 56.25 fgsm_eps0.05 28.12 fgsm_eps0.1 12.32 pgd10_eps0.01 71.14 pgd10_eps0.02 42.83 pgd10_eps0.05 7.72 pgd10_eps0.1 0.18 | 1s
+  attack batch 18/63 | clean 92.01 | fgsm_eps0.01 76.74 fgsm_eps0.02 56.25 fgsm_eps0.05 28.47 fgsm_eps0.1 11.81 pgd10_eps0.01 71.01 pgd10_eps0.02 43.23 pgd10_eps0.05 7.29 pgd10_eps0.1 0.17 | 1s
+  attack batch 19/63 | clean 91.78 | fgsm_eps0.01 76.32 fgsm_eps0.02 56.41 fgsm_eps0.05 28.78 fgsm_eps0.1 12.17 pgd10_eps0.01 70.89 pgd10_eps0.02 42.93 pgd10_eps0.05 7.40 pgd10_eps0.1 0.16 | 1s
+  attack batch 20/63 | clean 91.25 | fgsm_eps0.01 75.62 fgsm_eps0.02 56.41 fgsm_eps0.05 29.22 fgsm_eps0.1 12.19 pgd10_eps0.01 70.31 pgd10_eps0.02 43.44 pgd10_eps0.05 7.34 pgd10_eps0.1 0.16 | 1s
+  attack batch 21/63 | clean 91.07 | fgsm_eps0.01 75.15 fgsm_eps0.02 56.55 fgsm_eps0.05 28.87 fgsm_eps0.1 12.05 pgd10_eps0.01 69.94 pgd10_eps0.02 43.60 pgd10_eps0.05 7.29 pgd10_eps0.1 0.15 | 1s
+  attack batch 22/63 | clean 90.91 | fgsm_eps0.01 74.72 fgsm_eps0.02 56.25 fgsm_eps0.05 28.41 fgsm_eps0.1 11.79 pgd10_eps0.01 69.60 pgd10_eps0.02 43.75 pgd10_eps0.05 7.39 pgd10_eps0.1 0.14 | 2s
+  attack batch 23/63 | clean 90.62 | fgsm_eps0.01 74.46 fgsm_eps0.02 56.39 fgsm_eps0.05 27.99 fgsm_eps0.1 11.55 pgd10_eps0.01 69.43 pgd10_eps0.02 43.75 pgd10_eps0.05 7.20 pgd10_eps0.1 0.14 | 2s
+  attack batch 24/63 | clean 90.36 | fgsm_eps0.01 73.96 fgsm_eps0.02 55.86 fgsm_eps0.05 27.73 fgsm_eps0.1 11.46 pgd10_eps0.01 69.01 pgd10_eps0.02 43.36 pgd10_eps0.05 7.03 pgd10_eps0.1 0.13 | 2s
+  attack batch 25/63 | clean 90.62 | fgsm_eps0.01 74.00 fgsm_eps0.02 56.12 fgsm_eps0.05 28.00 fgsm_eps0.1 11.50 pgd10_eps0.01 69.12 pgd10_eps0.02 43.62 pgd10_eps0.05 7.00 pgd10_eps0.1 0.12 | 2s
+  attack batch 26/63 | clean 90.87 | fgsm_eps0.01 74.04 fgsm_eps0.02 56.13 fgsm_eps0.05 28.12 fgsm_eps0.1 11.78 pgd10_eps0.01 69.11 pgd10_eps0.02 43.39 pgd10_eps0.05 6.97 pgd10_eps0.1 0.12 | 2s
+  attack batch 27/63 | clean 90.62 | fgsm_eps0.01 73.96 fgsm_eps0.02 56.13 fgsm_eps0.05 28.12 fgsm_eps0.1 11.81 pgd10_eps0.01 69.21 pgd10_eps0.02 43.06 pgd10_eps0.05 7.06 pgd10_eps0.1 0.12 | 2s
+  attack batch 28/63 | clean 90.62 | fgsm_eps0.01 74.33 fgsm_eps0.02 56.58 fgsm_eps0.05 28.24 fgsm_eps0.1 11.72 pgd10_eps0.01 69.75 pgd10_eps0.02 43.53 pgd10_eps0.05 6.92 pgd10_eps0.1 0.11 | 2s
+  attack batch 29/63 | clean 90.95 | fgsm_eps0.01 74.35 fgsm_eps0.02 56.79 fgsm_eps0.05 28.02 fgsm_eps0.1 11.64 pgd10_eps0.01 69.72 pgd10_eps0.02 43.53 pgd10_eps0.05 6.79 pgd10_eps0.1 0.11 | 2s
+  attack batch 30/63 | clean 90.94 | fgsm_eps0.01 74.17 fgsm_eps0.02 56.88 fgsm_eps0.05 28.02 fgsm_eps0.1 11.46 pgd10_eps0.01 69.69 pgd10_eps0.02 43.33 pgd10_eps0.05 6.67 pgd10_eps0.1 0.10 | 2s
+  attack batch 31/63 | clean 91.13 | fgsm_eps0.01 74.40 fgsm_eps0.02 57.26 fgsm_eps0.05 28.23 fgsm_eps0.1 11.49 pgd10_eps0.01 70.06 pgd10_eps0.02 43.65 pgd10_eps0.05 6.55 pgd10_eps0.1 0.10 | 2s
+  attack batch 32/63 | clean 91.02 | fgsm_eps0.01 74.32 fgsm_eps0.02 56.84 fgsm_eps0.05 27.93 fgsm_eps0.1 11.62 pgd10_eps0.01 69.73 pgd10_eps0.02 43.36 pgd10_eps0.05 6.35 pgd10_eps0.1 0.10 | 2s
+  attack batch 33/63 | clean 91.00 | fgsm_eps0.01 74.43 fgsm_eps0.02 57.01 fgsm_eps0.05 27.94 fgsm_eps0.1 11.55 pgd10_eps0.01 69.98 pgd10_eps0.02 43.75 pgd10_eps0.05 6.34 pgd10_eps0.1 0.09 | 2s
+  attack batch 34/63 | clean 91.08 | fgsm_eps0.01 74.72 fgsm_eps0.02 57.08 fgsm_eps0.05 27.67 fgsm_eps0.1 11.76 pgd10_eps0.01 70.22 pgd10_eps0.02 43.75 pgd10_eps0.05 6.43 pgd10_eps0.1 0.09 | 2s
+  attack batch 35/63 | clean 91.25 | fgsm_eps0.01 75.09 fgsm_eps0.02 57.23 fgsm_eps0.05 27.68 fgsm_eps0.1 11.70 pgd10_eps0.01 70.71 pgd10_eps0.02 43.84 pgd10_eps0.05 6.34 pgd10_eps0.1 0.09 | 2s
+  attack batch 36/63 | clean 91.23 | fgsm_eps0.01 75.17 fgsm_eps0.02 57.29 fgsm_eps0.05 27.86 fgsm_eps0.1 11.81 pgd10_eps0.01 70.92 pgd10_eps0.02 43.92 pgd10_eps0.05 6.68 pgd10_eps0.1 0.09 | 3s
+  attack batch 37/63 | clean 91.22 | fgsm_eps0.01 75.51 fgsm_eps0.02 57.43 fgsm_eps0.05 27.79 fgsm_eps0.1 11.82 pgd10_eps0.01 71.11 pgd10_eps0.02 44.26 pgd10_eps0.05 6.67 pgd10_eps0.1 0.08 | 3s
+  attack batch 38/63 | clean 91.20 | fgsm_eps0.01 75.41 fgsm_eps0.02 57.73 fgsm_eps0.05 27.47 fgsm_eps0.1 11.60 pgd10_eps0.01 71.13 pgd10_eps0.02 44.49 pgd10_eps0.05 6.58 pgd10_eps0.1 0.08 | 3s
+  attack batch 39/63 | clean 91.11 | fgsm_eps0.01 75.08 fgsm_eps0.02 57.61 fgsm_eps0.05 27.56 fgsm_eps0.1 11.46 pgd10_eps0.01 70.91 pgd10_eps0.02 44.31 pgd10_eps0.05 6.49 pgd10_eps0.1 0.08 | 3s
+  attack batch 40/63 | clean 91.09 | fgsm_eps0.01 75.23 fgsm_eps0.02 57.66 fgsm_eps0.05 27.58 fgsm_eps0.1 11.41 pgd10_eps0.01 70.86 pgd10_eps0.02 44.22 pgd10_eps0.05 6.41 pgd10_eps0.1 0.08 | 3s
+  attack batch 41/63 | clean 91.08 | fgsm_eps0.01 75.15 fgsm_eps0.02 57.62 fgsm_eps0.05 27.36 fgsm_eps0.1 11.28 pgd10_eps0.01 70.73 pgd10_eps0.02 43.83 pgd10_eps0.05 6.33 pgd10_eps0.1 0.08 | 3s
+  attack batch 42/63 | clean 90.85 | fgsm_eps0.01 75.15 fgsm_eps0.02 57.37 fgsm_eps0.05 27.08 fgsm_eps0.1 11.01 pgd10_eps0.01 70.68 pgd10_eps0.02 43.75 pgd10_eps0.05 6.18 pgd10_eps0.1 0.07 | 3s
+  attack batch 43/63 | clean 90.92 | fgsm_eps0.01 75.07 fgsm_eps0.02 57.27 fgsm_eps0.05 27.18 fgsm_eps0.1 10.97 pgd10_eps0.01 70.64 pgd10_eps0.02 43.60 pgd10_eps0.05 6.25 pgd10_eps0.1 0.07 | 3s
+  attack batch 44/63 | clean 91.12 | fgsm_eps0.01 75.07 fgsm_eps0.02 57.24 fgsm_eps0.05 27.13 fgsm_eps0.1 10.87 pgd10_eps0.01 70.67 pgd10_eps0.02 43.61 pgd10_eps0.05 6.32 pgd10_eps0.1 0.07 | 3s
+  attack batch 45/63 | clean 90.97 | fgsm_eps0.01 74.93 fgsm_eps0.02 57.01 fgsm_eps0.05 27.15 fgsm_eps0.1 10.76 pgd10_eps0.01 70.56 pgd10_eps0.02 43.54 pgd10_eps0.05 6.18 pgd10_eps0.1 0.07 | 3s
+  attack batch 46/63 | clean 91.10 | fgsm_eps0.01 75.00 fgsm_eps0.02 57.07 fgsm_eps0.05 26.90 fgsm_eps0.1 10.60 pgd10_eps0.01 70.58 pgd10_eps0.02 43.55 pgd10_eps0.05 6.11 pgd10_eps0.1 0.07 | 3s
+  attack batch 47/63 | clean 90.82 | fgsm_eps0.01 74.80 fgsm_eps0.02 57.11 fgsm_eps0.05 26.86 fgsm_eps0.1 10.70 pgd10_eps0.01 70.41 pgd10_eps0.02 43.55 pgd10_eps0.05 6.18 pgd10_eps0.1 0.07 | 3s
+  attack batch 48/63 | clean 90.69 | fgsm_eps0.01 74.74 fgsm_eps0.02 57.03 fgsm_eps0.05 27.02 fgsm_eps0.1 10.81 pgd10_eps0.01 70.31 pgd10_eps0.02 43.62 pgd10_eps0.05 6.12 pgd10_eps0.1 0.07 | 3s
+  attack batch 49/63 | clean 90.75 | fgsm_eps0.01 74.81 fgsm_eps0.02 57.08 fgsm_eps0.05 27.17 fgsm_eps0.1 10.97 pgd10_eps0.01 70.41 pgd10_eps0.02 43.75 pgd10_eps0.05 6.38 pgd10_eps0.1 0.06 | 3s
+  attack batch 50/63 | clean 90.81 | fgsm_eps0.01 74.75 fgsm_eps0.02 56.94 fgsm_eps0.05 27.06 fgsm_eps0.1 10.88 pgd10_eps0.01 70.44 pgd10_eps0.02 43.56 pgd10_eps0.05 6.38 pgd10_eps0.1 0.06 | 4s
+  attack batch 51/63 | clean 90.75 | fgsm_eps0.01 74.57 fgsm_eps0.02 56.74 fgsm_eps0.05 27.02 fgsm_eps0.1 10.91 pgd10_eps0.01 70.22 pgd10_eps0.02 43.38 pgd10_eps0.05 6.43 pgd10_eps0.1 0.06 | 4s
+  attack batch 52/63 | clean 90.81 | fgsm_eps0.01 74.58 fgsm_eps0.02 56.67 fgsm_eps0.05 26.80 fgsm_eps0.1 10.82 pgd10_eps0.01 70.31 pgd10_eps0.02 43.15 pgd10_eps0.05 6.37 pgd10_eps0.1 0.06 | 4s
+  attack batch 53/63 | clean 90.80 | fgsm_eps0.01 74.53 fgsm_eps0.02 56.60 fgsm_eps0.05 26.71 fgsm_eps0.1 10.73 pgd10_eps0.01 70.28 pgd10_eps0.02 43.10 pgd10_eps0.05 6.37 pgd10_eps0.1 0.06 | 4s
+  attack batch 54/63 | clean 90.86 | fgsm_eps0.01 74.71 fgsm_eps0.02 56.77 fgsm_eps0.05 26.79 fgsm_eps0.1 10.71 pgd10_eps0.01 70.49 pgd10_eps0.02 43.34 pgd10_eps0.05 6.42 pgd10_eps0.1 0.06 | 4s
+  attack batch 55/63 | clean 90.91 | fgsm_eps0.01 74.72 fgsm_eps0.02 56.53 fgsm_eps0.05 26.65 fgsm_eps0.1 10.62 pgd10_eps0.01 70.40 pgd10_eps0.02 43.07 pgd10_eps0.05 6.42 pgd10_eps0.1 0.06 | 4s
+  attack batch 56/63 | clean 91.07 | fgsm_eps0.01 75.06 fgsm_eps0.02 56.81 fgsm_eps0.05 26.79 fgsm_eps0.1 10.55 pgd10_eps0.01 70.70 pgd10_eps0.02 43.36 pgd10_eps0.05 6.36 pgd10_eps0.1 0.06 | 4s
+  attack batch 57/63 | clean 91.01 | fgsm_eps0.01 74.95 fgsm_eps0.02 56.74 fgsm_eps0.05 26.70 fgsm_eps0.1 10.53 pgd10_eps0.01 70.56 pgd10_eps0.02 43.37 pgd10_eps0.05 6.36 pgd10_eps0.1 0.05 | 4s
+  attack batch 58/63 | clean 91.06 | fgsm_eps0.01 75.05 fgsm_eps0.02 56.84 fgsm_eps0.05 26.83 fgsm_eps0.1 10.67 pgd10_eps0.01 70.69 pgd10_eps0.02 43.37 pgd10_eps0.05 6.30 pgd10_eps0.1 0.05 | 4s
+  attack batch 59/63 | clean 90.94 | fgsm_eps0.01 75.11 fgsm_eps0.02 56.62 fgsm_eps0.05 26.85 fgsm_eps0.1 10.81 pgd10_eps0.01 70.50 pgd10_eps0.02 43.38 pgd10_eps0.05 6.25 pgd10_eps0.1 0.05 | 4s
+  attack batch 60/63 | clean 91.04 | fgsm_eps0.01 75.21 fgsm_eps0.02 56.77 fgsm_eps0.05 26.88 fgsm_eps0.1 10.83 pgd10_eps0.01 70.52 pgd10_eps0.02 43.44 pgd10_eps0.05 6.20 pgd10_eps0.1 0.05 | 4s
+  attack batch 61/63 | clean 90.98 | fgsm_eps0.01 75.10 fgsm_eps0.02 56.71 fgsm_eps0.05 26.79 fgsm_eps0.1 10.81 pgd10_eps0.01 70.39 pgd10_eps0.02 43.39 pgd10_eps0.05 6.20 pgd10_eps0.1 0.05 | 4s
+  attack batch 62/63 | clean 91.03 | fgsm_eps0.01 75.10 fgsm_eps0.02 56.70 fgsm_eps0.05 26.46 fgsm_eps0.1 10.69 pgd10_eps0.01 70.36 pgd10_eps0.02 43.40 pgd10_eps0.05 6.10 pgd10_eps0.1 0.05 | 4s
+  attack batch 63/63 | clean 91.00 | fgsm_eps0.01 75.10 fgsm_eps0.02 56.75 fgsm_eps0.05 26.50 fgsm_eps0.1 10.75 pgd10_eps0.01 70.35 pgd10_eps0.02 43.35 pgd10_eps0.05 6.15 pgd10_eps0.1 0.05 | 4s
+[CNN1725_fashion] attack done in 4s -> CNN1725_fashion_attack.json
+[Std85k_fashion] cnn fashion epoch 47 params 84754 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_std85k_lr1e-3_seed0\model_best_val_acc.pt
+  check train() vs eval() logits max |diff| = 0.00e+00
+  attack batch 1/63 | clean 96.88 | fgsm_eps0.01 68.75 fgsm_eps0.02 56.25 fgsm_eps0.05 15.62 fgsm_eps0.1 0.00 pgd10_eps0.01 62.50 pgd10_eps0.02 46.88 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 0s
+  attack batch 2/63 | clean 96.88 | fgsm_eps0.01 73.44 fgsm_eps0.02 59.38 fgsm_eps0.05 21.88 fgsm_eps0.1 7.81 pgd10_eps0.01 68.75 pgd10_eps0.02 42.19 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 0s
+  attack batch 3/63 | clean 95.83 | fgsm_eps0.01 70.83 fgsm_eps0.02 55.21 fgsm_eps0.05 26.04 fgsm_eps0.1 9.38 pgd10_eps0.01 66.67 pgd10_eps0.02 39.58 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 0s
+  attack batch 4/63 | clean 96.09 | fgsm_eps0.01 70.31 fgsm_eps0.02 54.69 fgsm_eps0.05 26.56 fgsm_eps0.1 9.38 pgd10_eps0.01 66.41 pgd10_eps0.02 39.84 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 0s
+  attack batch 5/63 | clean 95.00 | fgsm_eps0.01 70.00 fgsm_eps0.02 53.75 fgsm_eps0.05 27.50 fgsm_eps0.1 9.38 pgd10_eps0.01 65.62 pgd10_eps0.02 39.38 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 0s
+  attack batch 6/63 | clean 94.79 | fgsm_eps0.01 69.79 fgsm_eps0.02 53.12 fgsm_eps0.05 25.52 fgsm_eps0.1 8.85 pgd10_eps0.01 64.06 pgd10_eps0.02 37.50 pgd10_eps0.05 0.00 pgd10_eps0.1 0.00 | 1s
+  attack batch 7/63 | clean 95.09 | fgsm_eps0.01 72.77 fgsm_eps0.02 54.02 fgsm_eps0.05 25.00 fgsm_eps0.1 8.93 pgd10_eps0.01 66.96 pgd10_eps0.02 37.95 pgd10_eps0.05 0.45 pgd10_eps0.1 0.00 | 1s
+  attack batch 8/63 | clean 94.14 | fgsm_eps0.01 72.27 fgsm_eps0.02 54.69 fgsm_eps0.05 25.39 fgsm_eps0.1 8.59 pgd10_eps0.01 65.62 pgd10_eps0.02 36.72 pgd10_eps0.05 0.78 pgd10_eps0.1 0.00 | 1s
+  attack batch 9/63 | clean 93.75 | fgsm_eps0.01 72.57 fgsm_eps0.02 54.17 fgsm_eps0.05 25.35 fgsm_eps0.1 8.33 pgd10_eps0.01 65.97 pgd10_eps0.02 36.11 pgd10_eps0.05 0.69 pgd10_eps0.1 0.00 | 1s
+  attack batch 10/63 | clean 93.44 | fgsm_eps0.01 72.81 fgsm_eps0.02 53.75 fgsm_eps0.05 24.38 fgsm_eps0.1 8.12 pgd10_eps0.01 65.31 pgd10_eps0.02 36.25 pgd10_eps0.05 0.62 pgd10_eps0.1 0.00 | 1s
+  attack batch 11/63 | clean 92.61 | fgsm_eps0.01 73.01 fgsm_eps0.02 53.98 fgsm_eps0.05 23.86 fgsm_eps0.1 8.24 pgd10_eps0.01 65.62 pgd10_eps0.02 35.80 pgd10_eps0.05 0.57 pgd10_eps0.1 0.00 | 1s
+  attack batch 12/63 | clean 92.71 | fgsm_eps0.01 73.18 fgsm_eps0.02 54.43 fgsm_eps0.05 23.96 fgsm_eps0.1 7.81 pgd10_eps0.01 65.89 pgd10_eps0.02 35.42 pgd10_eps0.05 0.52 pgd10_eps0.1 0.00 | 1s
+  attack batch 13/63 | clean 92.55 | fgsm_eps0.01 73.80 fgsm_eps0.02 55.77 fgsm_eps0.05 24.52 fgsm_eps0.1 8.41 pgd10_eps0.01 66.59 pgd10_eps0.02 35.58 pgd10_eps0.05 0.48 pgd10_eps0.1 0.00 | 1s
+  attack batch 14/63 | clean 92.41 | fgsm_eps0.01 72.54 fgsm_eps0.02 53.79 fgsm_eps0.05 24.11 fgsm_eps0.1 8.48 pgd10_eps0.01 64.96 pgd10_eps0.02 34.82 pgd10_eps0.05 0.45 pgd10_eps0.1 0.00 | 1s
+  attack batch 15/63 | clean 92.29 | fgsm_eps0.01 71.88 fgsm_eps0.02 53.54 fgsm_eps0.05 23.96 fgsm_eps0.1 8.54 pgd10_eps0.01 64.58 pgd10_eps0.02 34.79 pgd10_eps0.05 0.42 pgd10_eps0.1 0.00 | 1s
+  attack batch 16/63 | clean 92.77 | fgsm_eps0.01 72.27 fgsm_eps0.02 53.52 fgsm_eps0.05 24.41 fgsm_eps0.1 8.40 pgd10_eps0.01 64.84 pgd10_eps0.02 34.96 pgd10_eps0.05 0.39 pgd10_eps0.1 0.00 | 2s
+  attack batch 17/63 | clean 92.65 | fgsm_eps0.01 72.61 fgsm_eps0.02 54.04 fgsm_eps0.05 24.45 fgsm_eps0.1 8.09 pgd10_eps0.01 65.62 pgd10_eps0.02 34.74 pgd10_eps0.05 0.37 pgd10_eps0.1 0.00 | 2s
+  attack batch 18/63 | clean 92.71 | fgsm_eps0.01 73.09 fgsm_eps0.02 53.30 fgsm_eps0.05 23.61 fgsm_eps0.1 7.99 pgd10_eps0.01 65.80 pgd10_eps0.02 34.03 pgd10_eps0.05 0.35 pgd10_eps0.1 0.00 | 2s
+  attack batch 19/63 | clean 92.76 | fgsm_eps0.01 73.19 fgsm_eps0.02 53.62 fgsm_eps0.05 23.85 fgsm_eps0.1 7.73 pgd10_eps0.01 66.12 pgd10_eps0.02 34.05 pgd10_eps0.05 0.33 pgd10_eps0.1 0.00 | 2s
+  attack batch 20/63 | clean 92.19 | fgsm_eps0.01 72.19 fgsm_eps0.02 53.28 fgsm_eps0.05 23.59 fgsm_eps0.1 7.66 pgd10_eps0.01 65.31 pgd10_eps0.02 33.91 pgd10_eps0.05 0.31 pgd10_eps0.1 0.00 | 2s
+  attack batch 21/63 | clean 92.26 | fgsm_eps0.01 71.88 fgsm_eps0.02 52.68 fgsm_eps0.05 23.21 fgsm_eps0.1 7.74 pgd10_eps0.01 64.43 pgd10_eps0.02 33.48 pgd10_eps0.05 0.30 pgd10_eps0.1 0.00 | 2s
+  attack batch 22/63 | clean 92.19 | fgsm_eps0.01 71.31 fgsm_eps0.02 52.41 fgsm_eps0.05 23.15 fgsm_eps0.1 7.67 pgd10_eps0.01 63.92 pgd10_eps0.02 33.52 pgd10_eps0.05 0.28 pgd10_eps0.1 0.00 | 2s
+  attack batch 23/63 | clean 92.53 | fgsm_eps0.01 71.33 fgsm_eps0.02 52.45 fgsm_eps0.05 22.96 fgsm_eps0.1 7.61 pgd10_eps0.01 64.13 pgd10_eps0.02 33.29 pgd10_eps0.05 0.27 pgd10_eps0.1 0.00 | 2s
+  attack batch 24/63 | clean 92.32 | fgsm_eps0.01 70.70 fgsm_eps0.02 51.82 fgsm_eps0.05 22.92 fgsm_eps0.1 7.68 pgd10_eps0.01 63.41 pgd10_eps0.02 32.94 pgd10_eps0.05 0.26 pgd10_eps0.1 0.00 | 2s
+  attack batch 25/63 | clean 92.38 | fgsm_eps0.01 70.88 fgsm_eps0.02 51.62 fgsm_eps0.05 22.88 fgsm_eps0.1 7.50 pgd10_eps0.01 63.38 pgd10_eps0.02 33.25 pgd10_eps0.05 0.25 pgd10_eps0.1 0.00 | 2s
+  attack batch 26/63 | clean 92.67 | fgsm_eps0.01 70.67 fgsm_eps0.02 51.44 fgsm_eps0.05 22.72 fgsm_eps0.1 7.57 pgd10_eps0.01 63.10 pgd10_eps0.02 32.93 pgd10_eps0.05 0.24 pgd10_eps0.1 0.00 | 3s
+  attack batch 27/63 | clean 92.48 | fgsm_eps0.01 70.25 fgsm_eps0.02 51.04 fgsm_eps0.05 22.92 fgsm_eps0.1 7.75 pgd10_eps0.01 62.73 pgd10_eps0.02 32.87 pgd10_eps0.05 0.23 pgd10_eps0.1 0.00 | 3s
+  attack batch 28/63 | clean 92.63 | fgsm_eps0.01 70.76 fgsm_eps0.02 51.45 fgsm_eps0.05 23.10 fgsm_eps0.1 7.70 pgd10_eps0.01 63.50 pgd10_eps0.02 33.37 pgd10_eps0.05 0.22 pgd10_eps0.1 0.00 | 3s
+  attack batch 29/63 | clean 92.89 | fgsm_eps0.01 70.58 fgsm_eps0.02 51.19 fgsm_eps0.05 22.95 fgsm_eps0.1 7.76 pgd10_eps0.01 63.58 pgd10_eps0.02 33.30 pgd10_eps0.05 0.22 pgd10_eps0.1 0.00 | 3s
+  attack batch 30/63 | clean 92.81 | fgsm_eps0.01 70.83 fgsm_eps0.02 51.15 fgsm_eps0.05 22.81 fgsm_eps0.1 7.81 pgd10_eps0.01 63.44 pgd10_eps0.02 33.02 pgd10_eps0.05 0.21 pgd10_eps0.1 0.00 | 3s
+  attack batch 31/63 | clean 92.84 | fgsm_eps0.01 71.27 fgsm_eps0.02 51.31 fgsm_eps0.05 22.48 fgsm_eps0.1 7.76 pgd10_eps0.01 63.91 pgd10_eps0.02 32.96 pgd10_eps0.05 0.30 pgd10_eps0.1 0.00 | 3s
+  attack batch 32/63 | clean 92.77 | fgsm_eps0.01 71.09 fgsm_eps0.02 51.37 fgsm_eps0.05 22.17 fgsm_eps0.1 7.71 pgd10_eps0.01 63.77 pgd10_eps0.02 32.91 pgd10_eps0.05 0.29 pgd10_eps0.1 0.00 | 3s
+  attack batch 33/63 | clean 92.71 | fgsm_eps0.01 70.93 fgsm_eps0.02 51.23 fgsm_eps0.05 22.06 fgsm_eps0.1 7.67 pgd10_eps0.01 63.83 pgd10_eps0.02 32.67 pgd10_eps0.05 0.38 pgd10_eps0.1 0.00 | 3s
+  attack batch 34/63 | clean 92.83 | fgsm_eps0.01 71.23 fgsm_eps0.02 51.10 fgsm_eps0.05 21.97 fgsm_eps0.1 7.63 pgd10_eps0.01 63.97 pgd10_eps0.02 32.35 pgd10_eps0.05 0.37 pgd10_eps0.1 0.00 | 3s
+  attack batch 35/63 | clean 92.86 | fgsm_eps0.01 71.34 fgsm_eps0.02 50.80 fgsm_eps0.05 21.96 fgsm_eps0.1 7.86 pgd10_eps0.01 64.20 pgd10_eps0.02 32.41 pgd10_eps0.05 0.45 pgd10_eps0.1 0.00 | 4s
+  attack batch 36/63 | clean 92.80 | fgsm_eps0.01 71.27 fgsm_eps0.02 50.78 fgsm_eps0.05 22.05 fgsm_eps0.1 7.90 pgd10_eps0.01 64.06 pgd10_eps0.02 32.47 pgd10_eps0.05 0.43 pgd10_eps0.1 0.00 | 4s
+  attack batch 37/63 | clean 92.74 | fgsm_eps0.01 71.62 fgsm_eps0.02 50.93 fgsm_eps0.05 22.30 fgsm_eps0.1 7.85 pgd10_eps0.01 64.36 pgd10_eps0.02 32.60 pgd10_eps0.05 0.42 pgd10_eps0.1 0.00 | 4s
+  attack batch 38/63 | clean 92.76 | fgsm_eps0.01 71.46 fgsm_eps0.02 50.74 fgsm_eps0.05 22.53 fgsm_eps0.1 8.14 pgd10_eps0.01 64.14 pgd10_eps0.02 32.57 pgd10_eps0.05 0.41 pgd10_eps0.1 0.00 | 4s
+  attack batch 39/63 | clean 92.55 | fgsm_eps0.01 71.15 fgsm_eps0.02 50.56 fgsm_eps0.05 22.68 fgsm_eps0.1 8.33 pgd10_eps0.01 63.86 pgd10_eps0.02 32.61 pgd10_eps0.05 0.40 pgd10_eps0.1 0.00 | 4s
+  attack batch 40/63 | clean 92.58 | fgsm_eps0.01 71.33 fgsm_eps0.02 50.31 fgsm_eps0.05 22.42 fgsm_eps0.1 8.28 pgd10_eps0.01 63.91 pgd10_eps0.02 32.34 pgd10_eps0.05 0.47 pgd10_eps0.1 0.00 | 4s
+  attack batch 41/63 | clean 92.45 | fgsm_eps0.01 71.11 fgsm_eps0.02 50.23 fgsm_eps0.05 22.33 fgsm_eps0.1 8.23 pgd10_eps0.01 63.64 pgd10_eps0.02 32.16 pgd10_eps0.05 0.46 pgd10_eps0.1 0.00 | 4s
+  attack batch 42/63 | clean 92.34 | fgsm_eps0.01 71.06 fgsm_eps0.02 50.07 fgsm_eps0.05 21.95 fgsm_eps0.1 8.04 pgd10_eps0.01 63.54 pgd10_eps0.02 31.85 pgd10_eps0.05 0.45 pgd10_eps0.1 0.00 | 4s
+  attack batch 43/63 | clean 92.37 | fgsm_eps0.01 71.15 fgsm_eps0.02 50.22 fgsm_eps0.05 21.95 fgsm_eps0.1 7.99 pgd10_eps0.01 63.74 pgd10_eps0.02 32.12 pgd10_eps0.05 0.44 pgd10_eps0.1 0.00 | 4s
+  attack batch 44/63 | clean 92.54 | fgsm_eps0.01 71.24 fgsm_eps0.02 50.21 fgsm_eps0.05 21.66 fgsm_eps0.1 8.03 pgd10_eps0.01 63.78 pgd10_eps0.02 32.17 pgd10_eps0.05 0.43 pgd10_eps0.1 0.00 | 4s
+  attack batch 45/63 | clean 92.50 | fgsm_eps0.01 71.04 fgsm_eps0.02 50.21 fgsm_eps0.05 21.81 fgsm_eps0.1 7.92 pgd10_eps0.01 63.54 pgd10_eps0.02 32.08 pgd10_eps0.05 0.42 pgd10_eps0.1 0.00 | 5s
+  attack batch 46/63 | clean 92.53 | fgsm_eps0.01 71.13 fgsm_eps0.02 50.34 fgsm_eps0.05 21.94 fgsm_eps0.1 7.88 pgd10_eps0.01 63.65 pgd10_eps0.02 32.20 pgd10_eps0.05 0.41 pgd10_eps0.1 0.00 | 5s
+  attack batch 47/63 | clean 92.55 | fgsm_eps0.01 70.94 fgsm_eps0.02 50.33 fgsm_eps0.05 22.21 fgsm_eps0.1 8.05 pgd10_eps0.01 63.43 pgd10_eps0.02 32.18 pgd10_eps0.05 0.47 pgd10_eps0.1 0.00 | 5s
+  attack batch 48/63 | clean 92.58 | fgsm_eps0.01 70.90 fgsm_eps0.02 50.26 fgsm_eps0.05 22.14 fgsm_eps0.1 7.88 pgd10_eps0.01 63.48 pgd10_eps0.02 32.23 pgd10_eps0.05 0.52 pgd10_eps0.1 0.00 | 5s
+  attack batch 49/63 | clean 92.67 | fgsm_eps0.01 70.98 fgsm_eps0.02 50.26 fgsm_eps0.05 22.51 fgsm_eps0.1 7.84 pgd10_eps0.01 63.65 pgd10_eps0.02 32.46 pgd10_eps0.05 0.51 pgd10_eps0.1 0.00 | 5s
+  attack batch 50/63 | clean 92.62 | fgsm_eps0.01 71.06 fgsm_eps0.02 50.12 fgsm_eps0.05 22.44 fgsm_eps0.1 7.75 pgd10_eps0.01 63.62 pgd10_eps0.02 32.38 pgd10_eps0.05 0.50 pgd10_eps0.1 0.00 | 5s
+  attack batch 51/63 | clean 92.59 | fgsm_eps0.01 71.02 fgsm_eps0.02 50.00 fgsm_eps0.05 22.43 fgsm_eps0.1 7.72 pgd10_eps0.01 63.48 pgd10_eps0.02 32.23 pgd10_eps0.05 0.55 pgd10_eps0.1 0.00 | 5s
+  attack batch 52/63 | clean 92.55 | fgsm_eps0.01 71.03 fgsm_eps0.02 50.06 fgsm_eps0.05 22.24 fgsm_eps0.1 7.63 pgd10_eps0.01 63.52 pgd10_eps0.02 31.91 pgd10_eps0.05 0.54 pgd10_eps0.1 0.00 | 5s
+  attack batch 53/63 | clean 92.57 | fgsm_eps0.01 71.05 fgsm_eps0.02 50.24 fgsm_eps0.05 22.46 fgsm_eps0.1 7.67 pgd10_eps0.01 63.50 pgd10_eps0.02 32.13 pgd10_eps0.05 0.53 pgd10_eps0.1 0.00 | 5s
+  attack batch 54/63 | clean 92.59 | fgsm_eps0.01 71.24 fgsm_eps0.02 50.58 fgsm_eps0.05 22.51 fgsm_eps0.1 7.70 pgd10_eps0.01 63.77 pgd10_eps0.02 32.29 pgd10_eps0.05 0.52 pgd10_eps0.1 0.00 | 6s
+  attack batch 55/63 | clean 92.56 | fgsm_eps0.01 71.08 fgsm_eps0.02 50.45 fgsm_eps0.05 22.27 fgsm_eps0.1 7.56 pgd10_eps0.01 63.64 pgd10_eps0.02 32.10 pgd10_eps0.05 0.51 pgd10_eps0.1 0.00 | 6s
+  attack batch 56/63 | clean 92.69 | fgsm_eps0.01 71.32 fgsm_eps0.02 50.61 fgsm_eps0.05 22.32 fgsm_eps0.1 7.53 pgd10_eps0.01 63.84 pgd10_eps0.02 32.42 pgd10_eps0.05 0.56 pgd10_eps0.1 0.00 | 6s
+  attack batch 57/63 | clean 92.65 | fgsm_eps0.01 71.33 fgsm_eps0.02 50.55 fgsm_eps0.05 22.20 fgsm_eps0.1 7.57 pgd10_eps0.01 63.87 pgd10_eps0.02 32.35 pgd10_eps0.05 0.55 pgd10_eps0.1 0.00 | 6s
+  attack batch 58/63 | clean 92.67 | fgsm_eps0.01 71.50 fgsm_eps0.02 50.65 fgsm_eps0.05 22.52 fgsm_eps0.1 7.76 pgd10_eps0.01 63.95 pgd10_eps0.02 32.44 pgd10_eps0.05 0.54 pgd10_eps0.1 0.00 | 6s
+  attack batch 59/63 | clean 92.58 | fgsm_eps0.01 71.66 fgsm_eps0.02 50.85 fgsm_eps0.05 22.56 fgsm_eps0.1 7.89 pgd10_eps0.01 64.09 pgd10_eps0.02 32.42 pgd10_eps0.05 0.53 pgd10_eps0.1 0.00 | 6s
+  attack batch 60/63 | clean 92.60 | fgsm_eps0.01 71.67 fgsm_eps0.02 50.83 fgsm_eps0.05 22.50 fgsm_eps0.1 7.86 pgd10_eps0.01 64.17 pgd10_eps0.02 32.45 pgd10_eps0.05 0.52 pgd10_eps0.1 0.00 | 6s
+  attack batch 61/63 | clean 92.52 | fgsm_eps0.01 71.62 fgsm_eps0.02 50.61 fgsm_eps0.05 22.28 fgsm_eps0.1 7.84 pgd10_eps0.01 64.04 pgd10_eps0.02 32.22 pgd10_eps0.05 0.51 pgd10_eps0.1 0.00 | 6s
+  attack batch 62/63 | clean 92.64 | fgsm_eps0.01 71.72 fgsm_eps0.02 50.66 fgsm_eps0.05 22.28 fgsm_eps0.1 7.91 pgd10_eps0.01 64.06 pgd10_eps0.02 32.16 pgd10_eps0.05 0.50 pgd10_eps0.1 0.00 | 6s
+  attack batch 63/63 | clean 92.60 | fgsm_eps0.01 71.75 fgsm_eps0.02 50.65 fgsm_eps0.05 22.30 fgsm_eps0.1 7.90 pgd10_eps0.01 64.10 pgd10_eps0.02 32.20 pgd10_eps0.05 0.50 pgd10_eps0.1 0.00 | 7s
+[Std85k_fashion] attack done in 6s -> Std85k_fashion_attack.json
+===== 2026-11-30 02:10:56 robust_eval.py --part calib --data-root .\mnist_data --device cuda --out-dir .\robust --model S1_mnist_s1=runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt S1_mnist_s2=runs\mnist_S1_samebasis_seed2\model_best_val_acc.pt CNN1420_mnist=classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt CNN1021_mnist=classical_cnn\runs\mnist_w10_21_lr3e-3_seed0\model_best_val_acc.pt S1_fashion=runs\fashion_S1_samebasis\model_best_val_acc.pt M1_fashion=runs\fashion_M1_linear\model_best_val_acc.pt CNN1420_fashion=classical_cnn\runs\fashion_w14_20_lr3e-3_seed0\model_best_val_acc.pt CNN1021_fashion=classical_cnn\runs\fashion_w10_21_lr3e-3_seed0\model_best_val_acc.pt CNN1725_fashion=classical_cnn\runs\fashion_w17_25_lr3e-3_seed0\model_best_val_acc.pt Std85k_fashion=classical_cnn\runs\fashion_std85k_lr1e-3_seed0\model_best_val_acc.pt --bins 15 --batch-size 64
+[S1_mnist_s1] qcnn mnist epoch 47 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt
+  calib acc 99.01 | ECE 0.52 | MCE 29.04 | NLL 0.0344 | Brier 0.0159 | mean conf 98.53
+[S1_mnist_s1] calib done in 52s -> S1_mnist_s1_calib.json
+[S1_mnist_s2] qcnn mnist epoch 47 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\mnist_S1_samebasis_seed2\model_best_val_acc.pt
+  calib acc 98.87 | ECE 0.50 | MCE 38.20 | NLL 0.0377 | Brier 0.0180 | mean conf 98.46
+[S1_mnist_s2] calib done in 52s -> S1_mnist_s2_calib.json
+[CNN1420_mnist] cnn mnist epoch 30 params 9378 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt
+  calib acc 99.25 | ECE 0.29 | MCE 38.93 | NLL 0.0272 | Brier 0.0126 | mean conf 99.42
+[CNN1420_mnist] calib done in 1s -> CNN1420_mnist_calib.json
+[CNN1021_mnist] cnn mnist epoch 39 params 9370 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\mnist_w10_21_lr3e-3_seed0\model_best_val_acc.pt
+  calib acc 99.23 | ECE 0.30 | MCE 15.55 | NLL 0.0284 | Brier 0.0129 | mean conf 99.38
+[CNN1021_mnist] calib done in 0s -> CNN1021_mnist_calib.json
+[S1_fashion] qcnn fashion epoch 44 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\fashion_S1_samebasis\model_best_val_acc.pt
+  calib acc 90.00 | ECE 0.83 | MCE 42.97 | NLL 0.2764 | Brier 0.1460 | mean conf 89.20
+[S1_fashion] calib done in 53s -> S1_fashion_calib.json
+[M1_fashion] qcnn fashion epoch 49 params 14429 <- D:\tensornetwork_mnist\qcnn_s1\runs\fashion_M1_linear\model_best_val_acc.pt
+  calib acc 90.01 | ECE 0.63 | MCE 25.64 | NLL 0.2778 | Brier 0.1462 | mean conf 89.58
+[M1_fashion] calib done in 54s -> M1_fashion_calib.json
+[CNN1420_fashion] cnn fashion epoch 34 params 9378 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w14_20_lr3e-3_seed0\model_best_val_acc.pt
+  calib acc 90.87 | ECE 0.54 | MCE 74.78 | NLL 0.2524 | Brier 0.1336 | mean conf 91.06
+[CNN1420_fashion] calib done in 1s -> CNN1420_fashion_calib.json
+[CNN1021_fashion] cnn fashion epoch 48 params 9370 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w10_21_lr3e-3_seed0\model_best_val_acc.pt
+  calib acc 90.41 | ECE 1.35 | MCE 22.22 | NLL 0.2625 | Brier 0.1360 | mean conf 91.76
+[CNN1021_fashion] calib done in 0s -> CNN1021_fashion_calib.json
+[CNN1725_fashion] cnn fashion epoch 47 params 14389 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w17_25_lr3e-3_seed0\model_best_val_acc.pt
+  calib acc 91.20 | ECE 1.03 | MCE 24.64 | NLL 0.2457 | Brier 0.1273 | mean conf 92.02
+[CNN1725_fashion] calib done in 1s -> CNN1725_fashion_calib.json
+[Std85k_fashion] cnn fashion epoch 47 params 84754 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_std85k_lr1e-3_seed0\model_best_val_acc.pt
+  calib acc 93.09 | ECE 1.99 | MCE 23.64 | NLL 0.1958 | Brier 0.1033 | mean conf 94.75
+[Std85k_fashion] calib done in 1s -> Std85k_fashion_calib.json
+===== 2026-11-30 02:14:34 robust_eval.py --part corrupt --data-root .\mnist_data --device cuda --out-dir .\robust --model S1_mnist_s1=runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt S1_mnist_s2=runs\mnist_S1_samebasis_seed2\model_best_val_acc.pt CNN1420_mnist=classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt CNN1021_mnist=classical_cnn\runs\mnist_w10_21_lr3e-3_seed0\model_best_val_acc.pt S1_fashion=runs\fashion_S1_samebasis\model_best_val_acc.pt M1_fashion=runs\fashion_M1_linear\model_best_val_acc.pt CNN1420_fashion=classical_cnn\runs\fashion_w14_20_lr3e-3_seed0\model_best_val_acc.pt CNN1021_fashion=classical_cnn\runs\fashion_w10_21_lr3e-3_seed0\model_best_val_acc.pt CNN1725_fashion=classical_cnn\runs\fashion_w17_25_lr3e-3_seed0\model_best_val_acc.pt Std85k_fashion=classical_cnn\runs\fashion_std85k_lr1e-3_seed0\model_best_val_acc.pt --corrupt-samples 5000 --batch-size 64
+[S1_mnist_s1] qcnn mnist epoch 47 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt
+  corrupt batch 10/79 | 92s
+  corrupt batch 20/79 | 182s
+  corrupt batch 30/79 | 275s
+  corrupt batch 40/79 | 369s
+  corrupt batch 50/79 | 461s
+  corrupt batch 60/79 | 552s
+  corrupt batch 70/79 | 644s
+  corrupt batch 79/79 | 726s
+  clean 98.98 | rotate10 98.34 | rotate15 97.28 | rotate20 94.97 | rotate30 83.60 | shift2px 97.97 | shift3px 94.64 | shift4px 84.15 | noise0.1 97.56 | noise0.2 82.70 | noise0.3 40.96 | blur0.5 98.90 | blur1 97.42 | blur1.5 69.72
+[S1_mnist_s1] corrupt done in 726s -> S1_mnist_s1_corrupt.json
+[S1_mnist_s2] qcnn mnist epoch 47 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\mnist_S1_samebasis_seed2\model_best_val_acc.pt
+  corrupt batch 10/79 | 93s
+  corrupt batch 20/79 | 184s
+  corrupt batch 30/79 | 277s
+  corrupt batch 40/79 | 372s
+  corrupt batch 50/79 | 463s
+  corrupt batch 60/79 | 554s
+  corrupt batch 70/79 | 647s
+  corrupt batch 79/79 | 730s
+  clean 98.98 | rotate10 98.51 | rotate15 97.39 | rotate20 94.79 | rotate30 83.01 | shift2px 97.82 | shift3px 94.45 | shift4px 83.83 | noise0.1 93.00 | noise0.2 58.92 | noise0.3 29.48 | blur0.5 98.96 | blur1 96.62 | blur1.5 68.28
+[S1_mnist_s2] corrupt done in 730s -> S1_mnist_s2_corrupt.json
+[CNN1420_mnist] cnn mnist epoch 30 params 9378 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\mnist_w14_20_lr3e-3_seed0\model_best_val_acc.pt
+  corrupt batch 10/79 | 0s
+  corrupt batch 20/79 | 1s
+  corrupt batch 30/79 | 1s
+  corrupt batch 40/79 | 1s
+  corrupt batch 50/79 | 2s
+  corrupt batch 60/79 | 2s
+  corrupt batch 70/79 | 2s
+  corrupt batch 79/79 | 2s
+  clean 99.18 | rotate10 98.78 | rotate15 97.84 | rotate20 95.87 | rotate30 85.26 | shift2px 98.67 | shift3px 96.69 | shift4px 90.85 | noise0.1 98.60 | noise0.2 92.36 | noise0.3 61.08 | blur0.5 99.20 | blur1 98.70 | blur1.5 94.50
+[CNN1420_mnist] corrupt done in 2s -> CNN1420_mnist_corrupt.json
+[CNN1021_mnist] cnn mnist epoch 39 params 9370 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\mnist_w10_21_lr3e-3_seed0\model_best_val_acc.pt
+  corrupt batch 10/79 | 0s
+  corrupt batch 20/79 | 1s
+  corrupt batch 30/79 | 1s
+  corrupt batch 40/79 | 1s
+  corrupt batch 50/79 | 1s
+  corrupt batch 60/79 | 2s
+  corrupt batch 70/79 | 2s
+  corrupt batch 79/79 | 2s
+  clean 99.14 | rotate10 98.70 | rotate15 97.79 | rotate20 95.68 | rotate30 84.63 | shift2px 98.54 | shift3px 96.59 | shift4px 90.55 | noise0.1 98.64 | noise0.2 89.82 | noise0.3 57.24 | blur0.5 99.20 | blur1 98.48 | blur1.5 91.72
+[CNN1021_mnist] corrupt done in 2s -> CNN1021_mnist_corrupt.json
+[S1_fashion] qcnn fashion epoch 44 params 9389 <- D:\tensornetwork_mnist\qcnn_s1\runs\fashion_S1_samebasis\model_best_val_acc.pt
+  corrupt batch 10/79 | 93s
+  corrupt batch 20/79 | 184s
+  corrupt batch 30/79 | 277s
+  corrupt batch 40/79 | 371s
+  corrupt batch 50/79 | 463s
+  corrupt batch 60/79 | 556s
+  corrupt batch 70/79 | 649s
+  corrupt batch 79/79 | 732s
+  clean 89.98 | rotate10 86.01 | rotate15 75.56 | rotate20 56.82 | rotate30 32.56 | shift2px 86.37 | shift3px 77.56 | shift4px 60.97 | noise0.1 65.04 | noise0.2 43.56 | noise0.3 36.74 | blur0.5 89.42 | blur1 85.98 | blur1.5 74.92
+[S1_fashion] corrupt done in 732s -> S1_fashion_corrupt.json
+[M1_fashion] qcnn fashion epoch 49 params 14429 <- D:\tensornetwork_mnist\qcnn_s1\runs\fashion_M1_linear\model_best_val_acc.pt
+  corrupt batch 10/79 | 93s
+  corrupt batch 20/79 | 185s
+  corrupt batch 30/79 | 278s
+  corrupt batch 40/79 | 372s
+  corrupt batch 50/79 | 465s
+  corrupt batch 60/79 | 557s
+  corrupt batch 70/79 | 650s
+  corrupt batch 79/79 | 731s
+  clean 89.58 | rotate10 86.33 | rotate15 75.98 | rotate20 59.06 | rotate30 30.75 | shift2px 86.15 | shift3px 78.14 | shift4px 61.91 | noise0.1 67.24 | noise0.2 39.32 | noise0.3 28.10 | blur0.5 90.00 | blur1 85.40 | blur1.5 74.60
+[M1_fashion] corrupt done in 731s -> M1_fashion_corrupt.json
+[CNN1420_fashion] cnn fashion epoch 34 params 9378 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w14_20_lr3e-3_seed0\model_best_val_acc.pt
+  corrupt batch 10/79 | 0s
+  corrupt batch 20/79 | 1s
+  corrupt batch 30/79 | 1s
+  corrupt batch 40/79 | 1s
+  corrupt batch 50/79 | 2s
+  corrupt batch 60/79 | 2s
+  corrupt batch 70/79 | 2s
+  corrupt batch 79/79 | 2s
+  clean 90.64 | rotate10 86.91 | rotate15 78.12 | rotate20 57.77 | rotate30 31.97 | shift2px 86.73 | shift3px 79.61 | shift4px 67.64 | noise0.1 85.16 | noise0.2 68.36 | noise0.3 46.72 | blur0.5 90.90 | blur1 87.66 | blur1.5 78.56
+[CNN1420_fashion] corrupt done in 2s -> CNN1420_fashion_corrupt.json
+[CNN1021_fashion] cnn fashion epoch 48 params 9370 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w10_21_lr3e-3_seed0\model_best_val_acc.pt
+  corrupt batch 10/79 | 0s
+  corrupt batch 20/79 | 1s
+  corrupt batch 30/79 | 1s
+  corrupt batch 40/79 | 1s
+  corrupt batch 50/79 | 1s
+  corrupt batch 60/79 | 2s
+  corrupt batch 70/79 | 2s
+  corrupt batch 79/79 | 2s
+  clean 90.14 | rotate10 86.76 | rotate15 75.27 | rotate20 52.12 | rotate30 26.53 | shift2px 86.98 | shift3px 79.74 | shift4px 67.24 | noise0.1 84.40 | noise0.2 69.74 | noise0.3 42.86 | blur0.5 90.90 | blur1 86.48 | blur1.5 74.06
+[CNN1021_fashion] corrupt done in 2s -> CNN1021_fashion_corrupt.json
+[CNN1725_fashion] cnn fashion epoch 47 params 14389 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_w17_25_lr3e-3_seed0\model_best_val_acc.pt
+  corrupt batch 10/79 | 0s
+  corrupt batch 20/79 | 1s
+  corrupt batch 30/79 | 1s
+  corrupt batch 40/79 | 1s
+  corrupt batch 50/79 | 1s
+  corrupt batch 60/79 | 2s
+  corrupt batch 70/79 | 2s
+  corrupt batch 79/79 | 2s
+  clean 91.30 | rotate10 87.92 | rotate15 77.14 | rotate20 59.10 | rotate30 30.12 | shift2px 87.63 | shift3px 81.75 | shift4px 71.17 | noise0.1 84.40 | noise0.2 71.24 | noise0.3 46.16 | blur0.5 91.36 | blur1 86.60 | blur1.5 73.36
+[CNN1725_fashion] corrupt done in 2s -> CNN1725_fashion_corrupt.json
+[Std85k_fashion] cnn fashion epoch 47 params 84754 <- D:\tensornetwork_mnist\qcnn_s1\classical_cnn\runs\fashion_std85k_lr1e-3_seed0\model_best_val_acc.pt
+  corrupt batch 10/79 | 0s
+  corrupt batch 20/79 | 1s
+  corrupt batch 30/79 | 1s
+  corrupt batch 40/79 | 1s
+  corrupt batch 50/79 | 2s
+  corrupt batch 60/79 | 2s
+  corrupt batch 70/79 | 3s
+  corrupt batch 79/79 | 3s
+  clean 92.94 | rotate10 90.29 | rotate15 82.37 | rotate20 64.00 | rotate30 29.93 | shift2px 90.76 | shift3px 87.86 | shift4px 85.34 | noise0.1 77.44 | noise0.2 46.36 | noise0.3 25.90 | blur0.5 93.12 | blur1 88.98 | blur1.5 73.64
+[Std85k_fashion] corrupt done in 3s -> Std85k_fashion_corrupt.json

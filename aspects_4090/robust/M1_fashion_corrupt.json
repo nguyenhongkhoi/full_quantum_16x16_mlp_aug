@@ -1,0 +1,106 @@
+{
+  "samples": 5000,
+  "acc": {
+    "clean": 0.8958,
+    "rotate10": 0.8633,
+    "rotate15": 0.7598,
+    "rotate20": 0.5906,
+    "rotate30": 0.3075,
+    "shift2px": 0.86145,
+    "shift3px": 0.78145,
+    "shift4px": 0.61905,
+    "noise0.1": 0.6724,
+    "noise0.2": 0.3932,
+    "noise0.3": 0.281,
+    "blur0.5": 0.9,
+    "blur1": 0.854,
+    "blur1.5": 0.746
+  },
+  "acc_each_direction": {
+    "clean": [
+      0.8958
+    ],
+    "rotate10": [
+      0.8646,
+      0.862
+    ],
+    "rotate15": [
+      0.7868,
+      0.7328
+    ],
+    "rotate20": [
+      0.6368,
+      0.5444
+    ],
+    "rotate30": [
+      0.342,
+      0.273
+    ],
+    "shift2px": [
+      0.8728,
+      0.8582,
+      0.8688,
+      0.846
+    ],
+    "shift3px": [
+      0.7708,
+      0.7554,
+      0.829,
+      0.7706
+    ],
+    "shift4px": [
+      0.5026,
+      0.524,
+      0.7664,
+      0.6832
+    ],
+    "noise0.1": [
+      0.6724
+    ],
+    "noise0.2": [
+      0.3932
+    ],
+    "noise0.3": [
+      0.281
+    ],
+    "blur0.5": [
+      0.9
+    ],
+    "blur1": [
+      0.854
+    ],
+    "blur1.5": [
+      0.746
+    ]
+  },
+  "label": "M1_fashion",
+  "part": "corrupt",
+  "model": {
+    "checkpoint": "D:\\tensornetwork_mnist\\qcnn_s1\\runs\\fashion_M1_linear\\model_best_val_acc.pt",
+    "kind": "qcnn",
+    "epoch": 49,
+    "val_acc_saved": 0.9000999927520752,
+    "dataset": "fashion",
+    "split_seed": 20260911,
+    "params": {
+      "quantum": 4824,
+      "front": 492,
+      "front_quantum": 324,
+      "head": 11190,
+      "router": 643,
+      "router_quantum": 640,
+      "total": 17149,
+      "quantum_share": 0.33751239139308414,
+      "quantum_free": 2424,
+      "router_quantum_free": 320,
+      "total_free": 14429,
+      "quantum_share_free": 0.2126273477025435,
+      "quantum_free_nophase": 2202,
+      "router_quantum_free_nophase": 288,
+      "total_free_nophase": 14175,
+      "quantum_share_free_nophase": 0.1985185185185185
+    }
+  },
+  "seconds": 730.8,
+  "timestamp": "2026-11-30 03:03:18"
+}

@@ -1,0 +1,23 @@
+{
+  "name": "w14_20_n5000",
+  "arch": "small",
+  "widths": [
+    14,
+    20
+  ],
+  "hidden": 20,
+  "lr": 0.003,
+  "seed": 0,
+  "best_val_acc": 0.9843,
+  "best_acc_epoch": 31,
+  "best_val_loss": 0.05934939731452614,
+  "best_loss_epoch": 24,
+  "ck_val_acc": 0.984,
+  "total_epochs": 34,
+  "total_time_sec": 99.8,
+  "param_counts": {
+    "conv": 2748,
+    "head": 6630,
+    "total": 9378
+  }
+}
