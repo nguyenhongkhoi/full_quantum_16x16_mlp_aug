@@ -1,0 +1,23 @@
+{
+  "name": "paper9k",
+  "arch": "paper",
+  "widths": [
+    20,
+    20
+  ],
+  "hidden": 66,
+  "lr": 0.001,
+  "seed": 0,
+  "best_val_acc": 0.9834,
+  "best_acc_epoch": 44,
+  "best_val_loss": 0.04830992241576314,
+  "best_loss_epoch": 50,
+  "ck_val_acc": 0.9834,
+  "total_epochs": 50,
+  "total_time_sec": 574.8,
+  "param_counts": {
+    "conv": 3340,
+    "head": 6016,
+    "total": 9356
+  }
+}

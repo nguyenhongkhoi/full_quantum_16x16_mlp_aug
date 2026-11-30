@@ -1,0 +1,42 @@
+{
+  "args": {
+    "dataset": "mnist",
+    "data_root": "..\\mnist_data",
+    "device": "cuda",
+    "batch_size": 64,
+    "num_workers": 0,
+    "seed": 0,
+    "split_seed": 20260911,
+    "limit_samples": 0,
+    "train_samples": 0,
+    "epoch_samples": 0,
+    "aug_degrees": 0.0,
+    "aug_translate": 0.0,
+    "aug_interpolation": "bilinear",
+    "arch": "paper",
+    "preset": "paper9k",
+    "widths": null,
+    "hidden": null,
+    "dropout": 0.15,
+    "epochs": 50,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "patience": 10,
+    "lr_factor": 0.5,
+    "lr_patience": 3,
+    "min_lr": 1e-06,
+    "out_dir": ".\\runs\\mnist_paper9k_do015_noaug_lr1e-3_seed0"
+  },
+  "arch": "paper",
+  "widths": [
+    20,
+    20
+  ],
+  "hidden": 66,
+  "param_counts": {
+    "conv": 3340,
+    "head": 6016,
+    "total": 9356
+  },
+  "timestamp": "2026-11-30 17:23:31"
+}
