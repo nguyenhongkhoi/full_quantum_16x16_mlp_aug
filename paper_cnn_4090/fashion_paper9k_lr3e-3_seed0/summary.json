@@ -1,0 +1,23 @@
+{
+  "name": "fashion_paper9k",
+  "arch": "paper",
+  "widths": [
+    20,
+    20
+  ],
+  "hidden": 66,
+  "lr": 0.003,
+  "seed": 0,
+  "best_val_acc": 0.8511,
+  "best_acc_epoch": 44,
+  "best_val_loss": 0.39284477977752685,
+  "best_loss_epoch": 44,
+  "ck_val_acc": 0.8511,
+  "total_epochs": 50,
+  "total_time_sec": 701.2,
+  "param_counts": {
+    "conv": 3340,
+    "head": 6016,
+    "total": 9356
+  }
+}

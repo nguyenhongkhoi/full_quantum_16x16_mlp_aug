@@ -1,0 +1,23 @@
+{
+  "name": "paper85k",
+  "arch": "paper",
+  "widths": [
+    88,
+    88
+  ],
+  "hidden": 64,
+  "lr": 0.001,
+  "seed": 0,
+  "best_val_acc": 0.9937,
+  "best_acc_epoch": 48,
+  "best_val_loss": 0.020703650440927594,
+  "best_loss_epoch": 50,
+  "ck_val_acc": 0.9936,
+  "total_epochs": 50,
+  "total_time_sec": 701.6,
+  "param_counts": {
+    "conv": 62568,
+    "head": 23242,
+    "total": 85810
+  }
+}
