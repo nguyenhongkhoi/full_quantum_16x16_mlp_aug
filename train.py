@@ -167,8 +167,9 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dataset", choices=["mnist", "fashion"], default="mnist",
-                        help="mnist hoặc fashion (Fashion-MNIST); cùng split 50k/10k, cùng aug")
+    parser.add_argument("--dataset", choices=["mnist", "fashion", "cifar10", "svhn"], default="mnist",
+                        help="mnist, fashion (Fashion-MNIST), cifar10, svhn (2 bộ cuối chuyển ảnh xám); "
+                             "10.000 validation cố định từ tập train chính thức, cùng aug")
     parser.add_argument("--data-root", default="./mnist_data", help="Root directory for the dataset (tự tải)")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--batch-size", type=int, default=64)

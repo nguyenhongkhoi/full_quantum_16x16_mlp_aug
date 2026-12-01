@@ -20,14 +20,14 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from qcnn import build_model
-from qcnn.data import DATASET_NAMES, DATASETS
+from qcnn.data import DATASET_NAMES, DATASETS, image_transform, load_dataset
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--mode", default="soft", help="soft, top1, uniform or tree<i>")
-    parser.add_argument("--dataset", choices=["mnist", "fashion"], default=None,
+    parser.add_argument("--dataset", choices=list(DATASETS), default=None,
                         help="Mặc định: dataset lúc train (đọc từ checkpoint)")
     parser.add_argument("--data-root", default="./mnist_data")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -47,8 +47,8 @@ def main() -> None:
           f"mode {args.mode}")
 
     dataset = args.dataset or state["config"]["args"].get("dataset", "mnist")
-    print(f"Test set: {DATASET_NAMES[dataset]} (official test, 10.000 ảnh)")
-    test = DATASETS[dataset](root=args.data_root, train=False, download=True, transform=transforms.ToTensor())
+    test = load_dataset(dataset, args.data_root, False, image_transform(dataset))
+    print(f"Test set: {DATASET_NAMES[dataset]} (official test, {len(test)} ảnh)")
     loader = DataLoader(test, batch_size=args.batch_size, shuffle=False, num_workers=0,
                         pin_memory=device.type == "cuda")
     experts = len(model.orders)

@@ -26,7 +26,9 @@ from torchvision import datasets, transforms
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(1, str(ROOT.parent))  # qcnn.data: same datasets / split / grayscale as the QCNN runner
 
+from qcnn.data import DATASET_NAMES, DATASETS, image_transform, load_dataset, split_indices
 from models import (ARCH_PRESETS, ARCHS, DEFAULT_PRESET, PAPER_PRESETS, PRESETS, STANDARD_PRESETS, build_model,
                     resolve_hidden, resolve_widths)
 
@@ -45,15 +47,10 @@ AUG_INTERPOLATION = {
 }
 
 
-DATASETS = {"mnist": datasets.MNIST, "fashion": datasets.FashionMNIST}
-DATASET_NAMES = {"mnist": "MNIST", "fashion": "Fashion-MNIST"}
-
-
 def make_loaders(args: argparse.Namespace, device: torch.device):
-    # Deterministic 50,000 train / 10,000 validation split (same as the QCNN runner)
-    split_order = torch.randperm(60_000, generator=torch.Generator().manual_seed(args.split_seed)).tolist()
-    validation_indices = split_order[:10_000]
-    train_indices = split_order[10_000:]
+    # Deterministic split, same as the QCNN runner (qcnn/data.py): 10,000 validation, rest of the official train set
+    dataset = getattr(args, "dataset", "mnist")
+    validation_indices, train_indices = split_indices(dataset, args.split_seed)
     limit = getattr(args, "limit_samples", 0) or 0
     if limit > 0:  # smoke test: chỉ dùng `limit` ảnh đầu của train và của validation
         train_indices, validation_indices = train_indices[:limit], validation_indices[:limit]
@@ -61,23 +58,19 @@ def make_loaders(args: argparse.Namespace, device: torch.device):
     if train_samples > 0:  # little data: only the first N train images of the fixed split; full validation
         train_indices = train_indices[:train_samples]
 
+    augment = None
     if args.aug_degrees > 0 or args.aug_translate > 0:
-        train_transform = transforms.Compose([
-            transforms.RandomAffine(
-                degrees=args.aug_degrees,
-                translate=(args.aug_translate, args.aug_translate),
-                interpolation=AUG_INTERPOLATION[args.aug_interpolation],
-                fill=0,
-            ),
-            transforms.ToTensor(),
-        ])
-    else:
-        train_transform = transforms.ToTensor()
-    validation_transform = transforms.ToTensor()
+        augment = transforms.RandomAffine(
+            degrees=args.aug_degrees,
+            translate=(args.aug_translate, args.aug_translate),
+            interpolation=AUG_INTERPOLATION[args.aug_interpolation],
+            fill=0,
+        )
+    train_transform = image_transform(dataset, augment)
+    validation_transform = image_transform(dataset)
 
-    dataset_cls = DATASETS[getattr(args, "dataset", "mnist")]
-    train_base = dataset_cls(root=args.data_root, train=True, download=True, transform=train_transform)
-    validation_base = dataset_cls(root=args.data_root, train=True, download=True, transform=validation_transform)
+    train_base = load_dataset(dataset, args.data_root, True, train_transform)
+    validation_base = load_dataset(dataset, args.data_root, True, validation_transform)
 
     pin = device.type == "cuda"
     train_subset = Subset(train_base, train_indices)
@@ -159,7 +152,8 @@ def save_checkpoint(path: Path, model, epoch, val_acc, val_loss, config) -> None
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     # Data & system
-    parser.add_argument("--dataset", choices=["mnist", "fashion"], default="mnist", help="mnist or fashion")
+    parser.add_argument("--dataset", choices=list(DATASETS), default="mnist",
+                        help="mnist, fashion, cifar10 or svhn (cifar10 / svhn converted to grayscale)")
     parser.add_argument("--data-root", default="./mnist_data")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--batch-size", type=int, default=64)

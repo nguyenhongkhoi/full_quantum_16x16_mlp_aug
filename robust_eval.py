@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from qcnn import build_model as build_qcnn
-from qcnn.data import DATASETS
+from qcnn.data import DATASETS, image_transform, load_dataset, split_indices
 
 
 def _load_cnn_module():
@@ -96,9 +96,9 @@ def check_grad_mode(model, images: torch.Tensor) -> float:
 
 # ---------------------------------------------------------------- data
 def val_loader(dataset: str, data_root: str, split_seed: int, count: int, batch_size: int, device):
-    order = torch.randperm(60_000, generator=torch.Generator().manual_seed(split_seed)).tolist()
-    indices = order[:10_000][:count] if count > 0 else order[:10_000]
-    base = DATASETS[dataset](root=data_root, train=True, download=True, transform=transforms.ToTensor())
+    validation, _ = split_indices(dataset, split_seed)
+    indices = validation[:count] if count > 0 else validation
+    base = load_dataset(dataset, data_root, True, image_transform(dataset))
     return DataLoader(Subset(base, indices), batch_size=batch_size, shuffle=False, num_workers=0,
                       pin_memory=device.type == "cuda")
 

@@ -215,3 +215,24 @@ powershell -ExecutionPolicy Bypass -File .\run_paper.ps1 -Python <venv>\Scripts\
 python .\run_cnn.py --arch paper --preset paper9k --dataset mnist --lr 1e-3 --seed 0 --dropout 0.25 --weight-decay 0 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --split-seed 20260911 --device cuda --num-workers 0 --data-root ..\mnist_data --out-dir .\runs\mnist_paper9k_lr1e-3_seed0
 cd ..
 Log phải in Total=9356 (paper9k) / Total=85810 (paper85k).
+
+11. S1 (BẢN CHỐT, KHÔNG ĐỔI) TRÊN CIFAR-10 VÀ SVHN (ảnh xám 16x16)
+--------------------------------------------------------------------
+--dataset cifar10 | svhn: ảnh màu 32x32 chuyển xám ngay khi nạp (cả QCNN lẫn CNN nhận cùng ảnh 1 kênh), model tự
+resize 16x16 như MNIST. Validation: 10.000 ảnh cố định (split-seed 20260911) lấy từ tập train chính thức, còn lại là
+train: CIFAR-10 40.000 / 10.000, SVHN 63.257 / 10.000 (không dùng "extra"). Test chính thức: CIFAR-10 10.000, SVHN
+26.032 (chỉ chạy 1 lần cho bản chốt). Mọi thứ khác giống MNIST / Fashion: aug xoay 5 / dịch 0,05, Adam, 50 epoch,
+dừng sớm 10, dropout 0, seed 0. MNIST / Fashion: split và ảnh giống hệt bản cũ.
+Thư viện: SVHN cần scipy (đọc file .mat). Dữ liệu tự tải vào .\mnist_data (CIFAR-10 ~170 MB, SVHN ~245 MB).
+
+# Tự động: tải dữ liệu -> 7 CNN song song (14 20, 10 21 x lr 3e-3/1e-3/3e-4; Std85k lr 1e-3) -> S1.
+# Trạng thái logs\newdata_<ds>.txt (ALL_DONE khi xong). Chạy lại = chạy tiếp (bỏ run có summary.json).
+powershell -ExecutionPolicy Bypass -File .\run_newdata.ps1 -Dataset cifar10 -Python <venv>\Scripts\python.exe
+powershell -ExecutionPolicy Bypass -File .\run_newdata.ps1 -Dataset svhn -Python <venv>\Scripts\python.exe -Affinity FFFF
+# Chạy thử (2 epoch, 256 ảnh, output runs\_smoke_nd):
+powershell -ExecutionPolicy Bypass -File .\run_newdata.ps1 -Dataset cifar10 -Python <venv>\Scripts\python.exe -Smoke
+# Lệnh lẻ S1:
+python .\train.py --dataset cifar10 --front qconv4x3 --orders row column morton --side-level 32 --expert-head samebasis --router quantum --router-source encoder --router-grid 4 4 --router-qubits 8 --router-layers 1 --router-ansatz se --router-init-scale 0.01 --mix logits --gate-noise 0 --balance-weight 0.01 --entropy-weight 0 --lr 1e-3 --data-root .\mnist_data --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --out-dir .\runs\cifar10_S1_samebasis
+# Lệnh lẻ CNN (đứng trong classical_cnn):
+python .\run_cnn.py --dataset cifar10 --widths 14 20 --lr 3e-3 --weight-decay 0 --data-root ..\mnist_data --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --out-dir .\runs\cifar10_w14_20_lr3e-3_seed0
+Log S1 phải in FREE Total=9389; CNN 14 20 Total=9378, 10 21 Total=9370, Std85k Total=84754.

@@ -37,7 +37,7 @@ plt.rcParams.update({
     "grid.alpha": 0.3,
     "figure.dpi": 100,
 })
-DATASET_NAMES = {"mnist": "MNIST", "fashion": "Fashion-MNIST"}
+DATASET_NAMES = {"mnist": "MNIST", "fashion": "Fashion-MNIST", "cifar10": "CIFAR-10 (gray)", "svhn": "SVHN (gray)"}
 
 
 # ----------------------------------------------------------------------------------------------- đọc run
@@ -292,7 +292,7 @@ def main() -> None:
                         help="Đổi nhãn hiển thị, vd mnist_S1_samebasis=S1")
     parser.add_argument("--include", nargs="*", default=None, help="Chỉ vẽ run có tên chứa một trong các chuỗi này")
     parser.add_argument("--exclude", nargs="*", default=[], help="Bỏ run có tên chứa một trong các chuỗi này")
-    parser.add_argument("--dataset", choices=["mnist", "fashion", "all"], default="all")
+    parser.add_argument("--dataset", choices=list(DATASET_NAMES) + ["all"], default="all")
     parser.add_argument("--all-cnn-lr", action="store_true",
                         help="Vẽ mọi lr của CNN (mặc định mỗi cỡ CNN chỉ giữ lr có MAX val cao nhất)")
     parser.add_argument("--zoom-low", type=float, default=None, help="Cận dưới trục y của hình zoom (mặc định tự chọn)")

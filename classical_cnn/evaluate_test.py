@@ -14,14 +14,16 @@ from torchvision import datasets, transforms
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(1, str(ROOT.parent))
 
+from qcnn.data import DATASETS, image_transform, load_dataset
 from models import build_model
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True)
-    parser.add_argument("--dataset", choices=["mnist", "fashion"], default=None,
+    parser.add_argument("--dataset", choices=list(DATASETS), default=None,
                         help="Default: the dataset used for training (from the checkpoint)")
     parser.add_argument("--data-root", default="./mnist_data")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -38,8 +40,7 @@ def main() -> None:
 
     dataset = args.dataset or checkpoint["config"]["args"].get("dataset", "mnist")
     print(f"Test set: {dataset} (official test split)")
-    dataset_cls = {"mnist": datasets.MNIST, "fashion": datasets.FashionMNIST}[dataset]
-    test_set = dataset_cls(root=args.data_root, train=False, download=True, transform=transforms.ToTensor())
+    test_set = load_dataset(dataset, args.data_root, False, image_transform(dataset))
     loader = DataLoader(test_set, batch_size=args.batch_size, shuffle=False)
     confusion = torch.zeros((10, 10), dtype=torch.int64)
     with torch.no_grad():
