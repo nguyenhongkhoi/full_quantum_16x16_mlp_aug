@@ -1,0 +1,4 @@
+Loaded D:\workspaceq\qcnn_s1\runs\official_test_seed0_20261201\mnist_cnn_large_seed0.pt (epoch 35), parameters 85810
+Test set: mnist (official test split)
+Official test accuracy: 99.47%
+Saved D:\workspaceq\qcnn_s1\runs\official_test_seed0_20261201\mnist_cnn_large_seed0_test.json

@@ -1,0 +1,23 @@
+{
+  "dataset": "mnist",
+  "model": "cnn_large",
+  "checkpoint_seed": 0,
+  "checkpoint_epoch": 35,
+  "test_size": 10000,
+  "correct": 9929,
+  "clean_accuracy_pct": 99.47,
+  "augmented_accuracy_pct": 99.29,
+  "delta_pp": -0.18,
+  "augmentation": {
+    "seed": 0,
+    "degrees": 5,
+    "translate_fraction_xy": [
+      0.05,
+      0.05
+    ],
+    "interpolation": "bilinear",
+    "fill": 0,
+    "views_per_image": 1,
+    "images_sha256": "64319a85604b480598eef40d79b0b10a0d7e9176cc43470ea46f909642dcea43"
+  }
+}

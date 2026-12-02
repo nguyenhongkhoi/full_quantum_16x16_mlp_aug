@@ -1,0 +1,43 @@
+{
+  "args": {
+    "dataset": "fashion",
+    "data_root": "..\\mnist_data",
+    "device": "cuda",
+    "batch_size": 64,
+    "num_workers": 0,
+    "seed": 0,
+    "split_seed": 20260911,
+    "limit_samples": 0,
+    "aug_degrees": 5.0,
+    "aug_translate": 0.05,
+    "aug_interpolation": "bilinear",
+    "arch": "small",
+    "preset": "cnn5k",
+    "widths": [
+      17,
+      25
+    ],
+    "hidden": null,
+    "dropout": 0.0,
+    "epochs": 50,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "patience": 10,
+    "lr_factor": 0.5,
+    "lr_patience": 3,
+    "min_lr": 1e-06,
+    "out_dir": ".\\runs\\fashion_w17_25_lr1e-3_seed0"
+  },
+  "arch": "small",
+  "widths": [
+    17,
+    25
+  ],
+  "hidden": 25,
+  "param_counts": {
+    "conv": 4104,
+    "head": 10285,
+    "total": 14389
+  },
+  "timestamp": "2026-11-28 17:23:53"
+}

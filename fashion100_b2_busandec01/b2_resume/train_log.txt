@@ -1,0 +1,42 @@
+===== 2026-12-01 15:36:45 train.py --bond 2 --orders row morton morton_shift4 --front qconv4x3 --side-level 32 --expert-head samebasis --router quantum --router-source encoder --router-grid 4 4 --router-qubits 8 --router-layers 1 --router-ansatz se --router-init-scale 0.01 --mix logits --gate-noise 0 --balance-weight 0.01 --entropy-weight 0 --lr 1e-3 --data-root .\mnist_data --dataset fashion --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 100 --patience 100 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --resume D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060\model_last.pt --out-dir .\runs\fashion_B2_bond2_rmm_ep100
+======================================================================
+QCNN level32 + quanvolution encoder + mixture-of-experts router, static Fashion-MNIST 16x16 with augmentation
+======================================================================
+Device: cuda | Front end: qconv4x3 (readout linear) | Trees (experts): ['row', 'morton', 'morton_shift4'] | side_level=32
+Expert head: samebasis
+Router: quantum | source=encoder detach=False grid=[4, 4] qubits=8 layers/upload=1 ansatz=se init=0.01
+Mix: logits | gate noise 0.0 | balance weight 0.01 | entropy weight 0.0 | router lr 0.001
+Augmentation: +/-5.0 deg, +/-0.05 translate, bilinear
+Tree bond: 2 (B2: 2-qubit blocks)
+Output directory: D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100
+----------------------------------------------------------------------
+Parameter counts: Trees=5304, Front=492 (circuit angles 324), Router=643 (circuit 640), Head=6150, Total=12589, Quantum share=49.8%
+FREE parameters (learned unitaries counted by real degrees of freedom, 16 / 4): Trees=2664, Router circuit=320, Total=9629, Quantum share=34.4% | without global phase (15 / 3): Total=9360, Quantum share=32.5%
+----------------------------------------------------------------------
+Loaded: 50,000 train images (50,000 per epoch), 10,000 val images (batch size 64)
+Resumed from D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060\model_last.pt (epoch 46): continue at epoch 47; best val acc 89.47% (ep 45), best val loss 0.285779 (ep 45), patience counter 1; optimizer + scheduler state restored
+
+One line per epoch. soft = trained output; top1 = only the tree with the largest gate; uni = uniform mean; orc = some tree right; g = mean gate per tree; H = gate entropy / log E.
+*best val acc -> model_best_val_acc.pt (MAX); *best val loss -> model_best_val_loss.pt (CK)
+--------------------------------------------------------------------------------------------------------------
+===== 2026-12-01 15:37:13 train.py --bond 2 --orders row morton morton_shift4 --front qconv4x3 --side-level 32 --expert-head samebasis --router quantum --router-source encoder --router-grid 4 4 --router-qubits 8 --router-layers 1 --router-ansatz se --router-init-scale 0.01 --mix logits --gate-noise 0 --balance-weight 0.01 --entropy-weight 0 --lr 1e-3 --data-root .\mnist_data --dataset fashion --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 100 --patience 100 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --resume D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060\model_last.pt --out-dir .\runs\fashion_B2_bond2_rmm_ep100
+======================================================================
+QCNN level32 + quanvolution encoder + mixture-of-experts router, static Fashion-MNIST 16x16 with augmentation
+======================================================================
+Device: cuda | Front end: qconv4x3 (readout linear) | Trees (experts): ['row', 'morton', 'morton_shift4'] | side_level=32
+Expert head: samebasis
+Router: quantum | source=encoder detach=False grid=[4, 4] qubits=8 layers/upload=1 ansatz=se init=0.01
+Mix: logits | gate noise 0.0 | balance weight 0.01 | entropy weight 0.0 | router lr 0.001
+Augmentation: +/-5.0 deg, +/-0.05 translate, bilinear
+Tree bond: 2 (B2: 2-qubit blocks)
+Output directory: D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100
+----------------------------------------------------------------------
+Parameter counts: Trees=5304, Front=492 (circuit angles 324), Router=643 (circuit 640), Head=6150, Total=12589, Quantum share=49.8%
+FREE parameters (learned unitaries counted by real degrees of freedom, 16 / 4): Trees=2664, Router circuit=320, Total=9629, Quantum share=34.4% | without global phase (15 / 3): Total=9360, Quantum share=32.5%
+----------------------------------------------------------------------
+Loaded: 50,000 train images (50,000 per epoch), 10,000 val images (batch size 64)
+Resumed from D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060\model_last.pt (epoch 46): continue at epoch 47; best val acc 89.47% (ep 45), best val loss 0.285779 (ep 45), patience counter 1; optimizer + scheduler state restored
+
+One line per epoch. soft = trained output; top1 = only the tree with the largest gate; uni = uniform mean; orc = some tree right; g = mean gate per tree; H = gate entropy / log E.
+*best val acc -> model_best_val_acc.pt (MAX); *best val loss -> model_best_val_loss.pt (CK)
+--------------------------------------------------------------------------------------------------------------

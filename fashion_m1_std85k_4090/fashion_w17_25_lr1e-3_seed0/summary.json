@@ -1,0 +1,23 @@
+{
+  "name": "fashion_w17_25",
+  "arch": "small",
+  "widths": [
+    17,
+    25
+  ],
+  "hidden": 25,
+  "lr": 0.001,
+  "seed": 0,
+  "best_val_acc": 0.9045,
+  "best_acc_epoch": 45,
+  "best_val_loss": 0.261595343375206,
+  "best_loss_epoch": 47,
+  "ck_val_acc": 0.9037,
+  "total_epochs": 50,
+  "total_time_sec": 436.7,
+  "param_counts": {
+    "conv": 4104,
+    "head": 10285,
+    "total": 14389
+  }
+}

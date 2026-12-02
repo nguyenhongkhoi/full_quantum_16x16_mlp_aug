@@ -1,0 +1,1 @@
+Loaded D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_s1_mnist_seed2.pt (epoch 47); parameters 12109; mode soft

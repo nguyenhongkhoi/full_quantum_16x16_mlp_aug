@@ -1,0 +1,42 @@
+{
+  "args": {
+    "dataset": "cifar10",
+    "data_root": "..\\mnist_data",
+    "device": "cuda",
+    "batch_size": 64,
+    "num_workers": 0,
+    "seed": 0,
+    "split_seed": 20260911,
+    "limit_samples": 0,
+    "train_samples": 0,
+    "epoch_samples": 0,
+    "aug_degrees": 5.0,
+    "aug_translate": 0.05,
+    "aug_interpolation": "bilinear",
+    "arch": "standard",
+    "preset": "std85k",
+    "widths": null,
+    "hidden": null,
+    "dropout": 0.0,
+    "epochs": 50,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "patience": 10,
+    "lr_factor": 0.5,
+    "lr_patience": 3,
+    "min_lr": 1e-06,
+    "out_dir": ".\\runs\\cifar10_std85k_lr1e-3_seed0"
+  },
+  "arch": "standard",
+  "widths": [
+    32,
+    70
+  ],
+  "hidden": 128,
+  "param_counts": {
+    "conv": 74376,
+    "head": 10378,
+    "total": 84754
+  },
+  "timestamp": "2026-12-01 17:20:41"
+}

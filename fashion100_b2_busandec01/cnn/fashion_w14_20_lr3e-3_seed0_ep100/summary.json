@@ -1,0 +1,23 @@
+{
+  "name": "fashion_w14_20",
+  "arch": "small",
+  "widths": [
+    14,
+    20
+  ],
+  "hidden": 20,
+  "lr": 0.003,
+  "seed": 0,
+  "best_val_acc": 0.9066,
+  "best_acc_epoch": 78,
+  "best_val_loss": 0.2526567842721939,
+  "best_loss_epoch": 85,
+  "ck_val_acc": 0.9061,
+  "total_epochs": 100,
+  "total_time_sec": 1028.3,
+  "param_counts": {
+    "conv": 2748,
+    "head": 6630,
+    "total": 9378
+  }
+}

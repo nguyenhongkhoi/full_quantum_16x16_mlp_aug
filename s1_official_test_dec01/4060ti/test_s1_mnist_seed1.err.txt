@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "D:\workspaceq\qcnn_s1\evaluate_test.py", line 82, in <module>
+    main()
+  File "D:\workspaceq\qcnn_s1\evaluate_test.py", line 50, in main
+    print(f"Test set: {DATASET_NAMES[dataset]} (official test, 10.000 \u1ea3nh)")
+  File "D:\Soft\Anaconda3\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u1ea3' in position 39: character maps to <undefined>

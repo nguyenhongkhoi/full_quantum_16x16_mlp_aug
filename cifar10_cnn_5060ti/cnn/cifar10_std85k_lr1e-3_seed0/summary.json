@@ -1,0 +1,23 @@
+{
+  "name": "cifar10_std85k",
+  "arch": "standard",
+  "widths": [
+    32,
+    70
+  ],
+  "hidden": 128,
+  "lr": 0.001,
+  "seed": 0,
+  "best_val_acc": 0.7292,
+  "best_acc_epoch": 46,
+  "best_val_loss": 0.8169217274665832,
+  "best_loss_epoch": 41,
+  "ck_val_acc": 0.7291,
+  "total_epochs": 50,
+  "total_time_sec": 594.8,
+  "param_counts": {
+    "conv": 74376,
+    "head": 10378,
+    "total": 84754
+  }
+}

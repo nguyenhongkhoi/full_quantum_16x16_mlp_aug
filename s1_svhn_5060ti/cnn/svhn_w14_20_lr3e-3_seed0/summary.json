@@ -1,0 +1,23 @@
+{
+  "name": "svhn_w14_20",
+  "arch": "small",
+  "widths": [
+    14,
+    20
+  ],
+  "hidden": 20,
+  "lr": 0.003,
+  "seed": 0,
+  "best_val_acc": 0.8852,
+  "best_acc_epoch": 46,
+  "best_val_loss": 0.4035176347732544,
+  "best_loss_epoch": 46,
+  "ck_val_acc": 0.8852,
+  "total_epochs": 50,
+  "total_time_sec": 726.3,
+  "param_counts": {
+    "conv": 2748,
+    "head": 6630,
+    "total": 9378
+  }
+}

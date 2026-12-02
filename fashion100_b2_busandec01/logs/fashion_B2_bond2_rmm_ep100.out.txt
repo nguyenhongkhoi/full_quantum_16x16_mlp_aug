@@ -1,0 +1,61 @@
+===== 2026-12-01 15:37:13 train.py --bond 2 --orders row morton morton_shift4 --front qconv4x3 --side-level 32 --expert-head samebasis --router quantum --router-source encoder --router-grid 4 4 --router-qubits 8 --router-layers 1 --router-ansatz se --router-init-scale 0.01 --mix logits --gate-noise 0 --balance-weight 0.01 --entropy-weight 0 --lr 1e-3 --data-root .\mnist_data --dataset fashion --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 100 --patience 100 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --resume D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060\model_last.pt --out-dir .\runs\fashion_B2_bond2_rmm_ep100
+======================================================================
+QCNN level32 + quanvolution encoder + mixture-of-experts router, static Fashion-MNIST 16x16 with augmentation
+======================================================================
+Device: cuda | Front end: qconv4x3 (readout linear) | Trees (experts): ['row', 'morton', 'morton_shift4'] | side_level=32
+Expert head: samebasis
+Router: quantum | source=encoder detach=False grid=[4, 4] qubits=8 layers/upload=1 ansatz=se init=0.01
+Mix: logits | gate noise 0.0 | balance weight 0.01 | entropy weight 0.0 | router lr 0.001
+Augmentation: +/-5.0 deg, +/-0.05 translate, bilinear
+Tree bond: 2 (B2: 2-qubit blocks)
+Output directory: D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100
+----------------------------------------------------------------------
+Parameter counts: Trees=5304, Front=492 (circuit angles 324), Router=643 (circuit 640), Head=6150, Total=12589, Quantum share=49.8%
+FREE parameters (learned unitaries counted by real degrees of freedom, 16 / 4): Trees=2664, Router circuit=320, Total=9629, Quantum share=34.4% | without global phase (15 / 3): Total=9360, Quantum share=32.5%
+----------------------------------------------------------------------
+Loaded: 50,000 train images (50,000 per epoch), 10,000 val images (batch size 64)
+Resumed from D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060\model_last.pt (epoch 46): continue at epoch 47; best val acc 89.47% (ep 45), best val loss 0.285779 (ep 45), patience counter 1; optimizer + scheduler state restored
+
+One line per epoch. soft = trained output; top1 = only the tree with the largest gate; uni = uniform mean; orc = some tree right; g = mean gate per tree; H = gate entropy / log E.
+*best val acc -> model_best_val_acc.pt (MAX); *best val loss -> model_best_val_loss.pt (CK)
+--------------------------------------------------------------------------------------------------------------
+Unhandled exception caught in c10/util/AbortHandler.h
+00007FF84C80DA4600007FF84C803930 torch_python.dll!torch::autograd::THPCppFunction_requires_grad [<unknown file> @ <unknown line number>]
+00007FF90605218700007FF906052170 ucrtbase.dll!terminate [<unknown file> @ <unknown line number>]
+00007FF8F47F1943 <unknown symbol address> VCRUNTIME140_1.dll!<unknown symbol> [<unknown file> @ <unknown line number>]
+00007FF8F47F21AF <unknown symbol address> VCRUNTIME140_1.dll!<unknown symbol> [<unknown file> @ <unknown line number>]
+00007FF8F47F220D <unknown symbol address> VCRUNTIME140_1.dll!<unknown symbol> [<unknown file> @ <unknown line number>]
+00007FF8F47F408200007FF8F47F3FD0 VCRUNTIME140_1.dll!_CxxFrameHandler4 [<unknown file> @ <unknown line number>]
+00007FF90877AB3F00007FF90877AAA0 ntdll.dll!_chkstk [<unknown file> @ <unknown line number>]
+00007FF9086D698500007FF9086D6330 ntdll.dll!RtlWow64GetCurrentMachine [<unknown file> @ <unknown line number>]
+00007FF908629F3D00007FF908629DB0 ntdll.dll!RtlRaiseException [<unknown file> @ <unknown line number>]
+00007FF905C4569A00007FF905C45610 KERNELBASE.dll!RaiseException [<unknown file> @ <unknown line number>]
+00007FF8F49D52C700007FF8F49D5230 VCRUNTIME140.dll!CxxThrowException [<unknown file> @ <unknown line number>]
+00007FF8C50B5D5B00007FF8C50B5BE0 c10_cuda.dll!c10::cuda::c10_cuda_check_implementation [<unknown file> @ <unknown line number>]
+00007FFE943E7D3000007FFE943E1DD0 torch_cuda.dll!torch::cuda::CUDAPluggableAllocator::CUDAPluggableAllocator::enable [<unknown file> @ <unknown line number>]
+00007FFE943E835500007FFE943E1DD0 torch_cuda.dll!torch::cuda::CUDAPluggableAllocator::CUDAPluggableAllocator::enable [<unknown file> @ <unknown line number>]
+00007FFE943E4E3900007FFE943E1DD0 torch_cuda.dll!torch::cuda::CUDAPluggableAllocator::CUDAPluggableAllocator::enable [<unknown file> @ <unknown line number>]
+00007FF881ACB5CD00007FF881ACB550 c10.dll!c10::StorageImpl::~StorageImpl [<unknown file> @ <unknown line number>]
+00007FF881ACBC1700007FF881ACB9B0 c10.dll!c10::VariableVersion::operator= [<unknown file> @ <unknown line number>]
+00007FF881AED5E600007FF881AED570 c10.dll!c10::TensorImpl::~TensorImpl [<unknown file> @ <unknown line number>]
+00007FFEC989412500007FFEC9892B20 torch_cpu.dll!at::DynamicLibrary::sym [<unknown file> @ <unknown line number>]
+00007FFEC982A55800007FFEC982A510 torch_cpu.dll!at::Tensor::operator= [<unknown file> @ <unknown line number>]
+00007FF84C8CB5D900007FF84C8A0310 torch_python.dll!torch::autograd::registerFunctionPreHook [<unknown file> @ <unknown line number>]
+00007FF877211D5100007FF877211450 python312.dll!PyType_GenericNew [<unknown file> @ <unknown line number>]
+00007FF8771DA1EF00007FF8771DA010 python312.dll!PyList_Append [<unknown file> @ <unknown line number>]
+00007FF87720BC1D00007FF87720B9E0 python312.dll!PyTuple_Pack [<unknown file> @ <unknown line number>]
+00007FF8771BF71200007FF8771BEFB0 python312.dll!PyDict_ClearWatcher [<unknown file> @ <unknown line number>]
+00007FF8772C4CB000007FF8772C1630 python312.dll!PyEval_EvalFrameDefault [<unknown file> @ <unknown line number>]
+00007FF8772C14D600007FF8772C13F0 python312.dll!PyEval_EvalCode [<unknown file> @ <unknown line number>]
+00007FF8773600C600007FF87735FE30 python312.dll!PyRun_FileExFlags [<unknown file> @ <unknown line number>]
+00007FF8773601C300007FF87735FE30 python312.dll!PyRun_FileExFlags [<unknown file> @ <unknown line number>]
+00007FF87735FDF800007FF87735FC80 python312.dll!PyRun_StringFlags [<unknown file> @ <unknown line number>]
+00007FF87735CBAB00007FF87735C8B0 python312.dll!PyRun_SimpleFileObject [<unknown file> @ <unknown line number>]
+00007FF8771212E100007FF877116690 python312.dll!Py_gitidentifier [<unknown file> @ <unknown line number>]
+00007FF877121F7900007FF877116690 python312.dll!Py_gitidentifier [<unknown file> @ <unknown line number>]
+00007FF87712246800007FF877122450 python312.dll!Py_RunMain [<unknown file> @ <unknown line number>]
+00007FF8771224FC00007FF8771224A0 python312.dll!Py_Main [<unknown file> @ <unknown line number>]
+00007FF7BD96149000007FF7BD961110 python.exe!OPENSSL_Applink [<unknown file> @ <unknown line number>]
+00007FF906BCDDA700007FF906BCDD90 KERNEL32.DLL!BaseThreadInitThunk [<unknown file> @ <unknown line number>]
+00007FF9086D9C5C00007FF9086D9C30 ntdll.dll!RtlUserThreadStart [<unknown file> @ <unknown line number>]
+

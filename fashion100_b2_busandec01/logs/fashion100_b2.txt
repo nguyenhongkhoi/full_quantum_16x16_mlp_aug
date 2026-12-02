@@ -1,0 +1,20 @@
+2026-11-29 23:58:04 [b2] START smoke=False commit=fcfdf37 bond2.py: sua chi so einsum re-upload (trung chu b)
+2026-11-29 23:58:09 [b2] test_bond2 exit=0
+2026-11-29 23:58:09 [b2] start cnn fashion_w15_20_lr3e-3_seed0_ep100
+2026-11-29 23:58:09 [b2] start cnn fashion_w15_20_lr1e-3_seed0_ep100
+2026-11-29 23:58:09 [b2] start cnn fashion_w15_20_lr3e-4_seed0_ep100
+2026-11-29 23:58:09 [b2] start cnn fashion_w14_20_lr3e-3_seed0_ep100
+2026-11-29 23:58:09 [b2] start cnn fashion_w14_20_lr1e-3_seed0_ep100
+2026-11-29 23:58:09 [b2] start cnn fashion_w14_20_lr3e-4_seed0_ep100
+2026-11-30 00:15:45 [b2] end cnn fashion_w15_20_lr3e-3_seed0_ep100 exit=0
+2026-11-30 00:15:45 [b2] end cnn fashion_w15_20_lr1e-3_seed0_ep100 exit=0
+2026-11-30 00:15:45 [b2] end cnn fashion_w15_20_lr3e-4_seed0_ep100 exit=0
+2026-11-30 00:15:45 [b2] end cnn fashion_w14_20_lr3e-3_seed0_ep100 exit=0
+2026-11-30 00:15:45 [b2] end cnn fashion_w14_20_lr1e-3_seed0_ep100 exit=0
+2026-11-30 00:15:45 [b2] end cnn fashion_w14_20_lr3e-4_seed0_ep100 exit=0
+2026-11-30 00:15:45 [b2] start fashion_B2_bond2_rmm_ep100
+2026-12-01 13:36:14 [b2] end fashion_B2_bond2_rmm_ep100 exit=-1
+2026-12-01 13:36:14 [b2] B2 DONE
+2026-12-01 13:36:14 [b2] ALL_DONE
+2026-12-01 13:36:18 [b2] STOPPED by Claude after ep 46: moved to 4090 busan
+2026-12-01 13:36:46 [b2] STOPPED by Claude after ep 46: moved to 4090 busan

@@ -1,0 +1,23 @@
+{
+  "name": "fashion_std85k",
+  "arch": "standard",
+  "widths": [
+    32,
+    70
+  ],
+  "hidden": 128,
+  "lr": 0.003,
+  "seed": 0,
+  "best_val_acc": 0.9298,
+  "best_acc_epoch": 45,
+  "best_val_loss": 0.20166553912758828,
+  "best_loss_epoch": 39,
+  "ck_val_acc": 0.9276,
+  "total_epochs": 49,
+  "total_time_sec": 472.9,
+  "param_counts": {
+    "conv": 74376,
+    "head": 10378,
+    "total": 84754
+  }
+}

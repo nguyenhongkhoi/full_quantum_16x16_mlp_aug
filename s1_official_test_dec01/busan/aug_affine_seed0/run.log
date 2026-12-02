@@ -1,0 +1,16 @@
+START NVIDIA GeForce RTX 4090 aug_seed=0 degrees=5 translate=0.05
+DATA mnist count=10000 sha256=64319a85604b480598eef40d79b0b10a0d7e9176cc43470ea46f909642dcea43
+MODEL mnist_cnn_same_seed0 epoch=30 batch_size=256
+RESULT mnist_cnn_same_seed0 clean=99.17% augmented=98.98% (9898/10000)
+MODEL mnist_cnn_large_seed0 epoch=35 batch_size=256
+RESULT mnist_cnn_large_seed0 clean=99.47% augmented=99.29% (9929/10000)
+MODEL mnist_s1_seed0 epoch=46 batch_size=64
+RESULT mnist_s1_seed0 clean=98.93% augmented=98.74% (9874/10000)
+DATA fashion count=10000 sha256=bcc72d558f895c6caee38a53d8f7fbf8c8f16457a59ae719a62f40d55d003e47
+MODEL fashion_cnn_same_seed0 epoch=34 batch_size=256
+RESULT fashion_cnn_same_seed0 clean=89.63% augmented=89.33% (8933/10000)
+MODEL fashion_cnn_large_seed0 epoch=47 batch_size=256
+RESULT fashion_cnn_large_seed0 clean=92.20% augmented=91.84% (9184/10000)
+MODEL fashion_s1_seed0 epoch=68 batch_size=64
+RESULT fashion_s1_seed0 clean=89.10% augmented=88.65% (8865/10000)
+ALL_DONE

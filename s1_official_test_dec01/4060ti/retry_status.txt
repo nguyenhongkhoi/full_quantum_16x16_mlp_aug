@@ -1,0 +1,8 @@
+2026-12-01 17:37:17 WAITING_FOR_CNN launcher=26376
+2026-12-01 18:11:24 test_s1_fashion START pid=34860
+2026-12-01 18:15:50 test_s1_fashion END exit=0
+2026-12-01 18:15:50 test_s1_mnist_seed1 START pid=33904
+2026-12-01 18:20:44 test_s1_mnist_seed1 END exit=0
+2026-12-01 18:20:44 test_s1_mnist_seed2 START pid=31184
+2026-12-01 18:25:40 test_s1_mnist_seed2 END exit=0
+2026-12-01 18:25:40 ALL_DONE

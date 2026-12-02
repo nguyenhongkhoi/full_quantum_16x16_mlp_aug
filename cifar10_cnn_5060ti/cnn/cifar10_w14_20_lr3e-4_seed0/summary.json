@@ -1,0 +1,23 @@
+{
+  "name": "cifar10_w14_20",
+  "arch": "small",
+  "widths": [
+    14,
+    20
+  ],
+  "hidden": 20,
+  "lr": 0.0003,
+  "seed": 0,
+  "best_val_acc": 0.5861,
+  "best_acc_epoch": 50,
+  "best_val_loss": 1.1905977922439575,
+  "best_loss_epoch": 46,
+  "ck_val_acc": 0.5856,
+  "total_epochs": 50,
+  "total_time_sec": 553.1,
+  "param_counts": {
+    "conv": 2748,
+    "head": 6630,
+    "total": 9378
+  }
+}

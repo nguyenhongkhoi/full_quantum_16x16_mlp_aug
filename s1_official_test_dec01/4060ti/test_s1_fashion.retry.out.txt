@@ -1,0 +1,6 @@
+Loaded D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_s1_fashion.pt (epoch 68); parameters 12109; mode soft
+Test set: Fashion-MNIST (official test, 10.000 ảnh)
+============================================================
+OFFICIAL TEST (soft): 89.10% (8910/10000)
+Saved D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_s1_fashion.json
+============================================================

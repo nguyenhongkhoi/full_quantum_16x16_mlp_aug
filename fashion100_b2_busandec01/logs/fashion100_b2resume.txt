@@ -1,0 +1,11 @@
+2026-12-01 15:36:37 [b2resume] START pid=25176 commit=fcfdf37 bond2.py: sua chi so einsum re-upload (trung chu b)
+2026-12-01 15:36:42 [b2resume] test_bond2 exit=0
+2026-12-01 15:36:42 [b2resume] start fashion_B2_bond2_rmm_ep100 (resume D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060) python pid=628
+2026-12-01 15:37:05 [b2resume] START pid=10432 commit=fcfdf37 bond2.py: sua chi so einsum re-upload (trung chu b)
+2026-12-01 15:37:10 [b2resume] test_bond2 exit=0
+2026-12-01 15:37:10 [b2resume] start fashion_B2_bond2_rmm_ep100 (resume D:\workspaceq\qcnn_s1\runs\fashion_B2_bond2_rmm_ep100_from5060) python pid=38652
+2026-12-01 15:37:29 [b2resume] end fashion_B2_bond2_rmm_ep100 exit=-1
+2026-12-01 15:37:29 [b2resume] ALL_DONE
+2026-12-01 15:37:32 [b2resume] duplicate launcher 10432/python 38652 killed by Claude (second watcher); 25176/python 628 kept
+2026-12-01 19:57:56 [b2resume] end fashion_B2_bond2_rmm_ep100 exit=-1073740791
+2026-12-01 19:57:56 [b2resume] ALL_DONE

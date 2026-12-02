@@ -1,0 +1,4 @@
+Loaded D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\mnist_w14_20_lr3e-3_seed1\model_best_val_acc.pt (epoch 43), parameters 9378
+Test set: mnist (official test split)
+Official test accuracy: 99.16%
+Saved D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\mnist_w14_20_lr3e-3_seed1\model_best_val_acc_test.json

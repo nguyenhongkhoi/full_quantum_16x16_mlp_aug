@@ -1,0 +1,4 @@
+Loaded D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_cnn_fashion_seed0.pt (epoch 34), parameters 9378
+Test set: fashion (official test split)
+Official test accuracy: 89.63%
+Saved D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_cnn_fashion_seed0_test.json

@@ -1,0 +1,1 @@
+Loaded D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_s1_fashion.pt (epoch 68); parameters 12109; mode soft

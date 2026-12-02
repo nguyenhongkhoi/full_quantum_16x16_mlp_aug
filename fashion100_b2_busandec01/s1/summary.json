@@ -1,0 +1,29 @@
+{
+  "best_val_acc": 0.9013000130653381,
+  "best_acc_epoch": 68,
+  "best_val_loss": 0.27228212356567383,
+  "best_loss_epoch": 68,
+  "ck_val_acc": 0.9013,
+  "top1_at_best_acc": 0.715,
+  "top1_at_best_loss": 0.715,
+  "total_epochs": 100,
+  "total_time_sec": 174788.62,
+  "param_counts": {
+    "quantum": 4824,
+    "front": 492,
+    "front_quantum": 324,
+    "head": 6150,
+    "router": 643,
+    "router_quantum": 640,
+    "total": 12109,
+    "quantum_share": 0.4779915765133372,
+    "quantum_free": 2424,
+    "router_quantum_free": 320,
+    "total_free": 9389,
+    "quantum_share_free": 0.32676536372350623,
+    "quantum_free_nophase": 2202,
+    "router_quantum_free_nophase": 288,
+    "total_free_nophase": 9135,
+    "quantum_share_free_nophase": 0.3080459770114943
+  }
+}

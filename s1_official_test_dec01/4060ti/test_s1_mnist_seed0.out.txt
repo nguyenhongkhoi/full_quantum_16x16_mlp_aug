@@ -1,0 +1,6 @@
+Loaded D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_s1_mnist_seed0.pt (epoch 46); parameters 12109; mode soft
+Test set: MNIST (official test, 10.000 ảnh)
+============================================================
+OFFICIAL TEST (soft): 98.93% (9893/10000)
+Saved D:\workspaceq\qcnn_s1\runs\seedcheck_20261201_7b1a\test_s1_mnist_seed0.json
+============================================================

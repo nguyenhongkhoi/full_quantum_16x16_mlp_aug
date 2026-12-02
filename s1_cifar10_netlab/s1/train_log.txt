@@ -1,0 +1,77 @@
+===== 2026-12-01 17:28:01 train.py --front qconv4x3 --orders row column morton --side-level 32 --expert-head samebasis --router quantum --router-source encoder --router-grid 4 4 --router-qubits 8 --router-layers 1 --router-ansatz se --router-init-scale 0.01 --mix logits --gate-noise 0 --balance-weight 0.01 --entropy-weight 0 --lr 1e-3 --data-root .\mnist_data --dataset cifar10 --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --out-dir .\runs\cifar10_S1_samebasis
+======================================================================
+QCNN level32 + quanvolution encoder + mixture-of-experts router, static CIFAR-10 (gray) 16x16 with augmentation
+======================================================================
+Device: cuda | Front end: qconv4x3 (readout linear) | Trees (experts): ['row', 'column', 'morton'] | side_level=32
+Expert head: samebasis
+Router: quantum | source=encoder detach=False grid=[4, 4] qubits=8 layers/upload=1 ansatz=se init=0.01
+Mix: logits | gate noise 0.0 | balance weight 0.01 | entropy weight 0.0 | router lr 0.001
+Augmentation: +/-5.0 deg, +/-0.05 translate, bilinear
+Tree bond: 1 (S1 tree)
+Output directory: D:\workspaceq\qcnn_nd\runs\cifar10_S1_samebasis
+----------------------------------------------------------------------
+Parameter counts: Trees=4824, Front=492 (circuit angles 324), Router=643 (circuit 640), Head=6150, Total=12109, Quantum share=47.8%
+FREE parameters (learned unitaries counted by real degrees of freedom, 16 / 4): Trees=2424, Router circuit=320, Total=9389, Quantum share=32.7% | without global phase (15 / 3): Total=9135, Quantum share=30.8%
+----------------------------------------------------------------------
+Loaded: 40,000 train images (40,000 per epoch), 10,000 val images (batch size 64)
+
+One line per epoch. soft = trained output; top1 = only the tree with the largest gate; uni = uniform mean; orc = some tree right; g = mean gate per tree; H = gate entropy / log E.
+*best val acc -> model_best_val_acc.pt (MAX); *best val loss -> model_best_val_loss.pt (CK)
+--------------------------------------------------------------------------------------------------------------
+Ep   1 | train ce 2.0304 aux 0.0001 acc 27.49 | val loss 1.881293 soft 32.75 top1 28.25 uni 32.97 orc 50.59 trees 26.90 22.78 27.54 | g 0.33 0.30 0.37 H 0.99 | lr 1.00e-03 | 1006s  *best val acc  *best val loss
+Peak GPU memory (epoch 1): 6383 MiB
+Ep   2 | train ce 1.7879 aux 0.0000 acc 36.27 | val loss 1.731628 soft 38.40 top1 29.79 uni 38.47 orc 57.01 trees 30.15 24.98 27.68 | g 0.32 0.29 0.39 H 0.99 | lr 1.00e-03 | 1002s  *best val acc  *best val loss
+Ep   3 | train ce 1.6679 aux 0.0001 acc 40.73 | val loss 1.622067 soft 42.21 top1 32.72 uni 42.17 orc 59.95 trees 30.60 24.71 29.73 | g 0.32 0.29 0.39 H 0.98 | lr 1.00e-03 | 1002s  *best val acc  *best val loss
+Ep   4 | train ce 1.6244 aux 0.0001 acc 42.23 | val loss 1.605469 soft 43.18 top1 32.60 uni 43.21 orc 61.39 trees 31.57 25.80 29.92 | g 0.30 0.28 0.41 H 0.98 | lr 1.00e-03 | 1005s  *best val acc  *best val loss
+Ep   5 | train ce 1.5887 aux 0.0001 acc 43.26 | val loss 1.563333 soft 44.39 top1 34.87 uni 43.84 orc 63.13 trees 30.83 24.50 31.96 | g 0.31 0.30 0.39 H 0.98 | lr 1.00e-03 | 1007s  *best val acc  *best val loss
+Ep   6 | train ce 1.5704 aux 0.0001 acc 44.29 | val loss 1.543818 soft 45.12 top1 33.34 uni 45.51 orc 62.88 trees 30.68 25.15 30.31 | g 0.30 0.30 0.40 H 0.98 | lr 1.00e-03 | 1007s  *best val acc  *best val loss
+Ep   7 | train ce 1.5540 aux 0.0002 acc 44.98 | val loss 1.523554 soft 46.09 top1 34.91 uni 45.32 orc 63.76 trees 31.17 24.59 32.14 | g 0.30 0.30 0.40 H 0.98 | lr 1.00e-03 | 1005s  *best val acc  *best val loss
+Ep   8 | train ce 1.5361 aux 0.0002 acc 45.78 | val loss 1.547925 soft 45.41 top1 31.11 uni 45.28 orc 62.23 trees 30.55 26.28 28.34 | g 0.29 0.29 0.41 H 0.98 | lr 1.00e-03 | 1004s
+Ep   9 | train ce 1.5278 aux 0.0001 acc 45.92 | val loss 1.521909 soft 46.25 top1 32.22 uni 45.77 orc 62.45 trees 31.01 24.51 29.37 | g 0.30 0.30 0.40 H 0.98 | lr 1.00e-03 | 1006s  *best val acc  *best val loss
+Ep  10 | train ce 1.5176 aux 0.0001 acc 46.34 | val loss 1.508740 soft 46.68 top1 32.31 uni 45.79 orc 62.47 trees 30.76 24.90 29.60 | g 0.30 0.29 0.41 H 0.98 | lr 1.00e-03 | 1007s  *best val acc  *best val loss
+Ep  11 | train ce 1.5044 aux 0.0002 acc 46.68 | val loss 1.500933 soft 47.08 top1 32.73 uni 46.11 orc 62.71 trees 29.67 24.57 30.12 | g 0.29 0.29 0.41 H 0.98 | lr 1.00e-03 | 1009s  *best val acc  *best val loss
+Ep  12 | train ce 1.4938 aux 0.0001 acc 47.13 | val loss 1.504625 soft 46.58 top1 33.47 uni 45.65 orc 62.87 trees 30.03 23.40 30.44 | g 0.30 0.31 0.39 H 0.98 | lr 1.00e-03 | 1009s
+Ep  13 | train ce 1.4908 aux 0.0002 acc 47.45 | val loss 1.490689 soft 47.14 top1 32.58 uni 46.15 orc 62.11 trees 30.13 24.67 29.86 | g 0.30 0.30 0.40 H 0.98 | lr 1.00e-03 | 1008s  *best val acc  *best val loss
+Ep  14 | train ce 1.4801 aux 0.0001 acc 47.80 | val loss 1.503875 soft 46.88 top1 33.20 uni 45.44 orc 61.41 trees 27.90 23.74 30.74 | g 0.29 0.30 0.42 H 0.97 | lr 1.00e-03 | 1010s
+Ep  15 | train ce 1.4729 aux 0.0002 acc 47.94 | val loss 1.473854 soft 47.71 top1 32.17 uni 46.83 orc 62.06 trees 29.82 24.02 29.65 | g 0.29 0.30 0.40 H 0.98 | lr 1.00e-03 | 1010s  *best val acc  *best val loss
+Ep  16 | train ce 1.4716 aux 0.0001 acc 48.00 | val loss 1.466226 soft 48.24 top1 32.88 uni 47.44 orc 63.12 trees 29.76 23.71 30.02 | g 0.30 0.31 0.39 H 0.98 | lr 1.00e-03 | 1011s  *best val acc  *best val loss
+Ep  17 | train ce 1.4649 aux 0.0001 acc 48.18 | val loss 1.466630 soft 47.79 top1 32.39 uni 46.63 orc 61.78 trees 28.75 22.72 29.39 | g 0.30 0.31 0.39 H 0.98 | lr 1.00e-03 | 1029s
+Ep  18 | train ce 1.4577 aux 0.0001 acc 48.61 | val loss 1.453639 soft 48.58 top1 31.59 uni 47.40 orc 61.92 trees 29.44 22.61 28.86 | g 0.29 0.30 0.41 H 0.98 | lr 1.00e-03 | 1027s  *best val acc  *best val loss
+Ep  19 | train ce 1.4574 aux 0.0001 acc 48.70 | val loss 1.455192 soft 48.65 top1 32.41 uni 47.67 orc 61.63 trees 29.48 24.01 28.94 | g 0.30 0.31 0.39 H 0.98 | lr 1.00e-03 | 1025s  *best val acc
+Ep  20 | train ce 1.4500 aux 0.0001 acc 48.72 | val loss 1.453494 soft 48.49 top1 33.22 uni 47.07 orc 62.69 trees 29.41 23.40 29.83 | g 0.29 0.31 0.39 H 0.98 | lr 1.00e-03 | 1028s  *best val loss
+Ep  21 | train ce 1.4431 aux 0.0001 acc 49.36 | val loss 1.462612 soft 48.37 top1 31.23 uni 47.09 orc 61.68 trees 28.51 23.33 28.25 | g 0.29 0.31 0.40 H 0.98 | lr 1.00e-03 | 1028s
+Ep  22 | train ce 1.4453 aux 0.0001 acc 49.06 | val loss 1.449334 soft 48.80 top1 31.75 uni 47.85 orc 62.30 trees 28.08 23.82 28.27 | g 0.30 0.31 0.39 H 0.98 | lr 1.00e-03 | 1028s  *best val acc  *best val loss
+Ep  23 | train ce 1.4420 aux 0.0001 acc 49.33 | val loss 1.441434 soft 49.30 top1 33.24 uni 47.48 orc 62.73 trees 28.33 22.64 30.00 | g 0.30 0.32 0.37 H 0.98 | lr 1.00e-03 | 1028s  *best val acc  *best val loss
+Ep  24 | train ce 1.4351 aux 0.0001 acc 49.52 | val loss 1.424809 soft 49.73 top1 33.02 uni 48.29 orc 62.43 trees 28.06 22.66 28.87 | g 0.31 0.32 0.38 H 0.99 | lr 1.00e-03 | 1028s  *best val acc  *best val loss
+Ep  25 | train ce 1.4308 aux 0.0001 acc 49.77 | val loss 1.436031 soft 48.90 top1 32.42 uni 47.83 orc 61.58 trees 28.09 22.88 28.70 | g 0.30 0.31 0.39 H 0.98 | lr 1.00e-03 | 1026s
+Ep  26 | train ce 1.4266 aux 0.0001 acc 49.86 | val loss 1.447771 soft 48.69 top1 31.37 uni 47.56 orc 61.45 trees 27.51 23.24 28.29 | g 0.30 0.30 0.40 H 0.98 | lr 1.00e-03 | 1027s
+Ep  27 | train ce 1.4277 aux 0.0001 acc 49.89 | val loss 1.427762 soft 49.84 top1 32.97 uni 48.35 orc 62.82 trees 26.75 22.71 28.93 | g 0.31 0.31 0.39 H 0.98 | lr 1.00e-03 | 1027s  *best val acc
+Ep  28 | train ce 1.4232 aux 0.0001 acc 49.88 | val loss 1.452572 soft 48.70 top1 32.95 uni 46.94 orc 61.69 trees 27.90 22.91 27.94 | g 0.31 0.31 0.38 H 0.99 | lr 1.00e-03 | 1027s
+Ep  29 | train ce 1.4024 aux 0.0001 acc 50.59 | val loss 1.413910 soft 49.96 top1 32.78 uni 49.29 orc 62.35 trees 27.47 22.89 28.31 | g 0.30 0.31 0.39 H 0.98 | lr 5.00e-04 | 1027s  *best val acc  *best val loss
+Ep  30 | train ce 1.4030 aux 0.0001 acc 50.71 | val loss 1.426872 soft 49.53 top1 32.06 uni 48.55 orc 62.05 trees 26.56 23.10 27.87 | g 0.30 0.30 0.39 H 0.98 | lr 5.00e-04 | 1030s
+Ep  31 | train ce 1.3999 aux 0.0001 acc 50.97 | val loss 1.419647 soft 49.70 top1 31.66 uni 48.61 orc 61.15 trees 26.95 22.84 26.76 | g 0.31 0.31 0.38 H 0.98 | lr 5.00e-04 | 1030s
+Ep  32 | train ce 1.3979 aux 0.0001 acc 50.78 | val loss 1.419614 soft 49.87 top1 31.57 uni 48.61 orc 61.57 trees 27.28 23.57 26.68 | g 0.31 0.31 0.38 H 0.99 | lr 5.00e-04 | 1031s
+Ep  33 | train ce 1.3948 aux 0.0001 acc 50.93 | val loss 1.412411 soft 49.88 top1 31.23 uni 48.96 orc 61.11 trees 26.19 22.60 26.40 | g 0.30 0.32 0.38 H 0.98 | lr 5.00e-04 | 1027s  *best val loss
+Ep  34 | train ce 1.3950 aux 0.0001 acc 50.98 | val loss 1.418908 soft 50.11 top1 32.96 uni 48.66 orc 62.12 trees 25.57 21.93 28.56 | g 0.31 0.33 0.36 H 0.99 | lr 5.00e-04 | 1028s  *best val acc
+Ep  35 | train ce 1.3913 aux 0.0001 acc 51.34 | val loss 1.417295 soft 49.70 top1 31.12 uni 48.79 orc 61.37 trees 26.69 22.21 26.72 | g 0.30 0.31 0.38 H 0.98 | lr 5.00e-04 | 1027s
+Ep  36 | train ce 1.3907 aux 0.0001 acc 51.24 | val loss 1.435508 soft 49.27 top1 31.15 uni 48.15 orc 61.19 trees 26.21 22.78 26.57 | g 0.30 0.31 0.39 H 0.98 | lr 5.00e-04 | 1028s
+Ep  37 | train ce 1.3912 aux 0.0001 acc 51.33 | val loss 1.408410 soft 50.05 top1 31.57 uni 48.82 orc 61.47 trees 24.70 22.30 26.74 | g 0.31 0.32 0.38 H 0.99 | lr 5.00e-04 | 1032s  *best val loss
+Ep  38 | train ce 1.3871 aux 0.0001 acc 51.58 | val loss 1.403766 soft 50.41 top1 31.80 uni 48.69 orc 61.55 trees 25.77 22.86 26.92 | g 0.31 0.32 0.37 H 0.99 | lr 5.00e-04 | 1028s  *best val acc  *best val loss
+Ep  39 | train ce 1.3856 aux 0.0001 acc 51.29 | val loss 1.403862 soft 49.94 top1 31.84 uni 48.91 orc 61.78 trees 24.66 22.49 27.17 | g 0.31 0.31 0.38 H 0.99 | lr 5.00e-04 | 1029s
+Ep  40 | train ce 1.3837 aux 0.0001 acc 51.73 | val loss 1.414007 soft 49.79 top1 30.94 uni 48.80 orc 61.04 trees 25.37 22.96 26.10 | g 0.30 0.31 0.38 H 0.98 | lr 5.00e-04 | 1028s
+Ep  41 | train ce 1.3822 aux 0.0001 acc 51.23 | val loss 1.402656 soft 50.16 top1 30.92 uni 49.08 orc 60.68 trees 25.02 22.35 26.15 | g 0.31 0.31 0.38 H 0.99 | lr 5.00e-04 | 1027s  *best val loss
+Ep  42 | train ce 1.3802 aux 0.0001 acc 51.67 | val loss 1.399929 soft 50.39 top1 31.05 uni 49.13 orc 61.07 trees 24.50 22.95 25.94 | g 0.31 0.31 0.38 H 0.99 | lr 5.00e-04 | 1032s  *best val loss
+Ep  43 | train ce 1.3785 aux 0.0001 acc 51.48 | val loss 1.406423 soft 50.12 top1 30.49 uni 49.04 orc 60.82 trees 24.79 22.85 25.45 | g 0.31 0.31 0.38 H 0.99 | lr 5.00e-04 | 1030s
+Ep  44 | train ce 1.3799 aux 0.0001 acc 51.48 | val loss 1.391342 soft 50.65 top1 31.34 uni 49.61 orc 61.34 trees 24.30 21.94 26.30 | g 0.31 0.32 0.38 H 0.99 | lr 5.00e-04 | 1028s  *best val acc  *best val loss
+Ep  45 | train ce 1.3811 aux 0.0001 acc 51.58 | val loss 1.398227 soft 50.23 top1 31.34 uni 49.03 orc 60.71 trees 24.71 22.36 25.82 | g 0.31 0.32 0.37 H 0.99 | lr 5.00e-04 | 1029s
+Ep  46 | train ce 1.3740 aux 0.0001 acc 51.94 | val loss 1.423087 soft 49.34 top1 28.97 uni 48.61 orc 59.89 trees 24.33 22.23 24.13 | g 0.30 0.31 0.39 H 0.98 | lr 5.00e-04 | 1029s
+Ep  47 | train ce 1.3725 aux 0.0001 acc 51.74 | val loss 1.393397 soft 50.51 top1 30.55 uni 49.38 orc 60.84 trees 24.80 22.10 25.64 | g 0.31 0.31 0.38 H 0.99 | lr 5.00e-04 | 1031s
+Ep  48 | train ce 1.3686 aux 0.0001 acc 52.32 | val loss 1.383991 soft 51.10 top1 31.76 uni 50.04 orc 61.24 trees 24.21 22.40 25.84 | g 0.31 0.32 0.37 H 0.99 | lr 5.00e-04 | 1033s  *best val acc  *best val loss
+Ep  49 | train ce 1.3736 aux 0.0001 acc 51.78 | val loss 1.388328 soft 50.81 top1 32.19 uni 49.48 orc 62.03 trees 24.11 22.72 26.81 | g 0.31 0.32 0.37 H 0.99 | lr 5.00e-04 | 1027s
+Ep  50 | train ce 1.3671 aux 0.0001 acc 51.82 | val loss 1.385695 soft 50.95 top1 31.54 uni 49.68 orc 61.26 trees 24.52 22.80 25.90 | g 0.31 0.32 0.37 H 0.99 | lr 5.00e-04 | 1015s
+===========================================================================
+Training Completed!
+Best Val Acc (soft):  51.10% (Epoch 48); top1 there 31.76% -> model_best_val_acc.pt
+Best Val Loss: 1.383991 (Epoch 48), val acc there (CK) 51.10%, top1 31.76% -> model_best_val_loss.pt
+Max val acc top1 over epochs: 34.91% (reference only)
+===========================================================================
