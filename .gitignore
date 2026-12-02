@@ -56,3 +56,9 @@ desktop.ini
 .DS_Store
 .vscode/
 .idea/
+/_tmp/
+/_pip_cache/
+/_torch_cache/
+/mammoth/
+/.setup_done
+/requirements_mammoth_no_torch.txt

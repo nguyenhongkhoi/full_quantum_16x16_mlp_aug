@@ -3,7 +3,7 @@
 # It: finds or installs Python 3.11 (winget), makes .venv, installs PyTorch with CUDA, downloads Mammoth at commit
 # e75a491c69fd729edeb01431afb753d9157d9a81, installs its requirements, copies our backbones and scripts into it,
 # and runs test_quantum_backbones.py. Safe to run again: finished steps are skipped.
-param([switch]$SkipTest)
+param([switch]$SkipTest, [switch]$NoSystemInstall, [string]$BasePython)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # the progress bar makes Invoke-WebRequest very slow on PowerShell 5.1
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -21,10 +21,14 @@ function Invoke-Checked($exe, [string[]]$arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Command failed (exit $LASTEXITCODE): $exe $($arguments -join ' ')" }
 }
 function Find-BasePython {
-    try {
-        $found = & py -3.11 -c "import sys; print(sys.executable)"
-        if ($LASTEXITCODE -eq 0 -and $found) { return $found.Trim() }
-    } catch {}
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        foreach ($version in @("-3.11", "-3.12")) {
+            try {
+                $found = & py $version -c "import sys; print(sys.executable)" 2>$null
+                if ($LASTEXITCODE -eq 0 -and $found) { return $found.Trim() }
+            } catch {}
+        }
+    }
     foreach ($candidate in @("$env:LOCALAPPDATA\Programs\Python\Python311\python.exe",
                              "C:\Program Files\Python311\python.exe")) {
         if (Test-Path $candidate) { return $candidate }
@@ -38,8 +42,9 @@ else { Write-Host "WARNING: nvidia-smi not found. Install the NVIDIA driver firs
 
 Step "2/7 Python 3.11"
 if (-not (Test-Path $Py)) {
-    $base = Find-BasePython
-    if (-not $base) {
+    $base = $BasePython
+    if (-not $base) { $base = Find-BasePython }
+    if (-not $base -and -not $NoSystemInstall) {
         if (Get-Command winget -ErrorAction SilentlyContinue) {
             Write-Host "Installing Python 3.11 with winget (current user)..."
             winget install -e --id Python.Python.3.11 --scope user --silent --accept-package-agreements --accept-source-agreements
@@ -47,10 +52,14 @@ if (-not (Test-Path $Py)) {
         }
     }
     if (-not $base) {
+        if ($NoSystemInstall) {
+            throw "Pass -BasePython with the full path to an existing Python 3.11 or 3.12."
+        }
         Write-Host "Python 3.11 not found and could not be installed automatically." -ForegroundColor Red
         Write-Host "Install it from https://www.python.org/downloads/ (version 3.11.x, tick 'Add python.exe to PATH'), then run this script again."
         exit 1
     }
+    Invoke-Checked $base @("-c", "import sys; print(sys.version); sys.exit(0 if sys.version_info[:2] in ((3, 11), (3, 12)) else 1)")
     Write-Host "Base Python: $base"
     Step "3/7 Virtual environment .venv"
     Invoke-Checked $base @("-m", "venv", $Venv)
@@ -92,6 +101,8 @@ Invoke-Checked $Py @("-m", "pip", "install", "-r", $req)
 
 Step "6/7 Copy our backbones and scripts into Mammoth"
 Copy-Item -Recurse -Force (Join-Path $Root "mammoth_files\backbone\*") (Join-Path $Mammoth "backbone\")
+Copy-Item -Recurse -Force (Join-Path $Root "mammoth_files\qcnn") $Mammoth
+Copy-Item -Force (Join-Path $Root "mammoth_files\models\er_s1.py") (Join-Path $Mammoth "models\")
 foreach ($file in @("run_mammoth.py", "export_mammoth_logs.py", "test_quantum_backbones.py")) {
     Copy-Item -Force (Join-Path $Root "mammoth_files\$file") $Mammoth
 }
