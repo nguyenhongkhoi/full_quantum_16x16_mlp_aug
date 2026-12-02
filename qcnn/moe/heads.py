@@ -111,6 +111,12 @@ def same_axis_pair_indices(axes: str) -> list:
     return [observable_index(f"{axis}{i}{axis}{j}") for i, j in combinations(range(FINAL_QUBITS), 2) for axis in axes]
 
 
+def same_axis_indices(side_features: int, axes: str) -> torch.Tensor:
+    indices = (list(range(3 * FINAL_QUBITS)) + same_axis_pair_indices(axes)
+               + list(range(BRANCH_FEATURES, BRANCH_FEATURES + side_features)))
+    return torch.tensor(indices)
+
+
 class SameAxisLinear(nn.Module):
     """Head riêng mỗi cây (thêm 2026-11-19), giữ tương quan cùng trục, bỏ tương quan chéo trục.
 
@@ -120,10 +126,24 @@ class SameAxisLinear(nn.Module):
 
     def __init__(self, side_features: int, num_classes: int, axes: str):
         super().__init__()
-        index = list(range(3 * FINAL_QUBITS)) + same_axis_pair_indices(axes) + \
-            list(range(BRANCH_FEATURES, BRANCH_FEATURES + side_features))
-        self.register_buffer("index", torch.tensor(index), persistent=False)
+        index = same_axis_indices(side_features, axes)
+        self.register_buffer("index", index, persistent=False)
         self.linear = nn.Linear(len(index), num_classes)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         return self.linear(features.index_select(1, self.index))
+
+
+class SameAxisMLP(nn.Module):
+    """MLP over the same Bloch and same-axis features as S1."""
+
+    def __init__(self, side_features: int, hidden: int, num_classes: int, dropout: float):
+        super().__init__()
+        index = same_axis_indices(side_features, "XYZ")
+        self.register_buffer("index", index, persistent=False)
+        self.layers = nn.Sequential(
+            nn.Linear(len(index), hidden), nn.GELU(), nn.Dropout(dropout), nn.Linear(hidden, num_classes)
+        )
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        return self.layers(features.index_select(1, self.index))

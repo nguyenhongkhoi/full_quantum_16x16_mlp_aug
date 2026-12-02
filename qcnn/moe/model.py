@@ -59,7 +59,7 @@ from ..layers.counting import free_parameter_count
 from ..layers.density import bloch, density_from_bloch
 from ..layers.pauli import PauliFeatures
 from .heads import (BRANCH_FEATURES, DEFAULT_OBS, FINAL_QUBITS, NoCorrLinear, NoCorrSmall, ObservableHead, SameAxisLinear,
-                    SliceLinear)
+                    SameAxisMLP, SliceLinear)
 from .router import ROUTERS, make_router, pooled_cells
 
 
@@ -72,10 +72,10 @@ NOCORR_SMALL = ("nocorr-z", "nocorr-shared", "nocorr-lowrank")  # thêm 2026-11-
 SAME_AXIS = {"samebasis": "XYZ", "zz": "Z"}  # thêm 2026-11-19
 
 
-EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)
+EXPERT_HEADS = ("linear", "shared", "mlp", "shared-mlp", "bloch8", "obs10", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)
 
 
-SIDE_HEADS = ("linear", "shared", "mlp", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)  # head đo tầng side
+SIDE_HEADS = ("linear", "shared", "mlp", "shared-mlp", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)
 
 
 MIXES = ("logits", "probs")
@@ -178,6 +178,11 @@ class MoEQCNN(nn.Module):
                               nn.Linear(expert_hidden, num_classes))
                 for _ in orders
             ])
+        elif expert_head == "shared-mlp":
+            if expert_hidden <= 0:
+                raise ValueError("--expert-head shared-mlp needs --expert-hidden >= 1")
+            shared = SameAxisMLP(branch_inputs - BRANCH_FEATURES, expert_hidden, num_classes, dropout)
+            self.projections = nn.ModuleList([shared] * experts)
         elif expert_head == "bloch8":
             self.projections = nn.ModuleList([SliceLinear(3 * FINAL_QUBITS, num_classes) for _ in orders])
         elif expert_head == "obs10":
@@ -261,23 +266,30 @@ class MoEQCNN(nn.Module):
         else:
             gates = self.gates(theta, phi)
 
-        branches = []
-        for index, (core, projection) in enumerate(zip(self.cores, self.projections)):
-            permutation = self.site_permutations[index]
-            branch_qubits = qubits.index_select(1, permutation)
-            branch_rho = None if rho is None else rho.index_select(1, permutation)
-            if self.training:
-                features = checkpoint(self._features, core, branch_qubits, branch_rho, use_reentrant=False,
-                                      preserve_rng_state=False)
-            else:
-                features = self._features(core, branch_qubits, branch_rho)
-            branches.append(projection(features))
+        branches = [self._project_tree(index, qubits, rho) for index in range(len(self.cores))]
         if self.fusion is not None:
             self.last = {"gates": gates, "expert_logits": None}
             return self.fusion(torch.cat(branches, dim=1))
         expert_logits = torch.stack(branches, dim=1)  # (batch, E, C)
         self.last = {"gates": gates, "expert_logits": expert_logits}
         return self.combine(expert_logits, gates, mode)
+
+    def forward_tree(self, images: torch.Tensor, index: int) -> torch.Tensor:
+        """Encode with the current weights and evaluate one tree and its classifier."""
+        _, _, _, qubits, rho = self.encode(images)
+        return self._project_tree(index, qubits, rho)
+
+    def _project_tree(self, index: int, qubits: torch.Tensor, rho) -> torch.Tensor:
+        core = self.cores[index]
+        permutation = self.site_permutations[index]
+        branch_qubits = qubits.index_select(1, permutation)
+        branch_rho = None if rho is None else rho.index_select(1, permutation)
+        if self.training:
+            features = checkpoint(self._features, core, branch_qubits, branch_rho, use_reentrant=False,
+                                  preserve_rng_state=False)
+        else:
+            features = self._features(core, branch_qubits, branch_rho)
+        return self.projections[index](features)
 
     def combine(self, expert_logits: torch.Tensor, gates: torch.Tensor, mode: str = "soft") -> torch.Tensor:
         """Đầu ra theo chế độ: soft, top1, uniform, tree<i>."""

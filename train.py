@@ -55,6 +55,40 @@ def log(text: str = "") -> None:
         _LOG.flush()
 
 
+def sequential_tree_step(model, images, labels, optimizer, first_tree: int) -> tuple[float, float]:
+    """Update immediately after each tree, using fresh shared weights for the next forward."""
+    num_trees = len(model.cores)
+    loss_sum = correct = 0.0
+    for offset in range(num_trees):
+        optimizer.zero_grad(set_to_none=True)
+        output = model.forward_tree(images, (first_tree + offset) % num_trees)
+        loss = F.cross_entropy(output, labels)
+        loss.backward()
+        optimizer.step()
+        loss_sum += loss.item()
+        correct += (output.detach().argmax(dim=1) == labels).sum().item()
+    return loss_sum / num_trees, correct / num_trees
+
+
+def initialize_from_s1(model, args) -> None:
+    """Load the trained S1 encoder, trees and, when enabled, router. Start with a new head and Adam state."""
+    path = Path(args.init_from_s1).resolve()
+    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    source = checkpoint["config"]["args"]
+    if source.get("expert_head") != "samebasis":
+        raise ValueError("--init-from-s1 needs a checkpoint with expert_head=samebasis")
+    for key in ("dataset", "split_seed", "front", "front_readout", "orders", "side_level",
+                "bond", "share_final", "share_gates"):
+        if source.get(key, {"dataset": "mnist", "bond": 1}.get(key)) != getattr(args, key):
+            raise ValueError(f"Checkpoint and target differ in {key}")
+    prefixes = ("front.", "cores.", "router.") if model.router is not None else ("front.", "cores.")
+    weights = {key: value for key, value in checkpoint["model_state_dict"].items() if key.startswith(prefixes)}
+    missing, unexpected = model.load_state_dict(weights, strict=False)
+    if unexpected or any(not key.startswith("projections.") for key in missing):
+        raise ValueError(f"Incompatible S1 weights: missing={missing}, unexpected={unexpected}")
+    log(f"Initialized from S1 checkpoint {path}, epoch {checkpoint['epoch']}; new shared MLP and Adam state")
+
+
 def train_epoch(model, loader: DataLoader, device: torch.device, optimizer, args, epoch: int) -> dict:
     model.train()
     total_ce = total_aux = 0.0
@@ -64,18 +98,28 @@ def train_epoch(model, loader: DataLoader, device: torch.device, optimizer, args
     for batch_idx, (images, labels) in enumerate(loader, start=1):
         images = images.to(device, non_blocking=device.type == "cuda")
         labels = labels.to(device, non_blocking=device.type == "cuda")
-        optimizer.zero_grad()
-        output = model(images, mode="soft")
-        ce = F.cross_entropy(output, labels)
-        aux = model.aux_loss(args.balance_weight, args.entropy_weight)
-        (ce + aux).backward()
-        optimizer.step()
-
         batch_size = labels.size(0)
-        total_ce += ce.item() * batch_size
-        total_aux += float(aux) * batch_size
-        correct += (output.argmax(dim=1) == labels).sum().item()
+        if args.tree_sequential:
+            first_tree = ((epoch - 1) * num_batches + batch_idx - 1) % len(model.cores)
+            ce_value, batch_correct = sequential_tree_step(model, images, labels, optimizer, first_tree)
+            aux_value = 0.0
+        else:
+            optimizer.zero_grad()
+            output = model(images, mode="soft")
+            ce = F.cross_entropy(output, labels)
+            aux = model.aux_loss(args.balance_weight, args.entropy_weight)
+            (ce + aux).backward()
+            optimizer.step()
+            ce_value, aux_value = ce.item(), float(aux)
+            batch_correct = (output.detach().argmax(dim=1) == labels).sum().item()
+        total_ce += ce_value * batch_size
+        total_aux += aux_value * batch_size
+        correct += batch_correct
         total += batch_size
+        if args.expert_head == "shared-mlp" and batch_idx == 1:
+            steps = len(model.cores) if args.tree_sequential else 1
+            log(f"Ep {epoch}: first train batch done ({steps} optimizer steps, "
+                f"ce={ce_value:.4f}, {time.time() - t_start:.2f}s)")
         if PROGRESS and (batch_idx % 10 == 0 or batch_idx == num_batches):
             sec_per_it = (time.time() - t_start) / batch_idx
             eta_m, eta_s = divmod(int((num_batches - batch_idx) * sec_per_it), 60)
@@ -123,6 +167,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--side-level", type=int, default=32, help="Tree level whose Bloch vectors are read (0: none)")
     parser.add_argument("--expert-head", choices=EXPERT_HEADS, default="linear",
                         help="linear: Linear(372, 10) per tree (11,190); shared: one Linear for all trees (3,730); "
+                             "shared-mlp: one MLP over the sameaxis features of all trees; "
                              "mlp: Linear(372, H) GELU Dropout Linear(H, 10) per tree; bloch8: Linear(24, 10) on X, Y, "
                              "Z of the 8 final qubits (750); obs10: 10 fixed observables, scale + bias (60); "
                              "fusion: the 2c MLP head (needs --router none; 11,948 with projection 10); nocorr: "
@@ -137,7 +182,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--share-gates", action="store_true",
                         help="Final 8-qubit block: each layer uses ONE 1-qubit unitary for all 8 qubits and ONE "
                              "2-qubit unitary for all 8 ring pairs (20 instead of 160 free parameters per layer)")
-    parser.add_argument("--expert-hidden", type=int, default=16, help="H of --expert-head mlp")
+    parser.add_argument("--expert-hidden", type=int, default=16, help="H of --expert-head mlp / shared-mlp")
     parser.add_argument("--projection", type=int, default=10, help="Per-tree projection of --expert-head fusion")
     parser.add_argument("--hidden", type=int, default=16, help="Fusion hidden size of --expert-head fusion")
     parser.add_argument("--dropout", type=float, default=0.0, help="Dropout of --expert-head mlp / fusion")
@@ -189,6 +234,8 @@ def main() -> None:
     parser.add_argument("--balance-weight", type=float, default=0.01, help="Load-balancing loss weight")
     parser.add_argument("--entropy-weight", type=float, default=0.0,
                         help="Per-image gate entropy weight (> 0: sharper routing, helps top1)")
+    parser.add_argument("--tree-sequential", action="store_true",
+                        help="Shared MLP without a router: one Adam step per tree on each batch, rotating first tree")
     parser.add_argument("--epochs", type=int, default=50, help="Maximum training epochs")
     parser.add_argument("--lr", type=float, default=1e-3, help="Learning rate for Adam")
     parser.add_argument("--router-lr", type=float, default=None, help="Separate learning rate for the router")
@@ -198,12 +245,18 @@ def main() -> None:
     parser.add_argument("--lr-patience", type=int, default=3, help="ReduceLROnPlateau patience")
     parser.add_argument("--min-lr", type=float, default=1e-6)
     parser.add_argument("--out-dir", default="./runs/moe_quantum", help="Output directory")
-    parser.add_argument("--resume", default=None,
-                        help="Continue from a checkpoint (usually model_last.pt) up to --epochs: loads the model, "
-                             "history.csv next to it, the lr of its last epoch and the best val acc / loss so far. "
-                             "Optimizer / scheduler state are restored only if the checkpoint has them (saved since "
-                             "2026-11-30); older checkpoints restart Adam moments and the plateau counter")
+    checkpoint_options = parser.add_mutually_exclusive_group()
+    checkpoint_options.add_argument("--init-from-s1", default=None,
+                                    help="Warm-start a shared MLP run with S1 encoder, trees and optional router")
+    checkpoint_options.add_argument("--resume", default=None,
+                                    help="Continue from a checkpoint (usually model_last.pt) up to --epochs: loads "
+                                         "the model, history.csv next to it, the last lr and the best val acc/loss. "
+                                         "If available, also restores optimizer and scheduler state.")
     args = parser.parse_args()
+    if args.tree_sequential and (args.expert_head != "shared-mlp" or args.router != "none" or args.mix != "logits"):
+        parser.error("--tree-sequential requires --expert-head shared-mlp --router none --mix logits")
+    if args.init_from_s1 and args.expert_head != "shared-mlp":
+        parser.error("--init-from-s1 requires --expert-head shared-mlp")
 
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -219,6 +272,7 @@ def main() -> None:
     log(f"Device: {device} | Front end: {args.front} (readout {args.front_readout}) | Trees (experts): {args.orders} "
         f"| side_level={args.side_level}")
     head_detail = {"mlp": f" (hidden {args.expert_hidden}, dropout {args.dropout})",
+                   "shared-mlp": f" (hidden {args.expert_hidden}, dropout {args.dropout})",
                    "fusion": f" (projection {args.projection}, hidden {args.hidden}, dropout {args.dropout})",
                    "obs10": f" ({' '.join(args.obs_terms)})",
                    "nocorr-lowrank": f" (rank {args.head_rank})"}.get(args.expert_head, "")
@@ -236,9 +290,13 @@ def main() -> None:
         f"entropy weight {args.entropy_weight} | router lr {args.router_lr or args.lr}")
     log(f"Augmentation: +/-{args.aug_degrees} deg, +/-{args.aug_translate} translate, {args.aug_interpolation}")
     log(f"Tree bond: {args.bond}" + (" (B2: 2-qubit blocks)" if args.bond == 2 else " (S1 tree)"))
+    if args.tree_sequential:
+        log("Training: cross-entropy and Adam step per tree; train metrics averaged over trees. Validation: mean logits")
     log(f"Output directory: {out_dir}")
 
     model = build_model(vars(args)).to(device)
+    if args.init_from_s1:
+        initialize_from_s1(model, args)
     experts = len(args.orders)
     counts = model.count_parameters()
     log("-" * 70)

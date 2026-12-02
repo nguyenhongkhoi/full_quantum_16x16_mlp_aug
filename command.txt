@@ -236,3 +236,14 @@ python .\train.py --dataset cifar10 --front qconv4x3 --orders row column morton 
 # Lệnh lẻ CNN (đứng trong classical_cnn):
 python .\run_cnn.py --dataset cifar10 --widths 14 20 --lr 3e-3 --weight-decay 0 --data-root ..\mnist_data --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --aug-interpolation bilinear --batch-size 64 --epochs 50 --patience 10 --lr-factor 0.5 --lr-patience 3 --min-lr 1e-6 --dropout 0 --device cuda --num-workers 0 --out-dir .\runs\cifar10_w14_20_lr3e-3_seed0
 Log S1 phải in FREE Total=9389; CNN 14 20 Total=9378, 10 21 Total=9370, Std85k Total=84754.
+12. MLP CHUNG TỪ CHECKPOINT S1 (MNIST, 4090 Netlab)
+
+Chạy hai biến thể song song, fine-tune toàn bộ model 5 epoch, seed 1, Adam 3e-4.
+Hai run dùng cùng checkpoint S1 seed 1; MLP 204 -> 16 -> 10 và optimizer khởi tạo mới.
+- routed: một bước Adam trên logit trộn bằng router lượng tử, 6.689 FREE.
+- sequential: một bước Adam riêng mỗi cây, xoay điểm bắt đầu mỗi batch, 6.366 FREE.
+  Encoder được tính lại sau mỗi bước Adam. Validation trộn đều logits của cả ba cây.
+
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run_shared_mlp.ps1 -Python D:\tensornetwork_mnist\tensornetwork_mnist\venv\Scripts\python.exe -Checkpoint D:\tensornetwork_mnist\qcnn_s1\runs\mnist_S1_samebasis_seed1\model_best_val_acc.pt -DataRoot D:\tensornetwork_mnist\qcnn_s1\mnist_data -Epochs 5 -BatchSize 64 -Seed 1
+
+Log và kết quả: runs\shared_mlp_<timestamp>\. Từng biến thể có config.json, history.csv và summary.json.
