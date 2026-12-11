@@ -124,8 +124,14 @@ for name, expected in (("cnn-14-20-dropout04", 9378), ("cnn-85k-dropout04", 8525
             $Name = ($Backbone -replace "-", "") + "_er_buf5120_seed0_" + $Attempt
             $RunLog = Join-Path "logs" "log_$Name.txt"
             Write-Status "RUN $Backbone log=mammoth\$RunLog"
-            & $Python run_mammoth.py --name $Name --backbone $Backbone @Common
-            $RunExit = $LASTEXITCODE
+            # Python sends warnings and progress to stderr. Its exit code decides whether it failed.
+            $ErrorActionPreference = "Continue"
+            try {
+                & $Python run_mammoth.py --name $Name --backbone $Backbone @Common
+                $RunExit = $LASTEXITCODE
+            } finally {
+                $ErrorActionPreference = "Stop"
+            }
             if ($RunExit -eq 0 -and (Test-Path -LiteralPath $RunLog) -and
                 (Select-String -LiteralPath $RunLog -Pattern "Accuracy for 20 task" -Quiet) -and
                 (Select-String -LiteralPath $RunLog -Pattern "Accuracy for final task" -Quiet)) {
