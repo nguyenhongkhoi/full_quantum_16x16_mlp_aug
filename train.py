@@ -200,7 +200,10 @@ def main() -> None:
     parser.add_argument("--lr-patience", type=int, default=3, help="ReduceLROnPlateau patience")
     parser.add_argument("--min-lr", type=float, default=1e-6)
     parser.add_argument("--out-dir", default="./runs/moe_quantum", help="Output directory")
-    parser.add_argument("--resume", default=None,
+    checkpoint_group = parser.add_mutually_exclusive_group()
+    checkpoint_group.add_argument("--init-from", default=None,
+                                  help="Initialize model weights from a compatible checkpoint with a fresh optimizer")
+    checkpoint_group.add_argument("--resume", default=None,
                         help="Continue from a checkpoint (usually model_last.pt) up to --epochs: loads the model, "
                              "history.csv next to it, the lr of its last epoch and the best val acc / loss so far. "
                              "Optimizer / scheduler state are restored only if the checkpoint has them (saved since "
@@ -249,6 +252,14 @@ def main() -> None:
     log(f"Output directory: {out_dir}")
 
     model = build_model(vars(args)).to(device)
+    if args.init_from:
+        source = torch.load(args.init_from, map_location="cpu", weights_only=False)
+        source_args = source["config"]["args"]
+        for key in ("share_final", "share_gates", "fixed_gate_weights"):
+            if source_args.get(key) != getattr(args, key) and (source_args.get(key) or getattr(args, key)):
+                parser.error(f"--init-from requires matching {key}")
+        model.load_state_dict(source["model_state_dict"])
+        log(f"Initialized model weights from {args.init_from}, source epoch {source.get('epoch')}")
     if model.fixed_gates is not None:
         log(f"Fixed weights ({', '.join(model.orders)}): {model.fixed_gates.tolist()}")
     experts = len(args.orders)
