@@ -1,6 +1,7 @@
 # Run two backbones sequentially on CUDA, with 20 Rotated MNIST tasks each.
 # Use -CnnDropout in an existing Mammoth installation to run both dropout controls.
-param([string]$BasePython, [switch]$CnnDropout)
+# Pass -PreparedMammothRoot to copy a prepared installation into a fresh checkout and reuse its venv.
+param([string]$BasePython, [switch]$CnnDropout, [string]$PreparedMammothRoot)
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -39,6 +40,23 @@ try {
     Write-Status "START launcher PID=$PID"
     if ($CnnDropout) {
         (Get-Process -Id $PID).PriorityClass = "BelowNormal"
+        if ($PreparedMammothRoot) {
+            $PreparedMammoth = Join-Path $PreparedMammothRoot "mammoth"
+            $Python = Join-Path $PreparedMammothRoot ".venv\Scripts\python.exe"
+            if (-not (Test-Path -LiteralPath $Python -PathType Leaf) -or
+                -not (Test-Path -LiteralPath (Join-Path $PreparedMammoth "main.py") -PathType Leaf) -or
+                (Test-Path -LiteralPath $Mammoth)) {
+                throw "Supply a prepared Mammoth installation and launch from a fresh checkout."
+            }
+            Write-Status "COPY prepared Mammoth into the run checkout"
+            & robocopy.exe $PreparedMammoth $Mammoth /E /XJ /R:1 /W:1 /NP /NFL /NDL /XD logs checkpoints results __pycache__ /XF *.pt *.pth *.ckpt
+            if ($LASTEXITCODE -ge 8) { throw "Mammoth copy failed with exit $LASTEXITCODE" }
+            Copy-Item -LiteralPath (Join-Path $Root "mammoth_files\qcnn") -Destination $Mammoth -Recurse -Force
+            Copy-Item -LiteralPath (Join-Path $Root "mammoth_files\models\er_s1.py") -Destination (Join-Path $Mammoth "models")
+            foreach ($File in @("run_mammoth.py", "export_mammoth_logs.py")) {
+                Copy-Item -LiteralPath (Join-Path $Root "mammoth_files\$File") -Destination $Mammoth
+            }
+        }
         if (-not (Test-Path -LiteralPath $Python -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $Mammoth "run_mammoth.py") -PathType Leaf)) {
             throw "The dropout runs require the existing Mammoth installation and .venv."
