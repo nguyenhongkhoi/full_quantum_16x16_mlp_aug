@@ -146,6 +146,8 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
                              "or pairs like Z0Z1")
     parser.add_argument("--router", choices=ROUTERS, default="quantum",
                         help="none: uniform mean (= linhead L1); quantum: circuit; linear / mlp: classical")
+    parser.add_argument("--fixed-gate-weights", type=float, nargs="+",
+                        help="Constant mixing weights in --orders order, normalized; requires --router none")
     parser.add_argument("--router-source", choices=ROUTER_SOURCES, default="encoder",
                         help="encoder: router reads the encoder's theta, phi; pixels: the resized image, phi = 0")
     parser.add_argument("--router-detach", action="store_true",
@@ -205,6 +207,14 @@ def main() -> None:
                              "2026-11-30); older checkpoints restart Adam moments and the plateau counter")
     args = parser.parse_args()
 
+    resume_state = None
+    if args.resume:
+        resume_path = Path(args.resume).resolve()
+        resume_state = torch.load(resume_path, map_location="cpu", weights_only=False)
+        saved_args = resume_state.get("config", {}).get("args", {})
+        if saved_args.get("fixed_gate_weights") != args.fixed_gate_weights:
+            parser.error("--fixed-gate-weights must match the resume checkpoint")
+
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     global _LOG
@@ -239,6 +249,8 @@ def main() -> None:
     log(f"Output directory: {out_dir}")
 
     model = build_model(vars(args)).to(device)
+    if model.fixed_gates is not None:
+        log(f"Fixed weights ({', '.join(model.orders)}): {model.fixed_gates.tolist()}")
     experts = len(args.orders)
     counts = model.count_parameters()
     log("-" * 70)
@@ -275,8 +287,7 @@ def main() -> None:
     patience_counter = 0
     start_epoch = 1
     if args.resume:
-        resume_path = Path(args.resume).resolve()
-        state = torch.load(resume_path, map_location="cpu", weights_only=False)
+        state = resume_state
         model.load_state_dict(state["model_state_dict"])
         with (resume_path.parent / "history.csv").open(encoding="utf-8") as f:
             history = [{k: (int(v) if k == "epoch" else float(v)) for k, v in row.items()} for row in csv.DictReader(f)]

@@ -107,7 +107,8 @@ class MoEQCNN(nn.Module):
                  router_detach: bool = False, router_grid: Sequence[int] = (4, 4), router_qubits: int = 8,
                  router_layers: int = 1, router_ansatz: str = "se", router_init_scale: float = 0.01,
                  router_hidden: int = 18, mix: str = "logits", gate_noise: float = 0.0, head_rank: int = 4,
-                 share_final: bool = False, share_gates: bool = False, bond: int = 1):
+                 share_final: bool = False, share_gates: bool = False, bond: int = 1,
+                 fixed_gate_weights: Sequence[float] | None = None):
         super().__init__()
         for value, allowed, name in ((expert_head, EXPERT_HEADS, "expert head"), (mix, MIXES, "mix"),
                                      (router_source, ROUTER_SOURCES, "router source"), (router, ROUTERS, "router"),
@@ -133,6 +134,19 @@ class MoEQCNN(nn.Module):
         self.router_kind, self.router_source, self.router_detach = router, router_source, router_detach
         self.router_grid, self.gate_noise, self.front_readout = tuple(router_grid), gate_noise, front_readout
         experts = len(orders)
+        fixed_gates = None
+        if fixed_gate_weights is not None:
+            if router != "none" or expert_head == "fusion":
+                raise ValueError("--fixed-gate-weights requires --router none and a mixture of experts")
+            if len(fixed_gate_weights) != experts:
+                raise ValueError("--fixed-gate-weights needs one weight for each tree in --orders")
+            weights = torch.tensor(fixed_gate_weights, dtype=torch.float64)
+            total = weights.sum()
+            if not torch.isfinite(total) or total <= 0 or (weights < 0).any():
+                raise ValueError("--fixed-gate-weights must be finite, nonnegative and have a positive sum")
+            fixed_gates = (weights / total).float()
+        # The constants are stored in the run config and recreated by build_model.
+        self.register_buffer("fixed_gates", fixed_gates, persistent=False)
         branch_inputs = BRANCH_FEATURES + (3 * self.side_level if self.side_level else 0)
 
         # Thứ tự tạo như FusionQCNN (linhead) để cùng seed thì cùng giá trị khởi tạo.
@@ -227,6 +241,8 @@ class MoEQCNN(nn.Module):
         """(batch, E) trọng số trộn, tổng 1."""
         batch, experts = theta.shape[0], len(self.orders)
         if self.router is None:
+            if self.fixed_gates is not None:
+                return self.fixed_gates.to(theta).expand(batch, -1)
             return theta.new_full((batch, experts), 1.0 / experts)
         if self.router_detach:
             theta, phi = theta.detach(), phi.detach()
