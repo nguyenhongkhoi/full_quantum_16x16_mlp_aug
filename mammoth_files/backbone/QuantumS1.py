@@ -28,3 +28,15 @@ def qcnn_s1(num_classes: int) -> S1Backbone:
 def cnn_14_20(num_classes: int) -> WrappedBackbone:
     _check_classes(num_classes)
     return WrappedBackbone(SmallCNN((14, 20), num_classes))
+
+
+@register_backbone("cnn-14-20-dropout04")
+def cnn_14_20_dropout04(num_classes: int) -> WrappedBackbone:
+    _check_classes(num_classes)
+    return WrappedBackbone(SmallCNN((14, 20), num_classes, dropout=0.4))
+
+
+@register_backbone("cnn-85k-dropout04")
+def cnn_85k_dropout04(num_classes: int) -> WrappedBackbone:
+    _check_classes(num_classes)
+    return WrappedBackbone(SmallCNN((32, 64), num_classes, dropout=0.4))

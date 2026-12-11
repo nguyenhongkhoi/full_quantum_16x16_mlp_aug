@@ -33,7 +33,7 @@ EXPECTED_PARAMETERS = {"qcnn-fusion": 19202, "qcnn-fusion-scan": 19202, "qcnn-fu
 class SmallCNN(nn.Module):
     """The CNN layout of the earlier cnn3k and cnn5k baselines, on the same 16x16 input as the quantum models."""
 
-    def __init__(self, widths, num_classes: int):
+    def __init__(self, widths, num_classes: int, dropout: float = 0.0):
         super().__init__()
         first, second = widths
         self.core = nn.Sequential(
@@ -46,12 +46,15 @@ class SmallCNN(nn.Module):
             nn.ReLU(inplace=True),
             nn.MaxPool2d(2),
         )
-        self.head = nn.Sequential(
+        head = [
             nn.Flatten(),
             nn.Linear(second * 4 * 4, second),
             nn.ReLU(inplace=True),
-            nn.Linear(second, num_classes),
-        )
+        ]
+        if dropout:
+            head.append(nn.Dropout(dropout))
+        head.append(nn.Linear(second, num_classes))
+        self.head = nn.Sequential(*head)
 
     def forward(self, images: torch.Tensor) -> torch.Tensor:
         values = F.interpolate(images, size=(16, 16), mode="bilinear", align_corners=False)
