@@ -65,16 +65,17 @@ def train_epoch(model, loader: DataLoader, device: torch.device, optimizer, args
         images = images.to(device, non_blocking=device.type == "cuda")
         labels = labels.to(device, non_blocking=device.type == "cuda")
         optimizer.zero_grad()
-        output = model(images, mode="soft")
-        ce = F.cross_entropy(output, labels)
-        aux = model.aux_loss(args.balance_weight, args.entropy_weight)
-        (ce + aux).backward()
-        optimizer.step()
-
         batch_size = labels.size(0)
-        total_ce += ce.item() * batch_size
-        total_aux += float(aux) * batch_size
-        correct += (output.argmax(dim=1) == labels).sum().item()
+        chunk = args.micro_batch_size or batch_size
+        for inputs, targets in zip(images.split(chunk), labels.split(chunk)):
+            output = model(inputs, mode="soft")
+            ce = F.cross_entropy(output, targets)
+            aux = model.aux_loss(args.balance_weight, args.entropy_weight)
+            ((ce + aux) * (targets.size(0) / batch_size)).backward()
+            total_ce += ce.item() * targets.size(0)
+            total_aux += float(aux) * targets.size(0)
+            correct += (output.argmax(dim=1) == targets).sum().item()
+        optimizer.step()
         total += batch_size
         if PROGRESS and (batch_idx % 10 == 0 or batch_idx == num_batches):
             sec_per_it = (time.time() - t_start) / batch_idx
@@ -134,7 +135,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
                              "nocorr-shared: one Linear(120, 10) (1,210); nocorr-lowrank: rank --head-rank (r=4: 1,590); "
                              "samebasis: Linear(204, 10), same-axis pairs XX/YY/ZZ only (6,150); zz: Linear(148, 10), "
                              "ZZ pairs only (4,470)")
-    parser.add_argument("--head-rank", type=int, default=4, help="Width of nocorr-lowrank or samebasis-lowrank")
+    parser.add_argument("--head-rank", type=int, default=4, help="Width of low-rank or tensor-f projection")
     parser.add_argument("--head-activation", choices=("none", "gelu"), default="none",
                         help="Activation between the two layers of a low-rank head")
     parser.add_argument("--share-final", action="store_true",
@@ -181,6 +182,8 @@ def main() -> None:
     parser.add_argument("--data-root", default="./mnist_data", help="Root directory for the dataset (tự tải)")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--micro-batch-size", type=int, default=0,
+                        help="Split a training batch for gradient accumulation, 0 keeps the full batch")
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--split-seed", type=int, default=20260911)
@@ -215,6 +218,8 @@ def main() -> None:
                              "Optimizer / scheduler state are restored only if the checkpoint has them (saved since "
                              "2026-11-30); older checkpoints restart Adam moments and the plateau counter")
     args = parser.parse_args()
+    if args.micro_batch_size < 0 or (args.micro_batch_size and args.router != "none"):
+        parser.error("--micro-batch-size must be nonnegative and splitting requires --router none")
 
     resume_state = None
     if args.resume:
@@ -255,6 +260,10 @@ def main() -> None:
         log("All scan orders share the complete tree (--share-tree)")
     if args.share_head:
         log("All scan orders share the classifier (--share-head)")
+    if args.expert_head == "tensor-f":
+        log(f"Shared tensor GELU width {args.head_rank}, separate classifiers, summed logits + shared bias")
+    if args.micro_batch_size:
+        log(f"Micro-batch {args.micro_batch_size}, one optimizer step per batch of {args.batch_size}")
     log(f"Expert head: {args.expert_head}{head_detail}"
         + (" (side level not measured)" if args.expert_head in ("bloch8", "obs10") else ""))
     log(f"Router: {args.router} | source={args.router_source} detach={args.router_detach} grid={args.router_grid}"

@@ -93,6 +93,38 @@ def _readout(width: int, num_classes: int, rank: int, activation: str) -> nn.Mod
     return nn.Sequential(*layers)
 
 
+class TensorProjection(nn.Module):
+    """Shared rank-one spatial/axis filters over the two Bloch readouts."""
+
+    def __init__(self, side_qubits: int, width: int, num_classes: int):
+        super().__init__()
+        self.spatial = nn.Parameter(torch.empty(width, FINAL_QUBITS + side_qubits))
+        self.axes = nn.Parameter(torch.empty(width, 3))
+        self.output_bias = nn.Parameter(torch.zeros(num_classes))
+        nn.init.kaiming_uniform_(self.spatial, a=5 ** 0.5)
+        nn.init.normal_(self.axes, std=3 ** -0.5)
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        # Each block independently stores all X, then all Y, then all Z.
+        final = features[:, :3 * FINAL_QUBITS].unflatten(1, (3, FINAL_QUBITS))
+        side = features[:, BRANCH_FEATURES:].unflatten(1, (3, -1))
+        values = torch.cat((final, side), dim=2)
+        filters = self.axes.unsqueeze(2) * self.spatial.unsqueeze(1)
+        return torch.nn.functional.gelu(torch.nn.functional.linear(values.flatten(1), filters.flatten(1)))
+
+
+class TensorBranch(nn.Module):
+    def __init__(self, projection: TensorProjection, experts: int):
+        super().__init__()
+        self.projection = projection
+        self.classifier = nn.Linear(projection.axes.size(0), projection.output_bias.numel(), bias=False)
+        self.experts = experts
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        # The existing uniform mixer averages these logits, giving sum(W_e h_e) + b.
+        return self.experts * self.classifier(self.projection(features)) + self.projection.output_bias
+
+
 class NoCorrSmall(nn.Module):
     """Head nhỏ hơn nocorr (thêm 2026-11-19), vẫn bỏ 252 tương quan cặp.
 

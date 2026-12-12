@@ -59,7 +59,7 @@ from ..layers.counting import free_parameter_count
 from ..layers.density import bloch, density_from_bloch
 from ..layers.pauli import PauliFeatures
 from .heads import (BRANCH_FEATURES, DEFAULT_OBS, FINAL_QUBITS, NoCorrLinear, NoCorrSmall, ObservableHead, SameAxisLinear,
-                    SliceLinear)
+                    SliceLinear, TensorBranch, TensorProjection)
 from .router import ROUTERS, make_router, pooled_cells
 
 
@@ -72,10 +72,10 @@ NOCORR_SMALL = ("nocorr-z", "nocorr-shared", "nocorr-lowrank")  # thêm 2026-11-
 SAME_AXIS = {"samebasis": "XYZ", "samebasis-lowrank": "XYZ", "zz": "Z"}
 
 
-EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)
+EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "tensor-f", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)
 
 
-SIDE_HEADS = ("linear", "shared", "mlp", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)  # head đo tầng side
+SIDE_HEADS = ("linear", "shared", "mlp", "fusion", "nocorr", "tensor-f") + NOCORR_SMALL + tuple(SAME_AXIS)
 
 
 MIXES = ("logits", "probs")
@@ -128,7 +128,12 @@ class MoEQCNN(nn.Module):
             raise ValueError("--share-head requires a per-tree classifier")
         if head_activation not in ("none", "gelu"):
             raise ValueError("--head-activation must be none or gelu")
-        if head_activation != "none" and expert_head not in ("nocorr-lowrank", "samebasis-lowrank"):
+        if expert_head == "tensor-f":
+            if share_head or router != "none" or fixed_gate_weights is not None or mix != "logits":
+                raise ValueError("tensor-f requires separate classifiers and uniform logit mixing")
+            if head_activation != "gelu" or head_rank < 1 or not side_level:
+                raise ValueError("tensor-f needs GELU, positive rank and a side level")
+        elif head_activation != "none" and expert_head not in ("nocorr-lowrank", "samebasis-lowrank"):
             raise ValueError("--head-activation gelu requires a low-rank head")
         if front_readout == "direct" and front == "none":
             raise ValueError("--front-readout direct needs a quantum front (e.g. --front qconv4x3)")
@@ -206,6 +211,10 @@ class MoEQCNN(nn.Module):
             self.projections = nn.ModuleList([SliceLinear(3 * FINAL_QUBITS, num_classes) for _ in orders])
         elif expert_head == "obs10":
             self.projections = nn.ModuleList([ObservableHead(obs_terms, num_classes) for _ in orders])
+        elif expert_head == "tensor-f":
+            tensor_projection = TensorProjection(side_level, head_rank, num_classes)
+            self.projections = nn.ModuleList([
+                TensorBranch(tensor_projection, experts) for _ in orders])
         elif expert_head == "nocorr":
             side_features = branch_inputs - BRANCH_FEATURES
             self.projections = nn.ModuleList([NoCorrLinear(side_features, num_classes) for _ in orders])

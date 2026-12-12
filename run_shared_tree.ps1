@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [switch]$Smoke,
     [ValidateSet("none", "gelu")][string]$Activation = "none",
-    [ValidateSet("nocorr-lowrank", "samebasis-lowrank")][string]$Head = "nocorr-lowrank",
+    [ValidateSet("nocorr-lowrank", "samebasis-lowrank", "tensor-f")][string]$Head = "nocorr-lowrank",
     [ValidateRange(1, 204)][int]$Rank = 8
 )
 
@@ -16,6 +16,10 @@ $Mode = if ($Smoke) { "smoke" } else { "full" }
 $Prefix = if ($Activation -eq "none") { "shared_tree" } else { "shared_tree_$Activation" }
 $Width = if ($Head -eq "samebasis-lowrank") { 204 } else { 120 }
 $ExpectedHead = ($Width + 10) * $Rank + 10
+if ($Head -eq "tensor-f") {
+    if ($Activation -ne "gelu" -or $Rank -ne 10) { throw "F requires -Activation gelu -Rank 10" }
+    $ExpectedHead = 740
+}
 $ExpectedTotal = 740 + $ExpectedHead
 if ($Rank -ne 8 -or $Width -ne 120) { $Prefix += "_${Head}_r$Rank" }
 $Run = Join-Path $Runs ("${Prefix}_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
@@ -41,7 +45,7 @@ try {
     $DataRoot = (Resolve-Path -LiteralPath $DataRoot).Path
     $Arguments = @("train.py", "--dataset", "mnist", "--front", "qconv4x3", "--front-readout", "linear",
                    "--orders", "row", "column", "morton", "--side-level", "32", "--bond", "1",
-                   "--share-tree", "--share-head", "--share-gates", "--expert-head", $Head,
+                   "--share-tree", "--share-gates", "--expert-head", $Head,
                    "--head-rank", "$Rank", "--head-activation", $Activation, "--dropout", "0", "--router", "none", "--mix", "logits",
                    "--balance-weight", "0", "--entropy-weight", "0", "--gate-noise", "0",
                    "--aug-degrees", "5", "--aug-translate", "0.05", "--aug-interpolation", "bilinear",
@@ -49,6 +53,11 @@ try {
                    "--lr-factor", "0.5", "--lr-patience", "3", "--min-lr", "1e-6", "--seed", "1",
                    "--split-seed", "20260911", "--device", "cuda:0", "--num-workers", "0",
                    "--data-root", ('"' + $DataRoot + '"'), "--out-dir", ('"' + $Run + '"'))
+    if ($Head -eq "tensor-f") {
+        $Arguments += @("--micro-batch-size", "32")
+    } else {
+        $Arguments += "--share-head"
+    }
     if ($Smoke) {
         $Arguments += @("--epochs", "2", "--limit-samples", "256")
     } else {
@@ -78,15 +87,26 @@ state = torch.load(sys.argv[1], map_location="cpu", weights_only=False)
 model = build_model(state["config"]["args"]).eval()
 model.load_state_dict(state["model_state_dict"])
 assert model.cores[0] is model.cores[1] is model.cores[2]
-assert model.projections[0] is model.projections[1] is model.projections[2]
 assert model.router is None
 assert model.count_parameters()["total_free"] == int(sys.argv[3])
 assert state["config"]["args"]["head_activation"] == sys.argv[2]
-head = model.projections[0].linear
-if sys.argv[2] == "gelu":
-    assert len(head) == 3 and isinstance(head[1], torch.nn.GELU)
+if model.expert_head == "tensor-f":
+    first, second, third = model.projections
+    assert first.projection is second.projection is third.projection
+    assert len({id(branch.classifier) for branch in model.projections}) == 3
+    features = torch.randn(2, 372)
+    values = torch.cat((features[:, :24].reshape(2, 3, 8), features[:, 276:].reshape(2, 3, 32)), 2)
+    proj = first.projection
+    hidden = torch.nn.functional.gelu(torch.einsum("baq,ka,kq->bk", values, proj.axes, proj.spatial))
+    expected = sum(branch.classifier(hidden) for branch in model.projections) + proj.output_bias
+    torch.testing.assert_close(torch.stack([branch(features) for branch in model.projections]).mean(0), expected)
 else:
-    assert len(head) == 2
+    assert model.projections[0] is model.projections[1] is model.projections[2]
+    head = model.projections[0].linear
+    if sys.argv[2] == "gelu":
+        assert len(head) == 3 and isinstance(head[1], torch.nn.GELU)
+    else:
+        assert len(head) == 2
 with torch.inference_mode():
     logits = model(torch.zeros(1, 1, 28, 28))
     assert logits.shape == (1, 10)
