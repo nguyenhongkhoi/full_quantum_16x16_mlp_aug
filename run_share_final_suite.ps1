@@ -4,7 +4,9 @@ param(
     [Parameter(Mandatory=$true)][string]$Checkpoint,
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [Parameter(Mandatory=$true)][string]$DependsOnRun,
-    [Parameter(Mandatory=$true)][int]$DependsOnPid
+    [Parameter(Mandatory=$true)][int]$DependsOnPid,
+    [string]$ContinueUniformAfter,
+    [int]$PreviousSuitePid
 )
 
 $ErrorActionPreference = "Stop"
@@ -95,6 +97,14 @@ function Train-One([string]$Name, [string]$Type, [string[]]$Options, [int]$Expec
     $null = Add-TrainingResult $Name $Type $Folder $ExpectedFree
 }
 
+function Wait-ForLauncher([int]$LauncherId, [string]$StatusPath) {
+    Write-Status "WAIT prerequisite PID=$LauncherId status=$StatusPath"
+    while ((Get-Process -Id $LauncherId -ErrorAction SilentlyContinue) -and
+           -not (Select-String -LiteralPath $StatusPath -Pattern ' (ALL_DONE|STOP)( |$)' -Quiet)) {
+        Start-Sleep -Seconds 120
+    }
+}
+
 try {
     Write-Status "START launcher PID=$PID"
     (Get-Process -Id $PID).PriorityClass = "BelowNormal"
@@ -106,12 +116,42 @@ try {
     $BaselineDir = Split-Path -Parent $Checkpoint
     $Baseline = Get-Content -LiteralPath (Join-Path $BaselineDir "summary.json") -Raw | ConvertFrom-Json
     $null = Add-TrainingResult "s1_original" "reference" $BaselineDir 9389
-    Write-Status "WAIT prerequisite PID=$DependsOnPid status=$DependencyStatus"
-    while ((Get-Process -Id $DependsOnPid -ErrorAction SilentlyContinue) -and
-           -not (Select-String -LiteralPath $DependencyStatus -Pattern ' (ALL_DONE|STOP)( |$)' -Quiet)) {
-        Start-Sleep -Seconds 120
+    $Common = @("train.py", "--dataset", "mnist", "--front", "qconv4x3", "--front-readout", "linear",
+                "--orders", "row", "column", "morton", "--side-level", "32", "--bond", "1",
+                "--expert-head", "samebasis", "--dropout", "0", "--mix", "logits", "--share-final",
+                "--entropy-weight", "0", "--gate-noise", "0", "--aug-degrees", "5", "--aug-translate", "0.05",
+                "--aug-interpolation", "bilinear", "--batch-size", "64", "--weight-decay", "0",
+                "--lr-factor", "0.5", "--lr-patience", "3", "--min-lr", "1e-6", "--seed", "1",
+                "--split-seed", "20260911", "--device", "cuda:0", "--num-workers", "0",
+                "--data-root", ('"' + $DataRoot + '"'))
+    $Full = @("--epochs", "50", "--patience", "10", "--lr", "1e-3")
+
+    if ($ContinueUniformAfter) {
+        if ($PreviousSuitePid -lt 1) { throw "Provide the PID of the previous launcher" }
+        $PreviousRun = (Resolve-Path -LiteralPath $ContinueUniformAfter).Path
+        $null = Add-TrainingResult "no_router_uniform" "full_train" (Join-Path $DependsOnRun "uniform") 9066
+        Wait-ForLauncher $PreviousSuitePid (Join-Path $PreviousRun "status.txt")
+        $PreviousReport = Join-Path $PreviousRun "comparison.csv"
+        $Seen = @($Rows | ForEach-Object variant)
+        if (Test-Path -LiteralPath $PreviousReport -PathType Leaf) {
+            foreach ($Row in (Import-Csv -LiteralPath $PreviousReport)) {
+                if ($Row.variant -notin $Seen) { $Rows.Add($Row) }
+            }
+        }
+        $Combined = Join-Path $PreviousRun "share_final_no_router_full"
+        if (Test-Path -LiteralPath (Join-Path $Combined "summary.json") -PathType Leaf) {
+            $Rows | Export-Csv -LiteralPath $Report -NoTypeInformation -Encoding UTF8
+            Write-Status "SKIP share_final_no_router_full; previous launcher already completed it"
+        } else {
+            $Options = @("--router", "none", "--balance-weight", "0") + $Full
+            Train-One "share_final_no_router_full" "full_train" $Options 7786
+        }
+        if ($Failed.Count) { throw "Incomplete stages: $($Failed -join ', ')" }
+        Write-Status "ALL_DONE"
+        return
     }
 
+    Wait-ForLauncher $DependsOnPid $DependencyStatus
     $UseNoRouter = $false
     if (Select-String -LiteralPath $DependencyStatus -Pattern ' ALL_DONE$' -Quiet) {
         $Uniform = Add-TrainingResult "no_router_uniform" "full_train" (Join-Path $DependsOnRun "uniform") 9066
@@ -142,14 +182,6 @@ try {
     $ProbeExit = Invoke-Step "probe" $ProbeArgs
     $ProbeJson = Join-Path $ProbeDir "probe.json"
     $Transfer = Join-Path $ProbeDir "selected_transfer.pt"
-    $Common = @("train.py", "--dataset", "mnist", "--front", "qconv4x3", "--front-readout", "linear",
-                "--orders", "row", "column", "morton", "--side-level", "32", "--bond", "1",
-                "--expert-head", "samebasis", "--dropout", "0", "--mix", "logits", "--share-final",
-                "--entropy-weight", "0", "--gate-noise", "0", "--aug-degrees", "5", "--aug-translate", "0.05",
-                "--aug-interpolation", "bilinear", "--batch-size", "64", "--weight-decay", "0",
-                "--lr-factor", "0.5", "--lr-patience", "3", "--min-lr", "1e-6", "--seed", "1",
-                "--split-seed", "20260911", "--device", "cuda:0", "--num-workers", "0",
-                "--data-root", ('"' + $DataRoot + '"'))
     $Routed = @("--router", "quantum", "--router-source", "encoder", "--router-grid", "4", "4",
                 "--router-qubits", "8", "--router-layers", "1", "--router-ansatz", "se",
                 "--router-init-scale", "0.01", "--balance-weight", "0.01")
@@ -166,7 +198,6 @@ try {
         $Failed.Add("probe")
         Write-Status "SKIP share_final_finetune; checkpoint probe failed"
     }
-    $Full = @("--epochs", "50", "--patience", "10", "--lr", "1e-3")
     Train-One "share_final_routed_full" "full_train" ($Routed + $Full) 8109
     if ($UseNoRouter) {
         Train-One "share_final_no_router_full" "full_train" ($NoRouter + $Full) 7786
