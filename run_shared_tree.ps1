@@ -1,9 +1,11 @@
-# Train or smoke-test the 1,790 FREE model with one shared tree and readout.
+# Train or smoke-test a shared tree and readout.
 param(
     [Parameter(Mandatory=$true)][string]$Python,
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [switch]$Smoke,
-    [ValidateSet("none", "gelu")][string]$Activation = "none"
+    [ValidateSet("none", "gelu")][string]$Activation = "none",
+    [ValidateSet("nocorr-lowrank", "samebasis-lowrank")][string]$Head = "nocorr-lowrank",
+    [ValidateRange(1, 204)][int]$Rank = 8
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,6 +14,10 @@ Set-Location -LiteralPath $Root
 $Runs = (New-Item -ItemType Directory -Path (Join-Path $Root "runs") -Force).FullName
 $Mode = if ($Smoke) { "smoke" } else { "full" }
 $Prefix = if ($Activation -eq "none") { "shared_tree" } else { "shared_tree_$Activation" }
+$Width = if ($Head -eq "samebasis-lowrank") { 204 } else { 120 }
+$ExpectedHead = ($Width + 10) * $Rank + 10
+$ExpectedTotal = 740 + $ExpectedHead
+if ($Rank -ne 8 -or $Width -ne 120) { $Prefix += "_${Head}_r$Rank" }
 $Run = Join-Path $Runs ("${Prefix}_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
 New-Item -ItemType Directory -Path $Run | Out-Null
 $Status = Join-Path $Run "status.txt"
@@ -28,14 +34,15 @@ function Write-Status([string]$Message) {
 }
 
 try {
-    Write-Status "START launcher PID=$PID mode=$Mode activation=$Activation"
+    Write-Output "RUN_DIR $Run"
+    Write-Status "START launcher PID=$PID mode=$Mode activation=$Activation head=$Head rank=$Rank"
     (Get-Process -Id $PID).PriorityClass = "BelowNormal"
     $Python = (Resolve-Path -LiteralPath $Python).Path
     $DataRoot = (Resolve-Path -LiteralPath $DataRoot).Path
     $Arguments = @("train.py", "--dataset", "mnist", "--front", "qconv4x3", "--front-readout", "linear",
                    "--orders", "row", "column", "morton", "--side-level", "32", "--bond", "1",
-                   "--share-tree", "--share-head", "--share-gates", "--expert-head", "nocorr-lowrank",
-                   "--head-rank", "8", "--head-activation", $Activation, "--dropout", "0", "--router", "none", "--mix", "logits",
+                   "--share-tree", "--share-head", "--share-gates", "--expert-head", $Head,
+                   "--head-rank", "$Rank", "--head-activation", $Activation, "--dropout", "0", "--router", "none", "--mix", "logits",
                    "--balance-weight", "0", "--entropy-weight", "0", "--gate-noise", "0",
                    "--aug-degrees", "5", "--aug-translate", "0.05", "--aug-interpolation", "bilinear",
                    "--batch-size", "64", "--lr", "1e-3", "--weight-decay", "0", "--patience", "10",
@@ -56,7 +63,7 @@ try {
     Write-Status "EXIT train code=$($Process.ExitCode)"
     if ($Process.ExitCode -ne 0) { throw "Training failed" }
     $Summary = Get-Content -LiteralPath (Join-Path $Run "summary.json") -Raw | ConvertFrom-Json
-    if ($Summary.param_counts.total_free -ne 1790 -or $Summary.param_counts.head -ne 1050 -or
+    if ($Summary.param_counts.total_free -ne $ExpectedTotal -or $Summary.param_counts.head -ne $ExpectedHead -or
         $Summary.param_counts.quantum_free -ne 248 -or $Summary.param_counts.front -ne 492 -or
         $Summary.param_counts.router -ne 0) { throw "Unexpected parameter counts" }
     if ($Smoke) {
@@ -73,7 +80,7 @@ model.load_state_dict(state["model_state_dict"])
 assert model.cores[0] is model.cores[1] is model.cores[2]
 assert model.projections[0] is model.projections[1] is model.projections[2]
 assert model.router is None
-assert model.count_parameters()["total_free"] == 1790
+assert model.count_parameters()["total_free"] == int(sys.argv[3])
 assert state["config"]["args"]["head_activation"] == sys.argv[2]
 head = model.projections[0].linear
 if sys.argv[2] == "gelu":
@@ -86,9 +93,9 @@ with torch.inference_mode():
     torch.testing.assert_close(logits, model.last["expert_logits"].mean(dim=1))
 print("Checkpoint reload, shared modules and uniform logits verified")
 '@
-        $Verify | & $Python - $Checkpoint $Activation
+        $Verify | & $Python - $Checkpoint $Activation $ExpectedTotal
         if ($LASTEXITCODE -ne 0) { throw "Checkpoint verification failed" }
-        Write-Status "SMOKE PASS: 1790 FREE; checkpoint reload and uniform logits verified"
+        Write-Status "SMOKE PASS: $ExpectedTotal FREE; checkpoint reload and uniform logits verified"
     }
     Write-Status "ALL_DONE"
 } catch {

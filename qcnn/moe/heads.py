@@ -83,6 +83,16 @@ class NoCorrLinear(nn.Module):
         return self.linear(torch.cat((features[:, :3 * FINAL_QUBITS], features[:, BRANCH_FEATURES:]), dim=1))
 
 
+def _readout(width: int, num_classes: int, rank: int, activation: str) -> nn.Module:
+    if rank <= 0:
+        return nn.Linear(width, num_classes)
+    layers = [nn.Linear(width, rank, bias=False)]
+    if activation == "gelu":
+        layers.append(nn.GELU())
+    layers.append(nn.Linear(rank, num_classes))
+    return nn.Sequential(*layers)
+
+
 class NoCorrSmall(nn.Module):
     """Head nhỏ hơn nocorr (thêm 2026-11-19), vẫn bỏ 252 tương quan cặp.
 
@@ -97,14 +107,7 @@ class NoCorrSmall(nn.Module):
         self.side_qubits = side_features // 3
         self.side_axes = side_axes
         width = 3 * FINAL_QUBITS + (side_features if side_axes == "XYZ" else self.side_qubits)
-        if rank <= 0:
-            self.linear = nn.Linear(width, num_classes)
-        else:
-            layers = [nn.Linear(width, rank, bias=False)]
-            if activation == "gelu":
-                layers.append(nn.GELU())
-            layers.append(nn.Linear(rank, num_classes))
-            self.linear = nn.Sequential(*layers)
+        self.linear = _readout(width, num_classes, rank, activation)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         side = features[:, BRANCH_FEATURES:]
@@ -125,12 +128,13 @@ class SameAxisLinear(nn.Module):
     từ 3 cấu hình đo toàn cục X, Y, Z (mỗi cấu hình cho mọi A_i và A_i A_j). zz (axes "Z"): 24 + 28 ZZ + side ->
     Linear(148, 10). Bỏ các tương quan chéo trục (XY, XZ, ...) cần thêm cấu hình đo."""
 
-    def __init__(self, side_features: int, num_classes: int, axes: str):
+    def __init__(self, side_features: int, num_classes: int, axes: str, rank: int = 0,
+                 activation: str = "none"):
         super().__init__()
         index = list(range(3 * FINAL_QUBITS)) + same_axis_pair_indices(axes) + \
             list(range(BRANCH_FEATURES, BRANCH_FEATURES + side_features))
         self.register_buffer("index", torch.tensor(index), persistent=False)
-        self.linear = nn.Linear(len(index), num_classes)
+        self.linear = _readout(len(index), num_classes, rank, activation)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         return self.linear(features.index_select(1, self.index))

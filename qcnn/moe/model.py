@@ -69,7 +69,7 @@ TARGET_SIZE = (16, 16)
 NOCORR_SMALL = ("nocorr-z", "nocorr-shared", "nocorr-lowrank")  # thêm 2026-11-19
 
 
-SAME_AXIS = {"samebasis": "XYZ", "zz": "Z"}  # thêm 2026-11-19
+SAME_AXIS = {"samebasis": "XYZ", "samebasis-lowrank": "XYZ", "zz": "Z"}
 
 
 EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)
@@ -128,8 +128,8 @@ class MoEQCNN(nn.Module):
             raise ValueError("--share-head requires a per-tree classifier")
         if head_activation not in ("none", "gelu"):
             raise ValueError("--head-activation must be none or gelu")
-        if head_activation != "none" and expert_head != "nocorr-lowrank":
-            raise ValueError("--head-activation gelu requires --expert-head nocorr-lowrank")
+        if head_activation != "none" and expert_head not in ("nocorr-lowrank", "samebasis-lowrank"):
+            raise ValueError("--head-activation gelu requires a low-rank head")
         if front_readout == "direct" and front == "none":
             raise ValueError("--front-readout direct needs a quantum front (e.g. --front qconv4x3)")
         if bond not in (1, 2):
@@ -211,8 +211,12 @@ class MoEQCNN(nn.Module):
             self.projections = nn.ModuleList([NoCorrLinear(side_features, num_classes) for _ in orders])
         elif expert_head in SAME_AXIS:
             side_features = branch_inputs - BRANCH_FEATURES
+            rank = head_rank if expert_head == "samebasis-lowrank" else 0
+            if expert_head == "samebasis-lowrank" and rank <= 0:
+                raise ValueError("samebasis-lowrank needs --head-rank >= 1")
             self.projections = nn.ModuleList([
-                SameAxisLinear(side_features, num_classes, SAME_AXIS[expert_head]) for _ in orders])
+                SameAxisLinear(side_features, num_classes, SAME_AXIS[expert_head], rank, head_activation)
+                for _ in orders])
         elif expert_head in NOCORR_SMALL:
             side_features = branch_inputs - BRANCH_FEATURES
             if expert_head == "nocorr-shared":
