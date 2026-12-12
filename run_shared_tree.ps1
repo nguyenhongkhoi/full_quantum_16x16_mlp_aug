@@ -1,0 +1,89 @@
+# Train or smoke-test the 1,790 FREE model with one shared tree and readout.
+param(
+    [Parameter(Mandatory=$true)][string]$Python,
+    [Parameter(Mandatory=$true)][string]$DataRoot,
+    [switch]$Smoke
+)
+
+$ErrorActionPreference = "Stop"
+$Root = $PSScriptRoot
+Set-Location -LiteralPath $Root
+$Runs = (New-Item -ItemType Directory -Path (Join-Path $Root "runs") -Force).FullName
+$Mode = if ($Smoke) { "smoke" } else { "full" }
+$Run = Join-Path $Runs ("shared_tree_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
+New-Item -ItemType Directory -Path $Run | Out-Null
+$Status = Join-Path $Run "status.txt"
+$env:TEMP = (New-Item -ItemType Directory -Path (Join-Path $Run "_tmp")).FullName
+$env:TMP = $env:TEMP
+$env:TORCH_HOME = Join-Path $Run "_torch_cache"
+$env:PYTHONIOENCODING = "utf-8"
+$env:PYTHONUNBUFFERED = "1"
+$env:OMP_NUM_THREADS = "2"
+$env:MKL_NUM_THREADS = "2"
+
+function Write-Status([string]$Message) {
+    Add-Content -LiteralPath $Status -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $Message" -Encoding ASCII
+}
+
+try {
+    Write-Status "START launcher PID=$PID mode=$Mode"
+    (Get-Process -Id $PID).PriorityClass = "BelowNormal"
+    $Python = (Resolve-Path -LiteralPath $Python).Path
+    $DataRoot = (Resolve-Path -LiteralPath $DataRoot).Path
+    $Arguments = @("train.py", "--dataset", "mnist", "--front", "qconv4x3", "--front-readout", "linear",
+                   "--orders", "row", "column", "morton", "--side-level", "32", "--bond", "1",
+                   "--share-tree", "--share-head", "--share-gates", "--expert-head", "nocorr-lowrank",
+                   "--head-rank", "8", "--dropout", "0", "--router", "none", "--mix", "logits",
+                   "--balance-weight", "0", "--entropy-weight", "0", "--gate-noise", "0",
+                   "--aug-degrees", "5", "--aug-translate", "0.05", "--aug-interpolation", "bilinear",
+                   "--batch-size", "64", "--lr", "1e-3", "--weight-decay", "0", "--patience", "10",
+                   "--lr-factor", "0.5", "--lr-patience", "3", "--min-lr", "1e-6", "--seed", "1",
+                   "--split-seed", "20260911", "--device", "cuda:0", "--num-workers", "0",
+                   "--data-root", ('"' + $DataRoot + '"'), "--out-dir", ('"' + $Run + '"'))
+    if ($Smoke) {
+        $Arguments += @("--epochs", "2", "--limit-samples", "256")
+    } else {
+        $Arguments += @("--epochs", "50")
+    }
+    $Process = Start-Process -FilePath $Python -ArgumentList $Arguments -WorkingDirectory $Root -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $Run "train.out.txt") `
+        -RedirectStandardError (Join-Path $Run "train.err.txt") -PassThru
+    $null = $Process.Handle
+    Write-Status "RUN train PID=$($Process.Id)"
+    $Process.WaitForExit()
+    Write-Status "EXIT train code=$($Process.ExitCode)"
+    if ($Process.ExitCode -ne 0) { throw "Training failed" }
+    $Summary = Get-Content -LiteralPath (Join-Path $Run "summary.json") -Raw | ConvertFrom-Json
+    if ($Summary.param_counts.total_free -ne 1790 -or $Summary.param_counts.head -ne 1050 -or
+        $Summary.param_counts.quantum_free -ne 248 -or $Summary.param_counts.front -ne 492 -or
+        $Summary.param_counts.router -ne 0) { throw "Unexpected parameter counts" }
+    if ($Smoke) {
+        if ($Summary.total_epochs -ne 2) { throw "Incomplete smoke test" }
+        $Checkpoint = Join-Path $Run "model_best_val_acc.pt"
+        $Verify = @'
+import sys
+import torch
+from qcnn import build_model
+
+state = torch.load(sys.argv[1], map_location="cpu", weights_only=False)
+model = build_model(state["config"]["args"]).eval()
+model.load_state_dict(state["model_state_dict"])
+assert model.cores[0] is model.cores[1] is model.cores[2]
+assert model.projections[0] is model.projections[1] is model.projections[2]
+assert model.router is None
+assert model.count_parameters()["total_free"] == 1790
+with torch.inference_mode():
+    logits = model(torch.zeros(1, 1, 28, 28))
+    assert logits.shape == (1, 10)
+    torch.testing.assert_close(logits, model.last["expert_logits"].mean(dim=1))
+print("Checkpoint reload, shared modules and uniform logits verified")
+'@
+        $Verify | & $Python - $Checkpoint
+        if ($LASTEXITCODE -ne 0) { throw "Checkpoint verification failed" }
+        Write-Status "SMOKE PASS: 1790 FREE; checkpoint reload and uniform logits verified"
+    }
+    Write-Status "ALL_DONE"
+} catch {
+    Write-Status "STOP $($_.Exception.Message)"
+    throw
+}

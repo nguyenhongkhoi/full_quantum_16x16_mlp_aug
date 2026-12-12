@@ -111,6 +111,10 @@ def save_plot(history: list[dict], experts: int, out_path: Path) -> None:
 
 
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--share-tree", action="store_true",
+                        help="Reuse the same complete QCNN tree for all scan orders")
+    parser.add_argument("--share-head", action="store_true",
+                        help="Reuse the same per-tree classifier for all scan orders")
     parser.add_argument("--front", default="qconv4x3",
                         help="Encoder: qconv<L>[x<S>][h<H>][f] (quantum, e.g. qconv4x3), cnn<C>[p] / deep<C>[p] "
                              "(classical), or none")
@@ -214,6 +218,9 @@ def main() -> None:
         saved_args = resume_state.get("config", {}).get("args", {})
         if saved_args.get("fixed_gate_weights") != args.fixed_gate_weights:
             parser.error("--fixed-gate-weights must match the resume checkpoint")
+        for key in ("share_tree", "share_head"):
+            if bool(saved_args.get(key, False)) != getattr(args, key):
+                parser.error(f"--{key.replace('_', '-')} must match the resume checkpoint")
 
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -236,6 +243,10 @@ def main() -> None:
         log("Trees share ONE final 8-qubit block (--share-final)")
     if args.share_gates:
         log("Final 8-qubit block: one shared 1-qubit and one shared 2-qubit unitary per layer (--share-gates)")
+    if args.share_tree:
+        log("All scan orders share the complete tree (--share-tree)")
+    if args.share_head:
+        log("All scan orders share the classifier (--share-head)")
     log(f"Expert head: {args.expert_head}{head_detail}"
         + (" (side level not measured)" if args.expert_head in ("bloch8", "obs10") else ""))
     log(f"Router: {args.router} | source={args.router_source} detach={args.router_detach} grid={args.router_grid}"

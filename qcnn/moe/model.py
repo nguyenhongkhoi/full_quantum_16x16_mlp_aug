@@ -108,7 +108,8 @@ class MoEQCNN(nn.Module):
                  router_layers: int = 1, router_ansatz: str = "se", router_init_scale: float = 0.01,
                  router_hidden: int = 18, mix: str = "logits", gate_noise: float = 0.0, head_rank: int = 4,
                  share_final: bool = False, share_gates: bool = False, bond: int = 1,
-                 fixed_gate_weights: Sequence[float] | None = None):
+                 fixed_gate_weights: Sequence[float] | None = None, share_tree: bool = False,
+                 share_head: bool = False):
         super().__init__()
         for value, allowed, name in ((expert_head, EXPERT_HEADS, "expert head"), (mix, MIXES, "mix"),
                                      (router_source, ROUTER_SOURCES, "router source"), (router, ROUTERS, "router"),
@@ -123,6 +124,8 @@ class MoEQCNN(nn.Module):
             raise ValueError("a router needs at least 2 trees (--orders)")
         if expert_head == "fusion" and router != "none":
             raise ValueError("--expert-head fusion is the 2c MLP head, not a mixture: use --router none")
+        if expert_head == "fusion" and share_head:
+            raise ValueError("--share-head requires a per-tree classifier")
         if front_readout == "direct" and front == "none":
             raise ValueError("--front-readout direct needs a quantum front (e.g. --front qconv4x3)")
         if bond not in (1, 2):
@@ -179,6 +182,9 @@ class MoEQCNN(nn.Module):
         if share_final:
             for core in self.cores[1:]:
                 core.merge_stage = self.cores[0].merge_stage
+        if share_tree:
+            # Keep each scan permutation, but reuse the complete tree for every scan.
+            self.cores = nn.ModuleList([self.cores[0]] * experts)
         self.pauli = PauliFeatures(FINAL_QUBITS)
         self.fusion = None
         if expert_head == "linear":
@@ -225,6 +231,8 @@ class MoEQCNN(nn.Module):
                 nn.Linear(experts * projection, hidden), nn.LayerNorm(hidden), nn.GELU(), nn.Dropout(dropout),
                 nn.Linear(hidden, num_classes),
             )
+        if share_head:
+            self.projections = nn.ModuleList([self.projections[0]] * experts)
         self.front_mode = front
         if front == "none":
             self.front = None
