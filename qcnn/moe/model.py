@@ -109,7 +109,7 @@ class MoEQCNN(nn.Module):
                  router_hidden: int = 18, mix: str = "logits", gate_noise: float = 0.0, head_rank: int = 4,
                  share_final: bool = False, share_gates: bool = False, bond: int = 1,
                  fixed_gate_weights: Sequence[float] | None = None, share_tree: bool = False,
-                 share_head: bool = False):
+                 share_head: bool = False, head_activation: str = "none"):
         super().__init__()
         for value, allowed, name in ((expert_head, EXPERT_HEADS, "expert head"), (mix, MIXES, "mix"),
                                      (router_source, ROUTER_SOURCES, "router source"), (router, ROUTERS, "router"),
@@ -126,6 +126,10 @@ class MoEQCNN(nn.Module):
             raise ValueError("--expert-head fusion is the 2c MLP head, not a mixture: use --router none")
         if expert_head == "fusion" and share_head:
             raise ValueError("--share-head requires a per-tree classifier")
+        if head_activation not in ("none", "gelu"):
+            raise ValueError("--head-activation must be none or gelu")
+        if head_activation != "none" and expert_head != "nocorr-lowrank":
+            raise ValueError("--head-activation gelu requires --expert-head nocorr-lowrank")
         if front_readout == "direct" and front == "none":
             raise ValueError("--front-readout direct needs a quantum front (e.g. --front qconv4x3)")
         if bond not in (1, 2):
@@ -220,7 +224,7 @@ class MoEQCNN(nn.Module):
                 if head_rank <= 0:
                     raise ValueError("--expert-head nocorr-lowrank needs --head-rank >= 1")
                 self.projections = nn.ModuleList([
-                    NoCorrSmall(side_features, num_classes, "XYZ", head_rank) for _ in orders])
+                    NoCorrSmall(side_features, num_classes, "XYZ", head_rank, head_activation) for _ in orders])
         else:  # fusion: như FusionQCNN head "mlp" (run 2c)
             self.projections = nn.ModuleList([
                 nn.Sequential(nn.Linear(branch_inputs, projection), nn.LayerNorm(projection), nn.GELU(),

@@ -87,17 +87,24 @@ class NoCorrSmall(nn.Module):
     """Head nhỏ hơn nocorr (thêm 2026-11-19), vẫn bỏ 252 tương quan cặp.
 
     side_axes "XYZ": 24 Bloch + 3 * side; "Z": 24 Bloch + chỉ <Z> tầng side (bloch() xếp X hết, Y hết, Z hết -> Z là
-    `side` số cuối). rank 0: Linear(in, 10); rank r > 0: Linear(in, r, không bias) rồi Linear(r, 10) (hạng thấp)."""
+    `side` số cuối). rank 0: Linear(in, 10); rank r > 0: Linear(in, r, không bias), GELU tùy chọn, Linear(r, 10)."""
 
-    def __init__(self, side_features: int, num_classes: int, side_axes: str = "XYZ", rank: int = 0):
+    def __init__(self, side_features: int, num_classes: int, side_axes: str = "XYZ", rank: int = 0,
+                 activation: str = "none"):
         super().__init__()
         if side_axes not in ("XYZ", "Z"):
             raise ValueError(f"side_axes must be XYZ or Z, got {side_axes!r}")
         self.side_qubits = side_features // 3
         self.side_axes = side_axes
         width = 3 * FINAL_QUBITS + (side_features if side_axes == "XYZ" else self.side_qubits)
-        self.linear = (nn.Linear(width, num_classes) if rank <= 0 else
-                       nn.Sequential(nn.Linear(width, rank, bias=False), nn.Linear(rank, num_classes)))
+        if rank <= 0:
+            self.linear = nn.Linear(width, num_classes)
+        else:
+            layers = [nn.Linear(width, rank, bias=False)]
+            if activation == "gelu":
+                layers.append(nn.GELU())
+            layers.append(nn.Linear(rank, num_classes))
+            self.linear = nn.Sequential(*layers)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         side = features[:, BRANCH_FEATURES:]

@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$Python,
     [Parameter(Mandatory=$true)][string]$DataRoot,
-    [switch]$Smoke
+    [switch]$Smoke,
+    [ValidateSet("none", "gelu")][string]$Activation = "none"
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,7 +11,8 @@ $Root = $PSScriptRoot
 Set-Location -LiteralPath $Root
 $Runs = (New-Item -ItemType Directory -Path (Join-Path $Root "runs") -Force).FullName
 $Mode = if ($Smoke) { "smoke" } else { "full" }
-$Run = Join-Path $Runs ("shared_tree_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
+$Prefix = if ($Activation -eq "none") { "shared_tree" } else { "shared_tree_$Activation" }
+$Run = Join-Path $Runs ("${Prefix}_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
 New-Item -ItemType Directory -Path $Run | Out-Null
 $Status = Join-Path $Run "status.txt"
 $env:TEMP = (New-Item -ItemType Directory -Path (Join-Path $Run "_tmp")).FullName
@@ -26,14 +28,14 @@ function Write-Status([string]$Message) {
 }
 
 try {
-    Write-Status "START launcher PID=$PID mode=$Mode"
+    Write-Status "START launcher PID=$PID mode=$Mode activation=$Activation"
     (Get-Process -Id $PID).PriorityClass = "BelowNormal"
     $Python = (Resolve-Path -LiteralPath $Python).Path
     $DataRoot = (Resolve-Path -LiteralPath $DataRoot).Path
     $Arguments = @("train.py", "--dataset", "mnist", "--front", "qconv4x3", "--front-readout", "linear",
                    "--orders", "row", "column", "morton", "--side-level", "32", "--bond", "1",
                    "--share-tree", "--share-head", "--share-gates", "--expert-head", "nocorr-lowrank",
-                   "--head-rank", "8", "--dropout", "0", "--router", "none", "--mix", "logits",
+                   "--head-rank", "8", "--head-activation", $Activation, "--dropout", "0", "--router", "none", "--mix", "logits",
                    "--balance-weight", "0", "--entropy-weight", "0", "--gate-noise", "0",
                    "--aug-degrees", "5", "--aug-translate", "0.05", "--aug-interpolation", "bilinear",
                    "--batch-size", "64", "--lr", "1e-3", "--weight-decay", "0", "--patience", "10",
@@ -72,13 +74,19 @@ assert model.cores[0] is model.cores[1] is model.cores[2]
 assert model.projections[0] is model.projections[1] is model.projections[2]
 assert model.router is None
 assert model.count_parameters()["total_free"] == 1790
+assert state["config"]["args"]["head_activation"] == sys.argv[2]
+head = model.projections[0].linear
+if sys.argv[2] == "gelu":
+    assert len(head) == 3 and isinstance(head[1], torch.nn.GELU)
+else:
+    assert len(head) == 2
 with torch.inference_mode():
     logits = model(torch.zeros(1, 1, 28, 28))
     assert logits.shape == (1, 10)
     torch.testing.assert_close(logits, model.last["expert_logits"].mean(dim=1))
 print("Checkpoint reload, shared modules and uniform logits verified")
 '@
-        $Verify | & $Python - $Checkpoint
+        $Verify | & $Python - $Checkpoint $Activation
         if ($LASTEXITCODE -ne 0) { throw "Checkpoint verification failed" }
         Write-Status "SMOKE PASS: 1790 FREE; checkpoint reload and uniform logits verified"
     }

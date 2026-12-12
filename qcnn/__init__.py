@@ -59,4 +59,5 @@ def build_model(cfg: dict) -> MoEQCNN:
         fixed_gate_weights=cfg.get("fixed_gate_weights"),
         share_tree=cfg.get("share_tree", False),
         share_head=cfg.get("share_head", False),
+        head_activation=cfg.get("head_activation", "none"),
     )

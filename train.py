@@ -135,6 +135,8 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
                              "samebasis: Linear(204, 10), same-axis pairs XX/YY/ZZ only (6,150); zz: Linear(148, 10), "
                              "ZZ pairs only (4,470)")
     parser.add_argument("--head-rank", type=int, default=4, help="Rank r of --expert-head nocorr-lowrank")
+    parser.add_argument("--head-activation", choices=("none", "gelu"), default="none",
+                        help="Activation between the two layers of the nocorr-lowrank head")
     parser.add_argument("--share-final", action="store_true",
                         help="All trees share one final 8-qubit block (4 strongly-entangling layers); conv-pool "
                              "stays per tree. Saves 2 x 640 free parameters with 3 trees")
@@ -221,6 +223,8 @@ def main() -> None:
         for key in ("share_tree", "share_head"):
             if bool(saved_args.get(key, False)) != getattr(args, key):
                 parser.error(f"--{key.replace('_', '-')} must match the resume checkpoint")
+        if saved_args.get("head_activation", "none") != args.head_activation:
+            parser.error("--head-activation must match the resume checkpoint")
 
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -238,7 +242,7 @@ def main() -> None:
     head_detail = {"mlp": f" (hidden {args.expert_hidden}, dropout {args.dropout})",
                    "fusion": f" (projection {args.projection}, hidden {args.hidden}, dropout {args.dropout})",
                    "obs10": f" ({' '.join(args.obs_terms)})",
-                   "nocorr-lowrank": f" (rank {args.head_rank})"}.get(args.expert_head, "")
+                   "nocorr-lowrank": f" (width {args.head_rank}, activation {args.head_activation})"}.get(args.expert_head, "")
     if args.share_final:
         log("Trees share ONE final 8-qubit block (--share-final)")
     if args.share_gates:
