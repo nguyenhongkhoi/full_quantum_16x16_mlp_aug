@@ -34,8 +34,11 @@ function Wait-PreviousRun {
     Write-QueueLog "WAIT $After launcher=$LauncherId dir=$PreviousRun"
     $launcher = Get-Process -Id $LauncherId -ErrorAction SilentlyContinue
     if ($LinearStoppedByUser) {
+        $starts = @($lines -match ' RUN train PID=')
         if ($After -ne "Linear" -or $launcher -or !($lines -match "activation=none") -or
-            $lines[-1] -notmatch ' RUN train PID=(\d+)$') { throw "Expected a stopped linear run" }
+            $starts.Count -ne 1 -or $starts[0] -notmatch ' RUN train PID=(\d+)$') {
+            throw "Expected a stopped linear run"
+        }
         $trainId = [int]$Matches[1]
         if (Get-Process -Id $trainId -ErrorAction SilentlyContinue) { throw "Training PID still present" }
         Write-QueueLog "PREVIOUS_STOPPED_BY_USER Linear launcher=$LauncherId train=$trainId"
