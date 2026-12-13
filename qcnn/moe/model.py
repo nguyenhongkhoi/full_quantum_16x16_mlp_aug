@@ -73,10 +73,11 @@ SAME_AXIS = {"samebasis": "XYZ", "samebasis-lowrank": "XYZ", "zz": "Z"}
 
 
 TENSOR_FUSIONS = ("tensor-fusion", "tensor-residual")
-EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "tensor-f", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS) + TENSOR_FUSIONS
+TENSOR_BRANCHES = ("tensor-f", "tensor-f-samebasis")
+EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS) + TENSOR_FUSIONS + TENSOR_BRANCHES
 
 
-SIDE_HEADS = ("linear", "shared", "mlp", "fusion", "nocorr", "tensor-f") + NOCORR_SMALL + tuple(SAME_AXIS) + TENSOR_FUSIONS
+SIDE_HEADS = ("linear", "shared", "mlp", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS) + TENSOR_FUSIONS + TENSOR_BRANCHES
 
 
 MIXES = ("logits", "probs")
@@ -134,7 +135,7 @@ class MoEQCNN(nn.Module):
                 raise ValueError("Tensor fusion requires --router none without gate weights or --share-head")
             if head_activation != "gelu" or min(head_rank, hidden) < 1 or not side_level:
                 raise ValueError("Tensor fusion needs GELU, positive widths and a side level")
-        elif expert_head == "tensor-f":
+        elif expert_head in TENSOR_BRANCHES:
             if share_head or router != "none" or fixed_gate_weights is not None or mix != "logits":
                 raise ValueError("tensor-f requires separate classifiers and uniform logit mixing")
             if head_activation != "gelu" or head_rank < 1 or not side_level:
@@ -222,8 +223,9 @@ class MoEQCNN(nn.Module):
             self.projections = nn.ModuleList([shared] * experts)
             self.fusion = TensorFusion(experts * head_rank, hidden, num_classes,
                                        residual=expert_head == "tensor-residual")
-        elif expert_head == "tensor-f":
-            tensor_projection = TensorProjection(side_level, head_rank, num_classes)
+        elif expert_head in TENSOR_BRANCHES:
+            tensor_projection = TensorProjection(side_level, head_rank, num_classes,
+                                                 samebasis=expert_head == "tensor-f-samebasis")
             self.projections = nn.ModuleList([
                 TensorBranch(tensor_projection, experts) for _ in orders])
         elif expert_head == "nocorr":

@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [switch]$Smoke,
     [ValidateSet("none", "gelu")][string]$Activation = "none",
-    [ValidateSet("nocorr-lowrank", "samebasis-lowrank", "tensor-f", "tensor-fusion", "tensor-residual")][string]$Head = "nocorr-lowrank",
+    [ValidateSet("nocorr-lowrank", "samebasis-lowrank", "tensor-f", "tensor-f-samebasis", "tensor-fusion", "tensor-residual")][string]$Head = "nocorr-lowrank",
     [ValidateRange(1, 204)][int]$Rank = 8,
     [ValidateRange(1, 204)][int]$Hidden = 16
 )
@@ -17,10 +17,11 @@ $Mode = if ($Smoke) { "smoke" } else { "full" }
 $Prefix = if ($Activation -eq "none") { "shared_tree" } else { "shared_tree_$Activation" }
 $Width = if ($Head -eq "samebasis-lowrank") { 204 } else { 120 }
 $ExpectedHead = ($Width + 10) * $Rank + 10
-if ($Head -eq "tensor-f") {
+if ($Head -in "tensor-f", "tensor-f-samebasis") {
     if ($Activation -ne "gelu") { throw "F requires -Activation gelu" }
     # Per unit: 40 spatial weights, 3 axes and 3 independent 10-class readouts.
     $ExpectedHead = (40 + 3 + 3 * 10) * $Rank + 10
+    if ($Head -eq "tensor-f-samebasis") { $ExpectedHead += 28 * $Rank }
 }
 $IsFusion = $Head -in "tensor-fusion", "tensor-residual"
 if ($IsFusion) {
@@ -100,12 +101,16 @@ assert model.cores[0] is model.cores[1] is model.cores[2]
 assert model.router is None
 assert model.count_parameters()["total_free"] == int(sys.argv[3])
 assert state["config"]["args"]["head_activation"] == sys.argv[2]
-if model.expert_head == "tensor-f":
+if model.expert_head in ("tensor-f", "tensor-f-samebasis"):
     first, second, third = model.projections
     assert first.projection is second.projection is third.projection
     assert len({id(branch.classifier) for branch in model.projections}) == 3
     features = torch.randn(2, 372)
     values = torch.cat((features[:, :24].reshape(2, 3, 8), features[:, 276:].reshape(2, 3, 32)), 2)
+    if model.expert_head == "tensor-f-samebasis":
+        from qcnn.moe.heads import same_axis_pair_indices
+        pairs = features[:, same_axis_pair_indices("XYZ")].reshape(2, 28, 3)
+        values = torch.cat((values, pairs.transpose(1, 2)), 2)
     proj = first.projection
     hidden = torch.nn.functional.gelu(torch.einsum("baq,ka,kq->bk", values, proj.axes, proj.spatial))
     expected = sum(branch.classifier(hidden) for branch in model.projections) + proj.output_bias

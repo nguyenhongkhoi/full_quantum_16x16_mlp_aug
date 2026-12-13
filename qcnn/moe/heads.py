@@ -96,9 +96,11 @@ def _readout(width: int, num_classes: int, rank: int, activation: str) -> nn.Mod
 class TensorProjection(nn.Module):
     """Shared rank-one spatial/axis filters over the two Bloch readouts."""
 
-    def __init__(self, side_qubits: int, width: int, num_classes: int):
+    def __init__(self, side_qubits: int, width: int, num_classes: int, samebasis: bool = False):
         super().__init__()
-        self.spatial = nn.Parameter(torch.empty(width, FINAL_QUBITS + side_qubits))
+        self.samebasis = samebasis
+        positions = FINAL_QUBITS + side_qubits + (PAIRS if samebasis else 0)
+        self.spatial = nn.Parameter(torch.empty(width, positions))
         self.axes = nn.Parameter(torch.empty(width, 3))
         self.output_bias = nn.Parameter(torch.zeros(num_classes)) if num_classes else None
         nn.init.kaiming_uniform_(self.spatial, a=5 ** 0.5)
@@ -109,6 +111,11 @@ class TensorProjection(nn.Module):
         final = features[:, :3 * FINAL_QUBITS].unflatten(1, (3, FINAL_QUBITS))
         side = features[:, BRANCH_FEATURES:].unflatten(1, (3, -1))
         values = torch.cat((final, side), dim=2)
+        if self.samebasis:
+            # PauliFeatures stores each pair as XX, XY, XZ, YX, YY, YZ, ZX, ZY, ZZ.
+            pairs = features[:, 3 * FINAL_QUBITS:BRANCH_FEATURES].unflatten(1, (PAIRS, 3, 3))
+            same = pairs.diagonal(dim1=2, dim2=3).transpose(1, 2)
+            values = torch.cat((values, same), dim=2)
         filters = self.axes.unsqueeze(2) * self.spatial.unsqueeze(1)
         return torch.nn.functional.gelu(torch.nn.functional.linear(values.flatten(1), filters.flatten(1)))
 

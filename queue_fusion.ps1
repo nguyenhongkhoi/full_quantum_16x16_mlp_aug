@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Python,
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [switch]$LinearStoppedByUser,
+    [switch]$ReplaceStoppedF10,
     [switch]$ResidualOnly,
     [ValidateRange(30,900)][int]$PollSeconds = 120
 )
@@ -25,6 +26,10 @@ if ($ResidualOnly) {
     if ($After -ne "F10") { throw "ResidualOnly requires -After F10" }
     $Plans.F10 = @($Plans.F10[0])
 }
+if ($ReplaceStoppedF10) {
+    if ($After -ne "F10" -or $LinearStoppedByUser -or $ResidualOnly) { throw "Expected -After F10 alone" }
+    $Plans.F10 = @(@{Number="F14S"; Head="tensor-f-samebasis"; Rank=14; Hidden=16}, $Plans.F10[0])
+}
 
 function Write-QueueLog([string]$Message) {
     Add-Content -LiteralPath $Log -Encoding ASCII -Value "$(Get-Date -Format s) $Message"
@@ -39,15 +44,16 @@ function Wait-PreviousRun {
     }
     Write-QueueLog "WAIT $After launcher=$LauncherId dir=$PreviousRun"
     $launcher = Get-Process -Id $LauncherId -ErrorAction SilentlyContinue
-    if ($LinearStoppedByUser) {
+    if ($LinearStoppedByUser -or $ReplaceStoppedF10) {
+        $expected = if ($ReplaceStoppedF10) { "head=tensor-f rank=10$" } else { "activation=none" }
         $starts = @($lines -match ' RUN train PID=')
-        if ($After -ne "Linear" -or $launcher -or !($lines -match "activation=none") -or
+        if (($LinearStoppedByUser -and $After -ne "Linear") -or $launcher -or !($lines -match $expected) -or
             $starts.Count -ne 1 -or $starts[0] -notmatch ' RUN train PID=(\d+)$') {
-            throw "Expected a stopped linear run"
+            throw "Expected a stopped $After run"
         }
         $trainId = [int]$Matches[1]
         if (Get-Process -Id $trainId -ErrorAction SilentlyContinue) { throw "Training PID still present" }
-        Write-QueueLog "PREVIOUS_STOPPED_BY_USER Linear launcher=$LauncherId train=$trainId"
+        Write-QueueLog "PREVIOUS_STOPPED_BY_USER $After launcher=$LauncherId train=$trainId"
         return
     }
     while ($true) {

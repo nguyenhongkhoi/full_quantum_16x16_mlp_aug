@@ -262,7 +262,9 @@ def main() -> None:
         log("All scan orders share the classifier (--share-head)")
     if args.expert_head in ("tensor-fusion", "tensor-residual"):
         log(f"Shared tensor GELU width {args.head_rank}, concatenated scans, fusion GELU width {args.hidden}")
-    if args.expert_head == "tensor-f":
+    if args.expert_head == "tensor-f-samebasis":
+        log("Same-basis tensor projection includes XX, YY, ZZ for all 28 pairs")
+    if args.expert_head in ("tensor-f", "tensor-f-samebasis"):
         log(f"Shared tensor GELU width {args.head_rank}, separate classifiers, summed logits + shared bias")
     if args.micro_batch_size:
         log(f"Micro-batch {args.micro_batch_size}, one optimizer step per batch of {args.batch_size}")
