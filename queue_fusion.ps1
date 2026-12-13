@@ -51,6 +51,7 @@ function Wait-PreviousRun {
 
 function Wait-IdleGpu {
     $attempt = 0
+    $idleSamples = 0
     while ($true) {
         $stats = & nvidia-smi -i 0 "--query-gpu=memory.free,utilization.gpu" "--format=csv,noheader,nounits"
         if ($LASTEXITCODE -or $stats -notmatch '^(\d+),\s*(\d+)$') { throw "GPU stats unavailable" }
@@ -59,16 +60,24 @@ function Wait-IdleGpu {
         $table = & nvidia-smi -i 0
         if ($LASTEXITCODE -or !($table -match 'Processes:')) { throw "GPU process query failed" }
         # WDDM can include graphics-only processes in --query-compute-apps.
-        $compute = @($table | Where-Object { $_ -match '\s\d+\s+(C|C\+G|M\+C)\s' })
+        # WDDM lists desktop programs as C+G even when no CUDA job is active.
+        # Check dedicated compute, Python PIDs and sustained GPU load separately.
+        $compute = @($table | Where-Object { $_ -match '\s\d+\s+(C|M\+C)\s' })
         $apps = @(& nvidia-smi -i 0 --query-compute-apps=pid "--format=csv,noheader,nounits")
         if ($LASTEXITCODE) { throw "GPU PID query failed" }
         $workers = @(Get-Process -Name python,pythonw -ErrorAction SilentlyContinue |
             Where-Object { $apps -contains [string]$_.Id })
         $info = "freeMiB=$free load=$load compute=$($compute.Count) python=$($workers.Count)"
         if ($free -ge 4500 -and $load -le 20 -and !$compute.Count -and !$workers.Count) {
-            Write-QueueLog "GPU_READY $info"
-            return
+            $idleSamples++
+            if ($idleSamples -ge 3) {
+                Write-QueueLog "GPU_READY $info"
+                return
+            }
+            Start-Sleep -Seconds 5
+            continue
         }
+        $idleSamples = 0
         if ($attempt % 15 -eq 0) { Write-QueueLog "WAIT_GPU $info" }
         $attempt++
         Start-Sleep -Seconds $PollSeconds
