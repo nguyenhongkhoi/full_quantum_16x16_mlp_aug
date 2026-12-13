@@ -17,11 +17,12 @@ $Prefix = if ($Activation -eq "none") { "shared_tree" } else { "shared_tree_$Act
 $Width = if ($Head -eq "samebasis-lowrank") { 204 } else { 120 }
 $ExpectedHead = ($Width + 10) * $Rank + 10
 if ($Head -eq "tensor-f") {
-    if ($Activation -ne "gelu" -or $Rank -ne 10) { throw "F requires -Activation gelu -Rank 10" }
-    $ExpectedHead = 740
+    if ($Activation -ne "gelu") { throw "F requires -Activation gelu" }
+    # Per unit: 40 spatial weights, 3 axes and 3 independent 10-class readouts.
+    $ExpectedHead = (40 + 3 + 3 * 10) * $Rank + 10
 }
 $ExpectedTotal = 740 + $ExpectedHead
-if ($Rank -ne 8 -or $Width -ne 120) { $Prefix += "_${Head}_r$Rank" }
+if ($Head -eq "tensor-f" -or $Rank -ne 8 -or $Width -ne 120) { $Prefix += "_${Head}_r$Rank" }
 $Run = Join-Path $Runs ("${Prefix}_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
 New-Item -ItemType Directory -Path $Run | Out-Null
 $Status = Join-Path $Run "status.txt"
