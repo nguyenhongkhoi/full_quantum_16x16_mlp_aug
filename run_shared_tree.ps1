@@ -4,8 +4,9 @@ param(
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [switch]$Smoke,
     [ValidateSet("none", "gelu")][string]$Activation = "none",
-    [ValidateSet("nocorr-lowrank", "samebasis-lowrank", "tensor-f")][string]$Head = "nocorr-lowrank",
-    [ValidateRange(1, 204)][int]$Rank = 8
+    [ValidateSet("nocorr-lowrank", "samebasis-lowrank", "tensor-f", "tensor-fusion", "tensor-residual")][string]$Head = "nocorr-lowrank",
+    [ValidateRange(1, 204)][int]$Rank = 8,
+    [ValidateRange(1, 204)][int]$Hidden = 16
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,8 +22,15 @@ if ($Head -eq "tensor-f") {
     # Per unit: 40 spatial weights, 3 axes and 3 independent 10-class readouts.
     $ExpectedHead = (40 + 3 + 3 * 10) * $Rank + 10
 }
+$IsFusion = $Head -in "tensor-fusion", "tensor-residual"
+if ($IsFusion) {
+    if ($Activation -ne "gelu") { throw "Tensor fusion requires GELU" }
+    $ExpectedHead = 43 * $Rank + (3 * $Rank + 1 + 10) * $Hidden + 10
+    if ($Head -eq "tensor-residual") { $ExpectedHead += 30 * $Rank }
+}
 $ExpectedTotal = 740 + $ExpectedHead
-if ($Head -eq "tensor-f" -or $Rank -ne 8 -or $Width -ne 120) { $Prefix += "_${Head}_r$Rank" }
+if ($Head -like "tensor-*" -or $Rank -ne 8 -or $Width -ne 120) { $Prefix += "_${Head}_r$Rank" }
+if ($IsFusion) { $Prefix += "_h$Hidden" }
 $Run = Join-Path $Runs ("${Prefix}_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
 New-Item -ItemType Directory -Path $Run | Out-Null
 $Status = Join-Path $Run "status.txt"
@@ -54,8 +62,9 @@ try {
                    "--lr-factor", "0.5", "--lr-patience", "3", "--min-lr", "1e-6", "--seed", "1",
                    "--split-seed", "20260911", "--device", "cuda:0", "--num-workers", "0",
                    "--data-root", ('"' + $DataRoot + '"'), "--out-dir", ('"' + $Run + '"'))
-    if ($Head -eq "tensor-f") {
+    if ($Head -like "tensor-*") {
         $Arguments += @("--micro-batch-size", "32")
+        if ($IsFusion) { $Arguments += @("--hidden", "$Hidden") }
     } else {
         $Arguments += "--share-head"
     }
@@ -101,6 +110,11 @@ if model.expert_head == "tensor-f":
     hidden = torch.nn.functional.gelu(torch.einsum("baq,ka,kq->bk", values, proj.axes, proj.spatial))
     expected = sum(branch.classifier(hidden) for branch in model.projections) + proj.output_bias
     torch.testing.assert_close(torch.stack([branch(features) for branch in model.projections]).mean(0), expected)
+elif model.fusion is not None:
+    assert model.projections[0] is model.projections[1] is model.projections[2]
+    assert model.fusion.mlp[0].in_features == 3 * state["config"]["args"]["head_rank"]
+    assert model.fusion.mlp[0].out_features == state["config"]["args"]["hidden"]
+    assert (model.fusion.skip is not None) == (model.expert_head == "tensor-residual")
 else:
     assert model.projections[0] is model.projections[1] is model.projections[2]
     head = model.projections[0].linear
@@ -111,12 +125,15 @@ else:
 with torch.inference_mode():
     logits = model(torch.zeros(1, 1, 28, 28))
     assert logits.shape == (1, 10)
-    torch.testing.assert_close(logits, model.last["expert_logits"].mean(dim=1))
-print("Checkpoint reload, shared modules and uniform logits verified")
+    if model.fusion is None:
+        torch.testing.assert_close(logits, model.last["expert_logits"].mean(dim=1))
+    else:
+        assert model.last["expert_logits"] is None and torch.isfinite(logits).all()
+print("Checkpoint reload, shared modules and output verified")
 '@
         $Verify | & $Python - $Checkpoint $Activation $ExpectedTotal
         if ($LASTEXITCODE -ne 0) { throw "Checkpoint verification failed" }
-        Write-Status "SMOKE PASS: $ExpectedTotal FREE; checkpoint reload and uniform logits verified"
+        Write-Status "SMOKE PASS: $ExpectedTotal FREE; checkpoint reload and output verified"
     }
     Write-Status "ALL_DONE"
 } catch {

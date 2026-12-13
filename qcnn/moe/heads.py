@@ -100,7 +100,7 @@ class TensorProjection(nn.Module):
         super().__init__()
         self.spatial = nn.Parameter(torch.empty(width, FINAL_QUBITS + side_qubits))
         self.axes = nn.Parameter(torch.empty(width, 3))
-        self.output_bias = nn.Parameter(torch.zeros(num_classes))
+        self.output_bias = nn.Parameter(torch.zeros(num_classes)) if num_classes else None
         nn.init.kaiming_uniform_(self.spatial, a=5 ** 0.5)
         nn.init.normal_(self.axes, std=3 ** -0.5)
 
@@ -111,6 +111,22 @@ class TensorProjection(nn.Module):
         values = torch.cat((final, side), dim=2)
         filters = self.axes.unsqueeze(2) * self.spatial.unsqueeze(1)
         return torch.nn.functional.gelu(torch.nn.functional.linear(values.flatten(1), filters.flatten(1)))
+
+
+class TensorFusion(nn.Module):
+    """Mix concatenated scan features; residual mode starts with a linear readout."""
+
+    def __init__(self, inputs: int, hidden: int, classes: int, residual: bool):
+        super().__init__()
+        self.skip = nn.Linear(inputs, classes) if residual else None
+        self.mlp = nn.Sequential(nn.Linear(inputs, hidden), nn.GELU(),
+                                 nn.Linear(hidden, classes, bias=not residual))
+        if residual:
+            nn.init.zeros_(self.mlp[-1].weight)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        correction = self.mlp(x)
+        return correction if self.skip is None else self.skip(x) + correction
 
 
 class TensorBranch(nn.Module):

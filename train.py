@@ -146,7 +146,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
                              "2-qubit unitary for all 8 ring pairs (20 instead of 160 free parameters per layer)")
     parser.add_argument("--expert-hidden", type=int, default=16, help="H of --expert-head mlp")
     parser.add_argument("--projection", type=int, default=10, help="Per-tree projection of --expert-head fusion")
-    parser.add_argument("--hidden", type=int, default=16, help="Fusion hidden size of --expert-head fusion")
+    parser.add_argument("--hidden", type=int, default=16, help="Hidden size of fusion, tensor-fusion or tensor-residual")
     parser.add_argument("--dropout", type=float, default=0.0, help="Dropout of --expert-head mlp / fusion")
     parser.add_argument("--obs-terms", nargs="+", default=list(DEFAULT_OBS),
                         help="--expert-head obs10: 10 Pauli observables of the 8 final qubits, e.g. Z0 ... Z7 X0 X4 "
@@ -260,6 +260,8 @@ def main() -> None:
         log("All scan orders share the complete tree (--share-tree)")
     if args.share_head:
         log("All scan orders share the classifier (--share-head)")
+    if args.expert_head in ("tensor-fusion", "tensor-residual"):
+        log(f"Shared tensor GELU width {args.head_rank}, concatenated scans, fusion GELU width {args.hidden}")
     if args.expert_head == "tensor-f":
         log(f"Shared tensor GELU width {args.head_rank}, separate classifiers, summed logits + shared bias")
     if args.micro_batch_size:
@@ -441,6 +443,8 @@ def main() -> None:
                "top1_at_best_loss": at[best_loss_epoch]["val_acc_top1"],
                "total_epochs": len(history), "total_time_sec": sum(h["epoch_sec"] for h in history),
                "param_counts": counts}
+    if model.fusion is not None:
+        summary["top1_at_best_acc"] = summary["top1_at_best_loss"] = None
     with (out_dir / "summary.json").open("w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
