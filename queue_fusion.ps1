@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Python,
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [switch]$LinearStoppedByUser,
+    [switch]$ResidualOnly,
     [ValidateRange(30,900)][int]$PollSeconds = 120
 )
 $ErrorActionPreference = "Stop"
@@ -18,6 +19,11 @@ $Plans = @{
     F10 = @(@{Number=2; Head="tensor-residual"; Rank=14; Hidden=8},
             @{Number=4; Head="tensor-fusion"; Rank=20; Hidden=20})
     Linear = @(@{Number=3; Head="tensor-fusion"; Rank=16; Hidden=16})
+}
+
+if ($ResidualOnly) {
+    if ($After -ne "F10") { throw "ResidualOnly requires -After F10" }
+    $Plans.F10 = @($Plans.F10[0])
 }
 
 function Write-QueueLog([string]$Message) {
