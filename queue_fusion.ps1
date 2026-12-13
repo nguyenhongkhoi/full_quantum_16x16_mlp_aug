@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory=$true)][int]$LauncherId,
     [Parameter(Mandatory=$true)][string]$Python,
     [Parameter(Mandatory=$true)][string]$DataRoot,
+    [switch]$LinearStoppedByUser,
     [ValidateRange(30,900)][int]$PollSeconds = 120
 )
 $ErrorActionPreference = "Stop"
@@ -32,6 +33,14 @@ function Wait-PreviousRun {
     }
     Write-QueueLog "WAIT $After launcher=$LauncherId dir=$PreviousRun"
     $launcher = Get-Process -Id $LauncherId -ErrorAction SilentlyContinue
+    if ($LinearStoppedByUser) {
+        if ($After -ne "Linear" -or $launcher -or !($lines -match "activation=none") -or
+            $lines[-1] -notmatch ' RUN train PID=(\d+)$') { throw "Expected a stopped linear run" }
+        $trainId = [int]$Matches[1]
+        if (Get-Process -Id $trainId -ErrorAction SilentlyContinue) { throw "Training PID still present" }
+        Write-QueueLog "PREVIOUS_STOPPED_BY_USER Linear launcher=$LauncherId train=$trainId"
+        return
+    }
     while ($true) {
         $last = Get-Content -LiteralPath $status -Tail 1
         if ($last -match " ALL_DONE$") {
