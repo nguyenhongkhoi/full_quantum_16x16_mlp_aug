@@ -96,8 +96,9 @@ def _readout(width: int, num_classes: int, rank: int, activation: str) -> nn.Mod
 class TensorProjection(nn.Module):
     """Shared rank-one spatial/axis filters over the two Bloch readouts."""
 
-    def __init__(self, side_qubits: int, width: int, num_classes: int):
+    def __init__(self, side_qubits: int, width: int, num_classes: int, activation: str = "gelu"):
         super().__init__()
+        self.activation = activation
         self.spatial = nn.Parameter(torch.empty(width, FINAL_QUBITS + side_qubits))
         self.axes = nn.Parameter(torch.empty(width, 3))
         self.output_bias = nn.Parameter(torch.zeros(num_classes)) if num_classes else None
@@ -110,7 +111,11 @@ class TensorProjection(nn.Module):
         side = features[:, BRANCH_FEATURES:].unflatten(1, (3, -1))
         values = torch.cat((final, side), dim=2)
         filters = self.axes.unsqueeze(2) * self.spatial.unsqueeze(1)
-        return torch.nn.functional.gelu(torch.nn.functional.linear(values.flatten(1), filters.flatten(1)))
+        projected = torch.nn.functional.linear(values.flatten(1), filters.flatten(1))
+        if self.activation == "h4":
+            smooth, bounded, quadratic = projected.split((8, 6, 6), dim=1)
+            return torch.cat((torch.nn.functional.gelu(smooth), bounded.tanh(), quadratic.square()), dim=1)
+        return torch.nn.functional.gelu(projected)
 
 
 class TensorFusion(nn.Module):

@@ -136,8 +136,8 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
                              "samebasis: Linear(204, 10), same-axis pairs XX/YY/ZZ only (6,150); zz: Linear(148, 10), "
                              "ZZ pairs only (4,470)")
     parser.add_argument("--head-rank", type=int, default=4, help="Width of low-rank or tensor-f projection")
-    parser.add_argument("--head-activation", choices=("none", "gelu"), default="none",
-                        help="Activation between the two layers of a low-rank head")
+    parser.add_argument("--head-activation", choices=("none", "gelu", "h4"), default="none",
+                        help="Projection activation. H4 uses 8 GELU, 6 tanh and 6 square in tensor-fusion 20x20.")
     parser.add_argument("--share-final", action="store_true",
                         help="All trees share one final 8-qubit block (4 strongly-entangling layers); conv-pool "
                              "stays per tree. Saves 2 x 640 free parameters with 3 trees")
@@ -261,7 +261,8 @@ def main() -> None:
     if args.share_head:
         log("All scan orders share the classifier (--share-head)")
     if args.expert_head in ("tensor-fusion", "tensor-residual"):
-        log(f"Shared tensor GELU width {args.head_rank}, concatenated scans, fusion GELU width {args.hidden}")
+        activation = "H4 (8 GELU, 6 tanh, 6 square)" if args.head_activation == "h4" else "GELU"
+        log(f"Shared tensor {activation} width {args.head_rank}, concatenated scans, fusion GELU width {args.hidden}")
     if args.expert_head == "tensor-f":
         log(f"Shared tensor GELU width {args.head_rank}, separate classifiers, summed logits + shared bias")
     if args.micro_batch_size:

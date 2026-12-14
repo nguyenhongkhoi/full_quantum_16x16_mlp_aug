@@ -127,13 +127,15 @@ class MoEQCNN(nn.Module):
             raise ValueError("--expert-head fusion is the 2c MLP head, not a mixture: use --router none")
         if expert_head == "fusion" and share_head:
             raise ValueError("--share-head requires a per-tree classifier")
-        if head_activation not in ("none", "gelu"):
-            raise ValueError("--head-activation must be none or gelu")
+        if head_activation not in ("none", "gelu", "h4"):
+            raise ValueError("--head-activation must be none, gelu or h4")
+        if head_activation == "h4" and (expert_head != "tensor-fusion" or head_rank != 20 or hidden != 20):
+            raise ValueError("H4 requires tensor-fusion with --head-rank 20 --hidden 20")
         if expert_head in TENSOR_FUSIONS:
             if share_head or router != "none" or fixed_gate_weights is not None or mix != "logits":
                 raise ValueError("Tensor fusion requires --router none without gate weights or --share-head")
-            if head_activation != "gelu" or min(head_rank, hidden) < 1 or not side_level:
-                raise ValueError("Tensor fusion needs GELU, positive widths and a side level")
+            if head_activation == "none" or min(head_rank, hidden) < 1 or not side_level:
+                raise ValueError("Tensor fusion needs GELU or H4, positive widths and a side level")
         elif expert_head == "tensor-f":
             if share_head or router != "none" or fixed_gate_weights is not None or mix != "logits":
                 raise ValueError("tensor-f requires separate classifiers and uniform logit mixing")
@@ -218,7 +220,7 @@ class MoEQCNN(nn.Module):
         elif expert_head == "obs10":
             self.projections = nn.ModuleList([ObservableHead(obs_terms, num_classes) for _ in orders])
         elif expert_head in TENSOR_FUSIONS:
-            shared = TensorProjection(side_level, head_rank, num_classes=0)
+            shared = TensorProjection(side_level, head_rank, num_classes=0, activation=head_activation)
             self.projections = nn.ModuleList([shared] * experts)
             self.fusion = TensorFusion(experts * head_rank, hidden, num_classes,
                                        residual=expert_head == "tensor-residual")

@@ -1,6 +1,7 @@
 # One detached queue for one predecessor on one GPU.
 param(
-    [Parameter(Mandatory=$true)][ValidateSet("F14","F10","Linear")][string]$After,
+    [Parameter(Mandatory=$true)][ValidateSet("F14","F10","Linear","H4")][string]$After,
+    [int]$OtherQueueId,
     [Parameter(Mandatory=$true)][string]$PreviousRun,
     [Parameter(Mandatory=$true)][int]$LauncherId,
     [Parameter(Mandatory=$true)][string]$Python,
@@ -13,6 +14,7 @@ $ProgressPreference = "SilentlyContinue"
 $Runs = (New-Item -ItemType Directory -Force -Path "$PSScriptRoot\runs").FullName
 $Log = "$Runs\queue_$PID.log"
 $Plans = @{
+    H4 = @(@{Number=1; Head="tensor-fusion"; Rank=12; Hidden=11})
     F14 = @(@{Number=1; Head="tensor-fusion"; Rank=12; Hidden=11})
     F10 = @(@{Number=2; Head="tensor-residual"; Rank=14; Hidden=8},
             @{Number=4; Head="tensor-fusion"; Rank=20; Hidden=20})
@@ -83,6 +85,13 @@ try {
     $cases = $Plans[$After]
     Write-QueueLog "START PID=$PID cases=$($cases.Number -join ',')"
     Wait-PreviousRun
+    if ($OtherQueueId) {
+        $otherQueue = Get-Process -Id $OtherQueueId -ErrorAction SilentlyContinue
+        if ($otherQueue) {
+            Write-QueueLog "WAIT existing GPU queue PID=$OtherQueueId"
+            $otherQueue.WaitForExit()
+        }
+    }
     foreach ($case in $cases) {
         Wait-IdleGpu
         Write-QueueLog "START case=$($case.Number) $($case.Head) r=$($case.Rank) h=$($case.Hidden)"

@@ -3,13 +3,16 @@ param(
     [Parameter(Mandatory=$true)][string]$Python,
     [Parameter(Mandatory=$true)][string]$DataRoot,
     [switch]$Smoke,
-    [ValidateSet("none", "gelu")][string]$Activation = "none",
+    [ValidateSet("none", "gelu", "h4")][string]$Activation = "none",
     [ValidateSet("nocorr-lowrank", "samebasis-lowrank", "tensor-f", "tensor-fusion", "tensor-residual")][string]$Head = "nocorr-lowrank",
     [ValidateRange(1, 204)][int]$Rank = 8,
     [ValidateRange(1, 204)][int]$Hidden = 16
 )
 
 $ErrorActionPreference = "Stop"
+if ($Activation -eq "h4" -and ($Head -ne "tensor-fusion" -or $Rank -ne 20 -or $Hidden -ne 20)) {
+    throw "H4 requires -Head tensor-fusion -Rank 20 -Hidden 20"
+}
 $Root = $PSScriptRoot
 Set-Location -LiteralPath $Root
 $Runs = (New-Item -ItemType Directory -Path (Join-Path $Root "runs") -Force).FullName
@@ -24,7 +27,7 @@ if ($Head -eq "tensor-f") {
 }
 $IsFusion = $Head -in "tensor-fusion", "tensor-residual"
 if ($IsFusion) {
-    if ($Activation -ne "gelu") { throw "Tensor fusion requires GELU" }
+    if ($Activation -eq "none") { throw "Tensor fusion requires gelu or h4" }
     $ExpectedHead = 43 * $Rank + (3 * $Rank + 1 + 10) * $Hidden + 10
     if ($Head -eq "tensor-residual") { $ExpectedHead += 30 * $Rank }
 }
@@ -115,6 +118,14 @@ elif model.fusion is not None:
     assert model.fusion.mlp[0].in_features == 3 * state["config"]["args"]["head_rank"]
     assert model.fusion.mlp[0].out_features == state["config"]["args"]["hidden"]
     assert (model.fusion.skip is not None) == (model.expert_head == "tensor-residual")
+    if sys.argv[2] == "h4":
+        proj = model.projections[0]
+        features = torch.randn(2, 372)
+        values = torch.cat((features[:, :24].reshape(2, 3, 8), features[:, 276:].reshape(2, 3, 32)), 2)
+        z = torch.einsum("baq,ka,kq->bk", values, proj.axes, proj.spatial)
+        expected = torch.cat((torch.nn.functional.gelu(z[:, :8]), z[:, 8:14].tanh(), z[:, 14:] ** 2), 1)
+        torch.testing.assert_close(proj(features), expected)
+        assert isinstance(model.fusion.mlp[1], torch.nn.GELU)
 else:
     assert model.projections[0] is model.projections[1] is model.projections[2]
     head = model.projections[0].linear
