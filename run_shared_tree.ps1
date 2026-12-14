@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Python,
     [Parameter(Mandatory=$true)][string]$DataRoot,
+    [ValidateSet("mnist","fashion","svhn","cifar10")][string]$Dataset = "mnist",
     [switch]$Smoke,
     [ValidateSet("none", "gelu")][string]$Activation = "none",
     [ValidateSet("nocorr-lowrank", "samebasis-lowrank", "tensor-f", "tensor-fusion", "tensor-residual")][string]$Head = "nocorr-lowrank",
@@ -31,6 +32,7 @@ if ($IsFusion) {
 $ExpectedTotal = 740 + $ExpectedHead
 if ($Head -like "tensor-*" -or $Rank -ne 8 -or $Width -ne 120) { $Prefix += "_${Head}_r$Rank" }
 if ($IsFusion) { $Prefix += "_h$Hidden" }
+if ($Dataset -ne "mnist") { $Prefix = $Dataset + "_" + $Prefix }
 $Run = Join-Path $Runs ("${Prefix}_${Mode}_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff"))
 New-Item -ItemType Directory -Path $Run | Out-Null
 $Status = Join-Path $Run "status.txt"
@@ -52,7 +54,7 @@ try {
     (Get-Process -Id $PID).PriorityClass = "BelowNormal"
     $Python = (Resolve-Path -LiteralPath $Python).Path
     $DataRoot = (Resolve-Path -LiteralPath $DataRoot).Path
-    $Arguments = @("train.py", "--dataset", "mnist", "--front", "qconv4x3", "--front-readout", "linear",
+    $Arguments = @("train.py", "--dataset", $Dataset, "--front", "qconv4x3", "--front-readout", "linear",
                    "--orders", "row", "column", "morton", "--side-level", "32", "--bond", "1",
                    "--share-tree", "--share-gates", "--expert-head", $Head,
                    "--head-rank", "$Rank", "--head-activation", $Activation, "--dropout", "0", "--router", "none", "--mix", "logits",
