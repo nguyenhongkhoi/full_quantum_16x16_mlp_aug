@@ -83,21 +83,79 @@ class NoCorrLinear(nn.Module):
         return self.linear(torch.cat((features[:, :3 * FINAL_QUBITS], features[:, BRANCH_FEATURES:]), dim=1))
 
 
+def _readout(width: int, num_classes: int, rank: int, activation: str) -> nn.Module:
+    if rank <= 0:
+        return nn.Linear(width, num_classes)
+    layers = [nn.Linear(width, rank, bias=False)]
+    if activation == "gelu":
+        layers.append(nn.GELU())
+    layers.append(nn.Linear(rank, num_classes))
+    return nn.Sequential(*layers)
+
+
+class TensorProjection(nn.Module):
+    """Shared rank-one spatial/axis filters over the two Bloch readouts."""
+
+    def __init__(self, side_qubits: int, width: int, num_classes: int):
+        super().__init__()
+        self.spatial = nn.Parameter(torch.empty(width, FINAL_QUBITS + side_qubits))
+        self.axes = nn.Parameter(torch.empty(width, 3))
+        self.output_bias = nn.Parameter(torch.zeros(num_classes)) if num_classes else None
+        nn.init.kaiming_uniform_(self.spatial, a=5 ** 0.5)
+        nn.init.normal_(self.axes, std=3 ** -0.5)
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        # Each block independently stores all X, then all Y, then all Z.
+        final = features[:, :3 * FINAL_QUBITS].unflatten(1, (3, FINAL_QUBITS))
+        side = features[:, BRANCH_FEATURES:].unflatten(1, (3, -1))
+        values = torch.cat((final, side), dim=2)
+        filters = self.axes.unsqueeze(2) * self.spatial.unsqueeze(1)
+        return torch.nn.functional.gelu(torch.nn.functional.linear(values.flatten(1), filters.flatten(1)))
+
+
+class TensorFusion(nn.Module):
+    """Mix concatenated scan features; residual mode starts with a linear readout."""
+
+    def __init__(self, inputs: int, hidden: int, classes: int, residual: bool):
+        super().__init__()
+        self.skip = nn.Linear(inputs, classes) if residual else None
+        self.mlp = nn.Sequential(nn.Linear(inputs, hidden), nn.GELU(),
+                                 nn.Linear(hidden, classes, bias=not residual))
+        if residual:
+            nn.init.zeros_(self.mlp[-1].weight)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        correction = self.mlp(x)
+        return correction if self.skip is None else self.skip(x) + correction
+
+
+class TensorBranch(nn.Module):
+    def __init__(self, projection: TensorProjection, experts: int):
+        super().__init__()
+        self.projection = projection
+        self.classifier = nn.Linear(projection.axes.size(0), projection.output_bias.numel(), bias=False)
+        self.experts = experts
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        # The existing uniform mixer averages these logits, giving sum(W_e h_e) + b.
+        return self.experts * self.classifier(self.projection(features)) + self.projection.output_bias
+
+
 class NoCorrSmall(nn.Module):
     """Head nhỏ hơn nocorr (thêm 2026-11-19), vẫn bỏ 252 tương quan cặp.
 
     side_axes "XYZ": 24 Bloch + 3 * side; "Z": 24 Bloch + chỉ <Z> tầng side (bloch() xếp X hết, Y hết, Z hết -> Z là
-    `side` số cuối). rank 0: Linear(in, 10); rank r > 0: Linear(in, r, không bias) rồi Linear(r, 10) (hạng thấp)."""
+    `side` số cuối). rank 0: Linear(in, 10); rank r > 0: Linear(in, r, không bias), GELU tùy chọn, Linear(r, 10)."""
 
-    def __init__(self, side_features: int, num_classes: int, side_axes: str = "XYZ", rank: int = 0):
+    def __init__(self, side_features: int, num_classes: int, side_axes: str = "XYZ", rank: int = 0,
+                 activation: str = "none"):
         super().__init__()
         if side_axes not in ("XYZ", "Z"):
             raise ValueError(f"side_axes must be XYZ or Z, got {side_axes!r}")
         self.side_qubits = side_features // 3
         self.side_axes = side_axes
         width = 3 * FINAL_QUBITS + (side_features if side_axes == "XYZ" else self.side_qubits)
-        self.linear = (nn.Linear(width, num_classes) if rank <= 0 else
-                       nn.Sequential(nn.Linear(width, rank, bias=False), nn.Linear(rank, num_classes)))
+        self.linear = _readout(width, num_classes, rank, activation)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         side = features[:, BRANCH_FEATURES:]
@@ -118,12 +176,13 @@ class SameAxisLinear(nn.Module):
     từ 3 cấu hình đo toàn cục X, Y, Z (mỗi cấu hình cho mọi A_i và A_i A_j). zz (axes "Z"): 24 + 28 ZZ + side ->
     Linear(148, 10). Bỏ các tương quan chéo trục (XY, XZ, ...) cần thêm cấu hình đo."""
 
-    def __init__(self, side_features: int, num_classes: int, axes: str):
+    def __init__(self, side_features: int, num_classes: int, axes: str, rank: int = 0,
+                 activation: str = "none"):
         super().__init__()
         index = list(range(3 * FINAL_QUBITS)) + same_axis_pair_indices(axes) + \
             list(range(BRANCH_FEATURES, BRANCH_FEATURES + side_features))
         self.register_buffer("index", torch.tensor(index), persistent=False)
-        self.linear = nn.Linear(len(index), num_classes)
+        self.linear = _readout(len(index), num_classes, rank, activation)
 
     def forward(self, features: torch.Tensor) -> torch.Tensor:
         return self.linear(features.index_select(1, self.index))

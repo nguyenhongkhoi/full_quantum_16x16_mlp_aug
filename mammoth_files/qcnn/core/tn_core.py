@@ -228,7 +228,10 @@ class StronglyEntanglingCore(nn.Module):
             )
 
     def forward(self, rho: torch.Tensor) -> torch.Tensor:
-        joint = _product_density(rho)
+        return self.evolve(_product_density(rho))
+
+    def evolve(self, joint: torch.Tensor) -> torch.Tensor:
+        """Apply the layers to a joint density matrix (batch, 2^n, 2^n) of the final qubits (used by --bond 2)."""
         if self.final_qubits == 1 or self.n_layers == 0:
             return _renormalize_hermitize(joint)
 

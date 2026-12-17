@@ -28,3 +28,15 @@ def qcnn_s1(num_classes: int) -> S1Backbone:
 def cnn_14_20(num_classes: int) -> WrappedBackbone:
     _check_classes(num_classes)
     return WrappedBackbone(SmallCNN((14, 20), num_classes))
+
+
+
+@register_backbone("qcnn-fusion20")
+def qcnn_fusion20(num_classes: int) -> WrappedBackbone:
+    _check_classes(num_classes)
+    return WrappedBackbone(MoEQCNN(
+        num_classes=num_classes, front="qconv4x3", side_level=32,
+        orders=("row", "column", "morton"), dropout=0.0,
+        share_tree=True, share_gates=True, router="none",
+        expert_head="tensor-fusion", head_activation="gelu", head_rank=20, hidden=20,
+    ))

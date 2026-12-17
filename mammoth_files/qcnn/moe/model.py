@@ -48,6 +48,7 @@ import torch.nn.functional as F
 from torch import nn
 from torch.utils.checkpoint import checkpoint
 
+from ..core.bond2 import Bond2QuantumTNCore
 from ..core.reupload import ReuploadQuantumTNCore
 from ..core.scan import SPATIAL_ORDERS, spatial_permutation
 from ..encoding.angle import angle_ry_encode
@@ -58,7 +59,7 @@ from ..layers.counting import free_parameter_count
 from ..layers.density import bloch, density_from_bloch
 from ..layers.pauli import PauliFeatures
 from .heads import (BRANCH_FEATURES, DEFAULT_OBS, FINAL_QUBITS, NoCorrLinear, NoCorrSmall, ObservableHead, SameAxisLinear,
-                    SliceLinear)
+                    SliceLinear, TensorBranch, TensorFusion, TensorProjection)
 from .router import ROUTERS, make_router, pooled_cells
 
 
@@ -68,13 +69,14 @@ TARGET_SIZE = (16, 16)
 NOCORR_SMALL = ("nocorr-z", "nocorr-shared", "nocorr-lowrank")  # thêm 2026-11-19
 
 
-SAME_AXIS = {"samebasis": "XYZ", "zz": "Z"}  # thêm 2026-11-19
+SAME_AXIS = {"samebasis": "XYZ", "samebasis-lowrank": "XYZ", "zz": "Z"}
 
 
-EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)
+TENSOR_FUSIONS = ("tensor-fusion", "tensor-residual")
+EXPERT_HEADS = ("linear", "shared", "mlp", "bloch8", "obs10", "tensor-f", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS) + TENSOR_FUSIONS
 
 
-SIDE_HEADS = ("linear", "shared", "mlp", "fusion", "nocorr") + NOCORR_SMALL + tuple(SAME_AXIS)  # head đo tầng side
+SIDE_HEADS = ("linear", "shared", "mlp", "fusion", "nocorr", "tensor-f") + NOCORR_SMALL + tuple(SAME_AXIS) + TENSOR_FUSIONS
 
 
 MIXES = ("logits", "probs")
@@ -106,7 +108,9 @@ class MoEQCNN(nn.Module):
                  router_detach: bool = False, router_grid: Sequence[int] = (4, 4), router_qubits: int = 8,
                  router_layers: int = 1, router_ansatz: str = "se", router_init_scale: float = 0.01,
                  router_hidden: int = 18, mix: str = "logits", gate_noise: float = 0.0, head_rank: int = 4,
-                 share_final: bool = False, share_gates: bool = False):
+                 share_final: bool = False, share_gates: bool = False, bond: int = 1,
+                 fixed_gate_weights: Sequence[float] | None = None, share_tree: bool = False,
+                 share_head: bool = False, head_activation: str = "none"):
         super().__init__()
         for value, allowed, name in ((expert_head, EXPERT_HEADS, "expert head"), (mix, MIXES, "mix"),
                                      (router_source, ROUTER_SOURCES, "router source"), (router, ROUTERS, "router"),
@@ -121,22 +125,55 @@ class MoEQCNN(nn.Module):
             raise ValueError("a router needs at least 2 trees (--orders)")
         if expert_head == "fusion" and router != "none":
             raise ValueError("--expert-head fusion is the 2c MLP head, not a mixture: use --router none")
+        if expert_head == "fusion" and share_head:
+            raise ValueError("--share-head requires a per-tree classifier")
+        if head_activation not in ("none", "gelu"):
+            raise ValueError("--head-activation must be none or gelu")
+        if expert_head in TENSOR_FUSIONS:
+            if share_head or router != "none" or fixed_gate_weights is not None or mix != "logits":
+                raise ValueError("Tensor fusion requires --router none without gate weights or --share-head")
+            if head_activation != "gelu" or min(head_rank, hidden) < 1 or not side_level:
+                raise ValueError("Tensor fusion needs GELU, positive widths and a side level")
+        elif expert_head == "tensor-f":
+            if share_head or router != "none" or fixed_gate_weights is not None or mix != "logits":
+                raise ValueError("tensor-f requires separate classifiers and uniform logit mixing")
+            if head_activation != "gelu" or head_rank < 1 or not side_level:
+                raise ValueError("tensor-f needs GELU, positive rank and a side level")
+        elif head_activation != "none" and expert_head not in ("nocorr-lowrank", "samebasis-lowrank"):
+            raise ValueError("--head-activation gelu requires a low-rank head")
         if front_readout == "direct" and front == "none":
             raise ValueError("--front-readout direct needs a quantum front (e.g. --front qconv4x3)")
+        if bond not in (1, 2):
+            raise ValueError(f"--bond must be 1 (S1 tree) or 2 (B2: 2-qubit blocks, qcnn/core/bond2.py), got {bond}")
+        self.bond = bond
         self.orders, self.mix, self.expert_head = tuple(orders), mix, expert_head
         # bloch8 / obs10 chỉ đọc 8 qubit cuối: không đo tầng side (đỡ tính).
         self.side_level = (side_level or None) if expert_head in SIDE_HEADS else None
         self.router_kind, self.router_source, self.router_detach = router, router_source, router_detach
         self.router_grid, self.gate_noise, self.front_readout = tuple(router_grid), gate_noise, front_readout
         experts = len(orders)
+        fixed_gates = None
+        if fixed_gate_weights is not None:
+            if router != "none" or expert_head == "fusion":
+                raise ValueError("--fixed-gate-weights requires --router none and a mixture of experts")
+            if len(fixed_gate_weights) != experts:
+                raise ValueError("--fixed-gate-weights needs one weight for each tree in --orders")
+            weights = torch.tensor(fixed_gate_weights, dtype=torch.float64)
+            total = weights.sum()
+            if not torch.isfinite(total) or total <= 0 or (weights < 0).any():
+                raise ValueError("--fixed-gate-weights must be finite, nonnegative and have a positive sum")
+            fixed_gates = (weights / total).float()
+        # The constants are stored in the run config and recreated by build_model.
+        self.register_buffer("fixed_gates", fixed_gates, persistent=False)
         branch_inputs = BRANCH_FEATURES + (3 * self.side_level if self.side_level else 0)
 
         # Thứ tự tạo như FusionQCNN (linhead) để cùng seed thì cùng giá trị khởi tạo.
         self.register_buffer("site_permutations", torch.stack([
             spatial_permutation(*TARGET_SIZE, order) for order in orders
         ]), persistent=False)
+        core_cls = ReuploadQuantumTNCore if bond == 1 else Bond2QuantumTNCore  # --bond 2: thêm 2026-11-30
         self.cores = nn.ModuleList([
-            ReuploadQuantumTNCore(input_sites=TARGET_SIZE[0] * TARGET_SIZE[1], final_qubits=FINAL_QUBITS,
+            core_cls(input_sites=TARGET_SIZE[0] * TARGET_SIZE[1], final_qubits=FINAL_QUBITS,
                                   init_scale=0.01, merge_rounds=2, entangling_type="strongly_entangling",
                                   n_layers=4)
             for _ in orders
@@ -160,6 +197,9 @@ class MoEQCNN(nn.Module):
         if share_final:
             for core in self.cores[1:]:
                 core.merge_stage = self.cores[0].merge_stage
+        if share_tree:
+            # Keep each scan permutation, but reuse the complete tree for every scan.
+            self.cores = nn.ModuleList([self.cores[0]] * experts)
         self.pauli = PauliFeatures(FINAL_QUBITS)
         self.fusion = None
         if expert_head == "linear":
@@ -177,13 +217,26 @@ class MoEQCNN(nn.Module):
             self.projections = nn.ModuleList([SliceLinear(3 * FINAL_QUBITS, num_classes) for _ in orders])
         elif expert_head == "obs10":
             self.projections = nn.ModuleList([ObservableHead(obs_terms, num_classes) for _ in orders])
+        elif expert_head in TENSOR_FUSIONS:
+            shared = TensorProjection(side_level, head_rank, num_classes=0)
+            self.projections = nn.ModuleList([shared] * experts)
+            self.fusion = TensorFusion(experts * head_rank, hidden, num_classes,
+                                       residual=expert_head == "tensor-residual")
+        elif expert_head == "tensor-f":
+            tensor_projection = TensorProjection(side_level, head_rank, num_classes)
+            self.projections = nn.ModuleList([
+                TensorBranch(tensor_projection, experts) for _ in orders])
         elif expert_head == "nocorr":
             side_features = branch_inputs - BRANCH_FEATURES
             self.projections = nn.ModuleList([NoCorrLinear(side_features, num_classes) for _ in orders])
         elif expert_head in SAME_AXIS:
             side_features = branch_inputs - BRANCH_FEATURES
+            rank = head_rank if expert_head == "samebasis-lowrank" else 0
+            if expert_head == "samebasis-lowrank" and rank <= 0:
+                raise ValueError("samebasis-lowrank needs --head-rank >= 1")
             self.projections = nn.ModuleList([
-                SameAxisLinear(side_features, num_classes, SAME_AXIS[expert_head]) for _ in orders])
+                SameAxisLinear(side_features, num_classes, SAME_AXIS[expert_head], rank, head_activation)
+                for _ in orders])
         elif expert_head in NOCORR_SMALL:
             side_features = branch_inputs - BRANCH_FEATURES
             if expert_head == "nocorr-shared":
@@ -195,7 +248,7 @@ class MoEQCNN(nn.Module):
                 if head_rank <= 0:
                     raise ValueError("--expert-head nocorr-lowrank needs --head-rank >= 1")
                 self.projections = nn.ModuleList([
-                    NoCorrSmall(side_features, num_classes, "XYZ", head_rank) for _ in orders])
+                    NoCorrSmall(side_features, num_classes, "XYZ", head_rank, head_activation) for _ in orders])
         else:  # fusion: như FusionQCNN head "mlp" (run 2c)
             self.projections = nn.ModuleList([
                 nn.Sequential(nn.Linear(branch_inputs, projection), nn.LayerNorm(projection), nn.GELU(),
@@ -206,6 +259,8 @@ class MoEQCNN(nn.Module):
                 nn.Linear(experts * projection, hidden), nn.LayerNorm(hidden), nn.GELU(), nn.Dropout(dropout),
                 nn.Linear(hidden, num_classes),
             )
+        if share_head:
+            self.projections = nn.ModuleList([self.projections[0]] * experts)
         self.front_mode = front
         if front == "none":
             self.front = None
@@ -222,6 +277,8 @@ class MoEQCNN(nn.Module):
         """(batch, E) trọng số trộn, tổng 1."""
         batch, experts = theta.shape[0], len(self.orders)
         if self.router is None:
+            if self.fixed_gates is not None:
+                return self.fixed_gates.to(theta).expand(batch, -1)
             return theta.new_full((batch, experts), 1.0 / experts)
         if self.router_detach:
             theta, phi = theta.detach(), phi.detach()
