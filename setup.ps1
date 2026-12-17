@@ -13,7 +13,7 @@ $Sha = "e75a491c69fd729edeb01431afb753d9157d9a81"
 $Mammoth = Join-Path $Root "mammoth"
 $Venv = Join-Path $Root ".venv"
 $Py = Join-Path $Venv "Scripts\python.exe"
-$TorchIndex = "https://download.pytorch.org/whl/cu124"
+$TorchIndex = "https://download.pytorch.org/whl/cu128"
 
 function Step($text) { Write-Host ""; Write-Host "==== $text ====" -ForegroundColor Cyan }
 function Invoke-Checked($exe, [string[]]$arguments) {

@@ -17,12 +17,13 @@ class ErProject(er_s1.ErS1):
     def get_parser(parser):
         parser = er_s1.ErS1.get_parser(parser)
         parser.add_argument("--projection_strength", type=float, choices=[0.0, 0.5], required=True)
+        parser.add_argument("--margin_adaptive", action="store_true")
         return parser
 
     def begin_task(self, dataset):
         self.started = time.monotonic()
         self.reference_rng = torch.Generator().manual_seed(self.args.seed + self.current_task)
-        self.stats = torch.zeros(5, device=self.device)
+        self.stats = torch.zeros(6, device=self.device)
         self.steps = 0
         self.references = 0
         torch.cuda.reset_peak_memory_stats()
@@ -39,7 +40,14 @@ class ErProject(er_s1.ErS1):
         images = self.buffer.examples[chosen].to(self.device)
         labels = self.buffer.labels[chosen].to(self.device)
         self.opt.zero_grad()
-        self.loss(self.net(images), labels).backward()
+        logits = self.net(images)
+        self.strength = self.args.projection_strength
+        if self.args.margin_adaptive:
+            probs = logits.detach().softmax(1)
+            correct = probs.gather(1, labels[:, None]).flatten()
+            rival = probs.scatter(1, labels[:, None], -torch.inf).amax(1)
+            self.strength = (1 - (correct - rival).mean() / 0.5).clamp(0, 1)
+        self.loss(logits, labels).backward()
         return parameters_to_vector([p.grad for p in self.net.parameters() if p.grad is not None])
 
     @torch.no_grad()
@@ -54,7 +62,8 @@ class ErProject(er_s1.ErS1):
         dot = current.dot(reference)
         squared = reference.dot(reference)
         cosine = dot / (before * squared.sqrt() + 1e-12)
-        scale = self.args.projection_strength * dot.clamp_max(0) / (squared + 1e-12)
+        self.stats[5] += self.strength
+        scale = self.strength * dot.clamp_max(0) / (squared + 1e-12)
         current.sub_(reference * scale)
         offset = 0
         for grad in gradients:
@@ -91,13 +100,13 @@ class ErProject(er_s1.ErS1):
         if self.current_task and self.args.projection_strength and not self.references:
             raise RuntimeError("No previous-task reference gradients")
         path = Path("logs") / (os.environ["FASHION_RUN"] + "_grad.csv")
-        before, after, cosine, conflicts, ref_norm = self.stats.tolist()
+        before, after, cosine, conflicts, ref_norm, strength = self.stats.tolist()
         with path.open("a", newline="", encoding="utf-8") as handle:
             writer = csv.writer(handle)
             if handle.tell() == 0:
                 writer.writerow(["task", "steps", "references", "norm_before", "norm_after",
-                                 "cosine", "conflict_fraction", "ref_norm", "train_seconds", "peak_mib"])
-            means = [x / self.references if self.references else None for x in (cosine, conflicts, ref_norm)]
+                                 "cosine", "conflict_fraction", "ref_norm", "mean_strength", "train_seconds", "peak_mib"])
+            means = [x / self.references if self.references else None for x in (cosine, conflicts, ref_norm, strength)]
             writer.writerow([self.current_task + 1, self.steps, self.references, before / self.steps,
                              after / self.steps, *means, time.monotonic() - self.started,
                              torch.cuda.max_memory_allocated() / 2**20])
