@@ -163,10 +163,10 @@ class Readout:
         # bloch() xếp X của mọi qubit, rồi Y, rồi Z -> qubit = cột % side
         self.side_qubit = (side_cols % side) if side else side_cols
         # P_k[row_k(c), c] = phase_k(c): Tr(rho P_k) = sum_c rho[c, row_k(c)] phase_k(c) = đặc trưng thứ k
-        rows = pauli.rows.index_select(0, self.root_cols).cpu()
+        rows = pauli.rows.cpu().index_select(0, self.root_cols)
         cols = pauli.columns.cpu()
         self.flat = (rows * DIM + cols[None, :]).reshape(-1)
-        self.phases = pauli.phases.index_select(0, self.root_cols).cpu()
+        self.phases = pauli.phases.cpu().index_select(0, self.root_cols)
 
     def operator(self, w_root: torch.Tensor) -> torch.Tensor:
         """(P, n_root) thực -> (P, 256, 256) Hermit = sum_k w_k P_k."""
