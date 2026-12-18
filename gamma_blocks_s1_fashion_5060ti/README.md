@@ -5,7 +5,7 @@
 - Các file:
   - `summary_step_{1..4}.json`: tóm tắt và meta cho từng bước Adam (bước 1 đến 4).
   - `quick200_summary_step_1.json`: bản thử 200 ảnh.
-  - `full_summary.log`: các dòng tóm tắt trong log.
+  - `full_summary.txt`: các dòng tóm tắt trong log.
 - Các file npz theo từng ảnh vẫn để ở máy chạy, thư mục `D:\workspaceq\gamma_blocks\runs\full`.
 
 Số ảnh được chứng nhận ở bước 1 / 2 / 3 / 4:
