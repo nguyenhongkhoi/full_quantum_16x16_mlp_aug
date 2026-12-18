@@ -2,7 +2,9 @@ param(
  [Parameter(Mandatory)][ValidateSet("qcnn-s1","cnn-14-20")][string]$Backbone,
  [Parameter(Mandatory)][string]$Prepared,
  [Parameter(Mandatory)][string]$DataRoot,
- [switch]$CPU
+ [switch]$CPU,
+ [int]$ShareWithPid=0,
+ [int]$AllocatorMiB=0
 )
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
@@ -12,6 +14,12 @@ $Work=Join-Path $Root "mammoth"
 $Python=Join-Path $Prepared ".venv\Scripts\python.exe"
 $proc=Get-Process -Id $PID
 $proc.PriorityClass="BelowNormal"
+if($ShareWithPid){
+ if($CPU -or $ShareWithPid -lt 1 -or $AllocatorMiB -lt 1){throw "Invalid shared GPU parameters"}
+ $peer=Get-Process -Id $ShareWithPid -ErrorAction Stop
+ $peerStart=$peer.StartTime
+ $env:FASHION_ALLOCATOR_MIB="$AllocatorMiB"
+}
 if($CPU){
  $proc.ProcessorAffinity=[intptr]192
  $env:CUDA_VISIBLE_DEVICES="-1"
@@ -29,6 +37,28 @@ function Write-EventLine([string]$Message){
 }
 function Confirm-Device {
  if($CPU){return}
+ if($ShareWithPid){
+  for($attempt=0;$attempt -lt 30;$attempt++){
+   $gpu=& nvidia-smi -i 0 --query-gpu=utilization.gpu,memory.free --format=csv,noheader,nounits
+   if($LASTEXITCODE -ne 0 -or $gpu -notmatch '^(\d+),\s*(\d+)$'){throw "GPU query failed"}
+   $util=[int]$Matches[1]
+   $free=[int]$Matches[2]
+   $apps=@(& nvidia-smi -i 0 --query-compute-apps=pid --format=csv,noheader,nounits)
+   if($LASTEXITCODE -ne 0){throw "GPU process query failed"}
+   $ids=@($apps | Where-Object {$_ -match '\S'} | ForEach-Object {[int]$_})
+   Write-EventLine "GPU $gpu compute=$ids allocatorMiB=$AllocatorMiB"
+   if($free -ge ($AllocatorMiB+2048)){
+    if(!$ids.Count -and $util -le 10){return}
+    if($ids.Count -eq 1 -and $ids[0] -eq $ShareWithPid){
+     $active=Get-Process -Id $ShareWithPid -ErrorAction SilentlyContinue
+     if($active -and $active.StartTime -eq $peerStart){return}
+    }
+   }
+   Write-EventLine "WAIT_GPU"
+   Start-Sleep -Seconds 60
+  }
+  throw "GPU busy or insufficient headroom"
+ }
  $gpu=& nvidia-smi --query-gpu=utilization.gpu,memory.free --format=csv,noheader,nounits
  Write-EventLine "GPU $gpu"
  if($LASTEXITCODE -ne 0 -or $gpu -notmatch '^(\d+),\s*(\d+)$'){throw "GPU query failed"}

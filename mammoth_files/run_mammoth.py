@@ -101,6 +101,13 @@ def main() -> None:
     # Imported after the Tee, so that Mammoth's log handler writes through it.
     import numpy as np
     import torch
+    if os.environ.get("FASHION_ALLOCATOR_MIB"):
+        cap = int(os.environ["FASHION_ALLOCATOR_MIB"]) * 1024**2
+        total = torch.cuda.get_device_properties(0).total_memory
+        if not 0 < cap < total:
+            raise ValueError("Invalid CUDA allocator limit")
+        torch.cuda.set_per_process_memory_fraction(cap / total, device=0)
+        print(f"[GPU] torch allocator cap MiB={cap // 1024**2}", flush=True)
     import utils.training as training
     from datasets.transforms.rotation import Rotation
     from utils.conf import get_checkpoint_path
