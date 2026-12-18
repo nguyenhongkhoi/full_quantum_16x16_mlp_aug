@@ -1,5 +1,6 @@
 """ER with optional partial projection against replay from the preceding task."""
 import csv
+import copy
 import os
 import time
 from pathlib import Path
@@ -25,8 +26,11 @@ class ErProject(er_s1.ErS1):
     def get_parser(parser):
         parser = er_s1.ErS1.get_parser(parser)
         parser.add_argument("--projection_strength", type=float, choices=[0.0, 0.5, 1.0], required=True)
-        parser.add_argument("--variant", choices=["standard", "adaptive", "drop", "penalty", "agem"],
+        parser.add_argument("--variant", choices=["standard", "adaptive", "drop", "penalty", "agem",
+                                                  "mir", "adam_loss", "adam_margin", "bzero"],
                             default="standard")
+        parser.add_argument("--retention", type=float, default=0.9)
+        parser.add_argument("--candidates", type=int, default=64)
         parser.add_argument("--margin_adaptive", action="store_true")
         return parser
 
@@ -37,7 +41,115 @@ class ErProject(er_s1.ErS1):
         self.stats = torch.zeros(6, device=self.device)
         self.steps = 0
         self.references = 0
-        torch.cuda.reset_peak_memory_stats()
+        self.attempts = self.corrections = 0
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+
+    @torch.no_grad()
+    def put(self, values):
+        for p, value in zip(self.net.parameters(), values):
+            p.copy_(value)
+
+    def select_replay(self, x, y):
+        """MIR on a new-only virtual update. Restore parameters, BN and optimizer."""
+        size = self.args.minibatch_size
+        if not self.current_task or self.variant not in ("mir", "adam_loss", "adam_margin"):
+            return self.buffer.get_data(size, transform=self.transform, device=self.device)
+        pool = self.buffer.get_data(self.args.candidates, transform=self.transform, device=self.device)
+        images, targets = pool[:2]
+        params = list(self.net.parameters())
+        initial = [p.detach().clone() for p in params]
+        bn = [(b, b.clone()) for name, b in self.net.named_buffers()
+              if name.endswith(("running_mean", "running_var", "num_batches_tracked"))]
+        training = self.net.training
+        def predict():
+            return torch.cat([self.net(b) for b in images.split(size)])
+        try:
+            self.opt.zero_grad(set_to_none=True)
+            self.loss(self.net(x), y).backward()
+            self.net.eval()
+            with torch.no_grad():
+                for b, v in bn:
+                    b.copy_(v)
+                before = predict()
+                if self.variant == "mir":
+                    for p in params:
+                        if p.grad is not None:
+                            p.add_(p.grad, alpha=-self.opt.param_groups[0]["lr"])
+                else:
+                    # Same parameter objects, independent Adam history.
+                    virtual = torch.optim.Adam(params)
+                    virtual.load_state_dict(copy.deepcopy(self.opt.state_dict()))
+                    virtual.step()
+                after = predict()
+                if self.variant == "adam_margin":
+                    def gap(z):
+                        return (z.gather(1, targets[:, None]).flatten()
+                                - z.scatter(1, targets[:, None], -torch.inf).amax(1))
+                    m, n = gap(before), gap(after)
+                    score = m - n
+                    score += ((m > 0) & (n <= 0)) * (2*score.abs().max()+1)
+                else:
+                    score = (F.cross_entropy(after, targets, reduction="none")
+                             - F.cross_entropy(before, targets, reduction="none"))
+                chosen = score.topk(size).indices
+                self.attempts += 1
+                return tuple(a[chosen] for a in pool)
+        finally:
+            self.put(initial)
+            self.net.train(training)
+            self.opt.zero_grad(set_to_none=True)
+
+    def project_step(self, images, labels, tasks):
+        """Protect one previously correct old pair. Keep the real Adam moments."""
+        params = list(self.net.parameters())
+        start = [p.detach().clone() for p in params]
+        self.opt.step()
+        if not self.current_task:
+            return
+        self.attempts += 1
+        end = [p.detach().clone() for p in params]
+        training = self.net.training
+        self.net.eval()
+        try:
+            with torch.no_grad():
+                z1 = self.net(images)
+                self.put(start)
+                z0 = self.net(images)
+                m0 = z0.gather(1, labels[:, None])-z0
+                m1 = z1.gather(1, labels[:, None])-z1
+                valid = (tasks < self.current_task) & (z0.argmax(1) == labels)
+                violation = (self.args.retention*m0-m1).masked_fill(~valid[:, None], -torch.inf)
+                violation.scatter_(1, labels[:, None], -torch.inf)
+                if violation.max() <= 0:
+                    return
+                i, j = divmod(violation.argmax().item(), z0.shape[1])
+            logits = self.net(images[i:i+1])
+            a = torch.autograd.grad(logits[0, labels[i]]-logits[0, j], params)
+            with torch.no_grad():
+                group = self.opt.param_groups[0]
+                beta = group["betas"][1]
+                directions = []
+                for p, grad in zip(params, a):
+                    state = self.opt.state[p]
+                    v = state["exp_avg_sq"] / (1-beta**float(state["step"]))
+                    directions.append(grad / (v.sqrt()+group["eps"]))
+                # The common learning rate cancels in the single-constraint solution.
+                av = parameters_to_vector(a)
+                dv = parameters_to_vector(directions)
+                delta = parameters_to_vector(end)-parameters_to_vector(start)
+                deficit = (self.args.retention-1)*m0[i, j]-av.dot(delta)
+                denom = av.dot(dv)
+                if deficit > 0 and denom > 1e-12:
+                    scale = deficit/denom
+                    if not torch.isfinite(scale):
+                        raise FloatingPointError("invalid B0 step")
+                    for value, direction in zip(end, directions):
+                        value.add_(scale*direction)
+                    self.corrections += 1
+        finally:
+            self.put(end)
+            self.net.train(training)
 
     def reference_gradient(self):
         if not self.current_task or not self.args.projection_strength:
@@ -103,8 +215,8 @@ class ErProject(er_s1.ErS1):
         self.opt.zero_grad()
         replay = self.variant != "agem" and not self.buffer.is_empty()
         if replay:
-            images, targets = self.buffer.get_data(
-                self.args.minibatch_size, transform=self.transform, device=self.device)[:2]
+            sample = self.select_replay(inputs, labels)
+            images, targets = sample[:2]
             inputs = torch.cat((inputs, images))
             labels = torch.cat((labels, targets))
         outputs = self.net(inputs)
@@ -114,7 +226,10 @@ class ErProject(er_s1.ErS1):
             loss = loss + 0.5 * (0.5 - replay_margin).clamp_min(0).square().mean()
         loss.backward()
         self.adjust(reference)
-        self.opt.step()
+        if replay and self.variant == "bzero":
+            self.project_step(images, targets, sample[2])
+        else:
+            self.opt.step()
         if self.variant != "agem":
             slots = torch.zeros(len(original), 1, device=self.device) if self.variant == "drop" else None
             self.buffer.add_data(examples=not_aug_inputs, labels=original, logits=slots,
@@ -141,6 +256,7 @@ class ErProject(er_s1.ErS1):
             self.net.train(training)
 
     def end_task(self, dataset):
+        print(f"[INTERVENTION] variant={self.variant} attempts={self.attempts} corrections={self.corrections}", flush=True)
         if self.variant == "drop":
             self.save_margins()
         elif self.variant == "agem":
@@ -164,4 +280,4 @@ class ErProject(er_s1.ErS1):
             means = [x / self.references if self.references else None for x in (cosine, conflicts, ref_norm, strength)]
             writer.writerow([self.current_task + 1, self.steps, self.references, before / self.steps,
                              after / self.steps, *means, time.monotonic() - self.started,
-                             torch.cuda.max_memory_allocated() / 2**20])
+                             torch.cuda.max_memory_allocated() / 2**20 if torch.cuda.is_available() else 0])
