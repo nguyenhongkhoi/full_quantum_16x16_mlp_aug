@@ -49,6 +49,7 @@ def main():
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--per-class", type=int, default=50)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--reference", type=Path)
     parser.add_argument("--epsilon", type=float, default=.05)
     args = parser.parse_args()
     torch.set_num_threads(4)
@@ -84,13 +85,21 @@ def main():
         assert int(correct.sum()) == 403, "Unexpected validation panel or checkpoint"
     np.savez(args.out / "base.npz", ids=ids.numpy(), labels=labels.cpu().numpy(), logits=before.cpu().numpy())
     rows = []
+    unique, switched = set(), set()
+    n_switch = misses = false_alerts = ties = 0
+    if args.reference:
+        with np.load(args.reference / "base.npz") as ref:
+            np.testing.assert_array_equal(ids.numpy(), ref["ids"])
+            np.testing.assert_array_equal(labels.cpu().numpy(), ref["labels"])
+            np.testing.assert_allclose(before.cpu().numpy(), ref["logits"], atol=1e-4)
     t0 = time.monotonic()
     with (args.out / "scores.csv").open("w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["trials", "correct_exposures", "flips", "AP_probability_margin",
                          "AP_logit_margin", "AP_predicted_margin", "AP_risk_ratio",
                          "AP_predicted_probability_margin", "precision_at_zero", "recall_at_zero",
-                         "seconds"])
+                         "AP_all", "switched_events", "unique_flips", "unique_switched",
+                         "missed_all", "false_all", "after_top_ties", "seconds"])
         tp = alerts = 0
         for trial in range(1, args.trials + 1):
             with torch.no_grad():
@@ -121,22 +130,40 @@ def main():
             derivative = (plus - minus) / (2 * h)
             change = derivative[index, labels] - derivative[index, rival]
             forecast = logits + change
+            q = gap(before + derivative, labels)
+            assert torch.isfinite(q).all() and (q <= forecast + 1e-5).all()
             ratio = -change / logits.clamp_min(1e-8)
             prob_forecast = probability + (gap(plus.softmax(1), labels) - gap(minus.softmax(1), labels)) / (2 * h)
             interpolate(model, start, delta, 1)
             after = predict()
             assert torch.isfinite(after).all() and torch.isfinite(forecast).all()
             flipped = after.argmax(1) != labels
+            if args.reference and (args.reference / f"step_{trial}.npz").exists():
+                with np.load(args.reference / f"step_{trial}.npz") as ref:
+                    np.testing.assert_array_equal(current.numpy(), ref["train"])
+                    np.testing.assert_array_equal(chosen.numpy(), ref["replay"])
+                    print("REF_MAX_ERROR", trial, np.abs(after.cpu().numpy()-ref["after"]).max(),
+                          "argmax_diff", (after.cpu().numpy().argmax(1) != ref["after"].argmax(1)).sum())
+            lost = correct & flipped
+            changed = lost & (rival != after.argmax(1))
+            unique.update(ids[lost.cpu()].tolist())
+            switched.update(ids[changed.cpu()].tolist())
+            n_switch += int(changed.sum())
+            misses += int((lost & (q > 0)).sum())
+            false_alerts += int((correct & ~flipped & (q <= 0)).sum())
+            ties += int((correct & ((after == after.amax(1, keepdim=True)).sum(1) > 1)).sum())
             alert = correct & (forecast <= 0)
             tp += int((alert & flipped).sum())
             alerts += int(alert.sum())
-            row = torch.stack([flipped.float(), -probability, -logits, -forecast, ratio, -prob_forecast], dim=1)
+            row = torch.stack([flipped.float(), -probability, -logits, -forecast, ratio, -prob_forecast, -q], dim=1)
             rows.append(row[correct].cpu().numpy())
             np.savez(args.out / f"step_{trial}.npz", train=current.numpy(), replay=chosen.numpy(),
                      forecast=forecast.cpu().numpy(), ratio=ratio.cpu().numpy(), after=after.cpu().numpy(),
-                     probability_forecast=prob_forecast.cpu().numpy())
+                     probability_forecast=prob_forecast.cpu().numpy(), derivative=derivative.cpu().numpy(),
+                     rival=rival.cpu().numpy(), q=q.cpu().numpy())
             result = metrics(rows)
-            output = [trial, *result, tp / alerts if alerts else None, tp / result[1] if result[1] else None,
+            output = [trial, *result[:-1], tp / alerts if alerts else None, tp / result[1] if result[1] else None,
+                      result[-1], n_switch, len(unique), len(switched), misses, false_alerts, ties,
                       round(time.monotonic() - t0, 2)]
             print("TRIAL", output, flush=True)
             writer.writerow(output)
