@@ -2,6 +2,7 @@
 import argparse
 import copy
 import csv
+import time
 from pathlib import Path
 
 import numpy as np
@@ -212,29 +213,68 @@ def cnn_bound(old, new):
         err = err.max()
 
 
+def drift_probe(models, x, z, a, y, kind, path):
+    """Retrospective directional check, with all nine rivals and CNN BN buffers."""
+    start, end = [m.state_dict() for m in models]
+    net = models[0]
+    h = .002
+    def at(t):
+        state = {k: torch.lerp(w, end[k], t) if w.is_floating_point() else w
+                 for k, w in start.items()}
+        net.load_state_dict(state)
+        if kind == "cnn":
+            return arr(net.head(net.core(x)))
+        chunks = []
+        for i, batch in enumerate(x.split(10)):
+            chunks.append(arr(net(batch)))
+            if i % 10 == 0:
+                print("FORWARD", kind, t, i*10)
+        return np.concatenate(chunks)
+    # Clone state tensors since load_state_dict updates module storage in place.
+    start = {k: w.clone() for k, w in start.items()}
+    plus, minus = at(h), at(-h)
+    est = z+(plus-minus)/(2*h)
+    assert np.isfinite(est).all()
+    ok = z.argmax(1) == y
+    lost = (a.argmax(1) != y)[ok]
+    def margin(b):
+        return np.where(y[:, None] == np.arange(10), np.inf, gaps(b, y)).min(1)[ok]
+    base, forecast = margin(z), margin(est)
+    print("DRIFT", kind, "N", len(base), "LOST", lost.sum(), "AP_BASE_EST",
+          average_precision(-base, lost), average_precision(-forecast, lost),
+          "MAE", abs(forecast-margin(a)).mean())
+    for j, idx in enumerate(np.array_split(base.argsort(), 5)):
+        print("BIN", kind, j, len(idx), lost[idx].sum(), average_precision(-base[idx], lost[idx]),
+              average_precision(-forecast[idx], lost[idx]))
+    np.savez(path, forecast=est, plus=plus, minus=minus, h=h)
+
+
 @torch.no_grad()
 def endpoints(args):
     root = args.checkpoint
-    files = {str(p.relative_to(args.panels).parent.name)+"/"+p.name: p
-             for p in args.panels.rglob("task_*.npz")}
     dataset = FashionMNIST(args.data, train=True, download=False)
     angles = np.random.RandomState(0).uniform(0, 180, 20)
     def ck(prefix, t):
         return root/f"{prefix}_{t-1}.pt"
     count = 0
     for t in args.tasks:
-        key = [f"s1_er_after{k}/task_{t}.npz" for k in (t, t+1)]
-        if not all(k in files for k in key):
+        key = [args.panels/f"s1_er_after{k}"/f"task_{t}.npz" for k in (t, t+1)]
+        deadline = time.monotonic()+args.wait_seconds
+        while not key[1].parent.joinpath("complete").exists() and time.monotonic() < deadline:
+            print("WAIT_PANEL", t+1)
+            time.sleep(120)
+        if not all(k.exists() for k in key):
             print("MISSING_PANEL", t)
             continue
-        old, new = [np.load(files[k]) for k in key]
+        old, new = [np.load(k) for k in key]
         ids, y = old["indices"], old["labels"]
         assert np.array_equal(ids, new["indices"]) and np.array_equal(y, new["labels"])
         assert np.array_equal(ids, panel(dataset, 0, len(y)//10).numpy())
         assert np.array_equal(dataset.targets[ids].numpy(), y)
         z, a = old["logits"], new["logits"]
         print("TRANSITION", t, t+1)
-        gamma, drift = bound(*(load_model(ck(args.s1, k), "s1") for k in (t, t+1)))
+        s1 = [load_model(ck(args.s1, k), "s1") for k in (t, t+1)]
+        gamma, drift = bound(*s1)
         certify(gamma, z, y, a)
         cnn = [cnn_model(ck(args.cnn, k)) for k in (t, t+1)]
         x = F.interpolate(images(dataset, ids, angles[t-1]), size=(16, 16),
@@ -249,10 +289,14 @@ def endpoints(args):
               "ONLY_CNN_LOST", (both&c&~q).sum(), "BOTH_LOST", (both&q&c).sum())
         np.savez(args.out/f"pair_{t}.npz", ids=ids, labels=y, s1=z, s1_next=a, cnn=u,
                  cnn_next=v, gamma=gamma, cnn_gamma=cg, **drift)
+        if args.drift:
+            drift_probe(cnn, x, u, v, y, "cnn", args.out/f"cnn_{t}.npz")
+            drift_probe(s1, images(dataset, ids, angles[t-1]), z, a, y, "s1",
+                        args.out/f"s1_{t}.npz")
         count += 1
     print("PAIRS", count, "REQUESTED", len(args.tasks))
-    if not count:
-        raise ValueError("No aligned panels")
+    if count != len(args.tasks):
+        raise ValueError("Missing aligned panels")
 
 
 if __name__ == "__main__":
@@ -264,6 +308,8 @@ if __name__ == "__main__":
     mode.add_argument("--panels", type=Path)
     parser.add_argument("--tasks", type=int, nargs="+", default=[1, 4, 9])
     parser.add_argument("--cnn")
+    parser.add_argument("--drift", action="store_true")
+    parser.add_argument("--wait-seconds", type=int, default=0)
     parser.add_argument("--s1")
     args = parser.parse_args()
     torch.set_num_threads(2)
