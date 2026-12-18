@@ -36,10 +36,10 @@ function Confirm-Gpu {
     if ([int]$Matches[1] -gt 10 -or [int]$Matches[2] -lt 6500) { throw "GPU busy or insufficient memory" }
 }
 
-function Invoke-Experiment([string]$Strength, [int]$Tasks, [switch]$Adaptive) {
+function Invoke-Experiment([string]$Strength, [int]$Tasks, [string]$Variant = "standard") {
     Confirm-Gpu
     $Name = "$($Backbone.Replace('-',''))_p$($Strength.Replace('.',''))_t$($Tasks)_$Attempt"
-    if ($Adaptive) { $Name = "adaptive_$Name" }
+    if ($Variant -ne "standard") { $Name = "${Variant}_$Name" }
     if ($Fast) { $Name = "fast_$Name" }
     $env:FASHION_RUN = $Name
     $Options = @("run_mammoth.py","--name",$Name,"--end_at",$Tasks,"--dataset","rot-fashion",
@@ -47,7 +47,7 @@ function Invoke-Experiment([string]$Strength, [int]$Tasks, [switch]$Adaptive) {
         "--optimizer","adam","--lr","1e-3","--batch_size","32","--n_epochs","1",
         "--seed","0","--device","cuda:0","--validation","10","--validation_mode","complete",
         "--enable_other_metrics","1","--num_workers","0","--buffer_size","5120","--minibatch_size","32")
-    if ($Adaptive) { $Options += "--margin_adaptive" }
+    $Options += @("--variant",$Variant)
     if ($Tasks -eq 2) { $Options += @("--debug_mode","1") }
     $Log = "logs\log_$Name.txt"
     $JobProcess = Start-Process -FilePath $Python -ArgumentList $Options -WorkingDirectory $Mammoth -WindowStyle Hidden -PassThru -RedirectStandardOutput "$Root\$Name.out" -RedirectStandardError "$Root\$Name.err"
@@ -98,12 +98,22 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Probe failed" }
     Write-Status "READY"
     $env:FASHION_FAST = [int]$Fast.IsPresent
-    Invoke-Experiment "0.5" 2 -Adaptive:$Fast
+    if ($Fast) {
+        Invoke-Experiment "0.5" 2 "drop"
+        Invoke-Experiment "1.0" 2 "agem"
+        Invoke-Experiment "0.0" 2 "penalty"
+        Invoke-Experiment "0.5" 2 "adaptive"
+    } else {
+        Invoke-Experiment "0.5" 2
+    }
     Write-Status "SMOKE_PASS"
     if ($Fast) {
         Invoke-Experiment "0.0" 5
         Invoke-Experiment "0.5" 5
-        Invoke-Experiment "0.5" 5 -Adaptive
+        Invoke-Experiment "0.5" 5 "adaptive"
+        Invoke-Experiment "0.5" 5 "drop"
+        Invoke-Experiment "0.0" 5 "penalty"
+        Invoke-Experiment "1.0" 5 "agem"
     } else {
         if ($Mode -ne "project") { Invoke-Experiment "0.0" 20 }
         if ($Mode -ne "original") { Invoke-Experiment "0.5" 20 }
