@@ -52,6 +52,8 @@ def load_s1(path):
 
 
 def prepare(model, device):
+    model.last = {}  # a training forward leaves non-leaf tensors here, which deepcopy refuses
+    model.zero_grad(set_to_none=True)
     model = copy.deepcopy(model).double().to(device).eval()
     if model.router is not None:
         model.router.float()  # the quantum router builds complex64 states internally
@@ -74,6 +76,7 @@ def check_groups(old, new):
 
 def hybrid(old, new, upto):
     """Old model with the first `upto` groups taken from new."""
+    old.last = {}
     model = copy.deepcopy(old)
     names = {name for name, _ in GROUPS[:upto]}
     src = new.state_dict()
@@ -445,6 +448,8 @@ def reconstruct(old, state, dataset, step, images, angles):
     pred = net(x)
     (F.cross_entropy(pred, target) + net.aux_loss(balance_weight=.01)).backward()
     opt.step()
+    net.last = {}
+    net.zero_grad(set_to_none=True)
     return net.eval()
 
 
