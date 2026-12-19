@@ -51,26 +51,40 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--epsilon", type=float, default=.05)
+    parser.add_argument("--task", type=int, default=1, choices=range(1,20))
+    parser.add_argument("--backbone", choices=["s1","cnn"], default="s1")
+    parser.add_argument("--device",default="cuda")
+    parser.add_argument("--threads",type=int,default=2)
     args = parser.parse_args()
-    torch.set_num_threads(4)
+    torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
     torch.manual_seed(args.seed)
     rng = torch.Generator().manual_seed(args.seed)
     state = torch.load(args.checkpoint, weights_only=True, map_location="cpu")
-    model = load_model(args.checkpoint, "s1").cuda()
+    if args.backbone == "cnn":
+        from margin_audit import cnn_model
+        model = cnn_model(args.checkpoint)
+        def cnn_forward(x):
+            return model.head(model.core(F.interpolate(x,size=(16,16),mode="bilinear",align_corners=False)))
+        model.forward = cnn_forward
+    else:
+        model = load_model(args.checkpoint,"s1")
+    model.to(args.device)
+    buffers = [(b,b.detach().clone()) for b in model.buffers() if b.is_floating_point() and args.backbone=="cnn"]
+    counters = [(b,b.clone()) for b in model.buffers() if args.backbone=="cnn" and not b.is_floating_point()]
     start = [p.detach().clone() for p in model.parameters()]
     dataset = FashionMNIST(args.data, train=True, download=False)
-    angles = np.random.RandomState(0).uniform(0, 180, 20)
-    ids = panel(dataset, 0, args.per_class)
-    old = images(dataset, ids, angles[0]).cuda()
-    labels = dataset.targets[ids].cuda()
+    angles = np.random.RandomState(args.seed).uniform(0, 180, 20)
+    ids = panel(dataset, args.seed, args.per_class)
+    old = images(dataset, ids, angles[0]).to(args.device)
+    labels = dataset.targets[ids].to(args.device)
     train_mask = torch.ones(len(dataset), dtype=torch.bool)
-    train_mask[panel(dataset, 0, 600)] = False
+    train_mask[panel(dataset, args.seed, 600)] = False
     pool = torch.where(train_mask)[0]
     replay = state["buffer"]
     assert len(replay["examples"]) == 5120
     args.out.mkdir(parents=True, exist_ok=False)
-    print(args, torch.cuda.get_device_name(), flush=True)
+    print(args, args.device, flush=True)
 
     @torch.no_grad()
     def predict():
@@ -81,7 +95,7 @@ def main():
     probability = gap(before.softmax(1), labels)
     logits = gap(before, labels)
     print("BASE", int(correct.sum()), len(ids), "mean_margin", probability.mean().item())
-    if args.per_class == 50:
+    if args.per_class == 50 and args.task==1 and args.seed==0 and args.backbone=="s1":
         assert int(correct.sum()) == 403, "Unexpected validation panel or checkpoint"
     np.savez(args.out / "base.npz", ids=ids.numpy(), labels=labels.cpu().numpy(), logits=before.cpu().numpy())
     rows = []
@@ -105,25 +119,35 @@ def main():
             with torch.no_grad():
                 for param, original in zip(model.parameters(), start):
                     param.copy_(original)
+                for buf, original in buffers+counters:
+                    buf.copy_(original)
             optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
             optimizer.load_state_dict(copy.deepcopy(state["optimizer"]))
             assert all(optimizer.state[p]["exp_avg"].shape == p.shape for p in model.parameters())
             current = pool[torch.randperm(len(pool), generator=rng)[:args.batch]]
             chosen = torch.randperm(len(replay["labels"]), generator=rng)[:args.batch]
-            x = torch.cat([images(dataset, current, angles[1]), replay["examples"][chosen]]).cuda()
-            y = torch.cat([dataset.targets[current], replay["labels"][chosen]]).long().cuda()
+            x = torch.cat([images(dataset, current, angles[args.task]), replay["examples"][chosen]]).to(args.device)
+            y = torch.cat([dataset.targets[current], replay["labels"][chosen]]).long().to(args.device)
             optimizer.zero_grad(set_to_none=True)
             model.train()
-            loss = F.cross_entropy(model(x), y) + model.aux_loss(balance_weight=.01)
+            loss = F.cross_entropy(model(x), y)
+            if args.backbone == "s1":
+                loss = loss + model.aux_loss(balance_weight=.01)
             loss.backward()
             optimizer.step()
             delta = [p.detach() - base for p, base in zip(model.parameters(), start)]
+            # Include the actual BatchNorm running-stat change in the CNN step.
+            db = [b.detach()-old_b for b,old_b in buffers]
+            def set_step(scale):
+                interpolate(model,start,delta,scale)
+                for (buf,old_b),change_b in zip(buffers,db):
+                    buf.copy_(old_b+scale*change_b)
             model.eval()
             # Only evaluate local probes along the candidate step before scoring the full step.
             h = args.epsilon
-            interpolate(model, start, delta, h)
+            set_step(h)
             plus = predict()
-            interpolate(model, start, delta, -h)
+            set_step(-h)
             minus = predict()
             rival = before.scatter(1, labels[:, None], -torch.inf).argmax(1)
             index = torch.arange(len(ids), device=labels.device)
@@ -134,7 +158,7 @@ def main():
             assert torch.isfinite(q).all() and (q <= forecast + 1e-5).all()
             ratio = -change / logits.clamp_min(1e-8)
             prob_forecast = probability + (gap(plus.softmax(1), labels) - gap(minus.softmax(1), labels)) / (2 * h)
-            interpolate(model, start, delta, 1)
+            set_step(1)
             after = predict()
             assert torch.isfinite(after).all() and torch.isfinite(forecast).all()
             flipped = after.argmax(1) != labels
