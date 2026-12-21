@@ -41,4 +41,4 @@ classical_cnn/  CNN cổ điển cùng cỡ (run_cnn.py, run_sweep.ps1, tong_hop
 docs/           CACH_DEM_THAM_SO.txt (cách đếm tham số), PSEUDOCODE_S1.txt (pseudocode, tiếng Anh)
 ```
 
-Các phiên bản cũ và toàn bộ thí nghiệm nằm ở các branch khác: `archive-all` chứa toàn bộ workspace, `archive-main-s1-v1` là main cũ.
+Các phiên bản cũ và toàn bộ thí nghiệm nằm ở các branch khác: `archive-all` chứa toàn bộ workspace, `archive-main-s1-v1` là main cũ. Kết quả đã lưu (log, CSV, JSON) nằm ở branch `results`.
