@@ -118,7 +118,7 @@ class TreeTrace:
                 for i in range(len(c))))
 
     def summarize_contributions(self, steps):
-        assert steps == len(self.contrib) == 24
+        assert steps == len(self.contrib) and steps > 10
         values = np.stack(self.contrib)
         totals = values.sum(0)
         if self.task == 1:
@@ -152,7 +152,7 @@ class TreeTrace:
                 append("groups.csv", "task tree group count net_C mean_C median_C positive_C negative_C",
                        [(self.task, tree, group, len(part), net.sum(), net.mean(),
                          np.median(net), pos.sum(), neg.sum())])
-        print(f"[CONTRIB] task={self.task} rows={values.size} held_steps=11-24", flush=True)
+        print(f"[CONTRIB] task={self.task} rows={values.size} held_steps=11-{steps}", flush=True)
 
     def write_step(self, task, step):
         with (OUT / "steps.csv").open("a", encoding="ascii") as f:
