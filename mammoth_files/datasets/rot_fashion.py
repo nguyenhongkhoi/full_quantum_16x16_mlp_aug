@@ -41,17 +41,23 @@ class RotatedFashion(rot_mnist.RotatedMNIST):
             assert self.args.validation == 10 and len(data) == 54000
             if os.environ["S1_TRACE"] == "15000":
                 rng = np.random.RandomState(self.args.seed)
-                idx = np.sort(np.concatenate([
+                # Same plan each time. Only the task slice changes.
+                plan = np.stack([
                     rng.choice(np.flatnonzero(np.asarray(data.targets) == c), 1500, replace=False)
-                    for c in range(10)]))
+                    for c in range(10)]).reshape(10, 20, 75).transpose(1, 0, 2).reshape(20, 750)
+                ids = np.asarray(data.indexes)[plan]
+                assert np.unique(ids).size == 15000
+                assert not np.intersect1d(ids, loaders[1].dataset.indexes).size
+                path = "logs/train_ids.csv"
+                if os.path.exists(path):
+                    assert np.array_equal(np.loadtxt(path, dtype=int, delimiter=","), ids)
+                else:
+                    np.savetxt(path, ids, fmt="%d", delimiter=",")
+                idx = plan[task]
                 for key in ("data", "targets", "indexes"):
                     setattr(data, key, getattr(data, key)[idx])
-            assert len(data) == int(os.environ["S1_TRACE"])
-            path = "logs/train_ids.csv"
-            if os.path.exists(path):
-                assert np.array_equal(np.loadtxt(path, dtype=int), data.indexes)
-            else:
-                np.savetxt(path, data.indexes, fmt="%d")
+                assert len(data) == 750 and len(loaders[0]) == 24
+                assert not loaders[0].drop_last
             print(f"[SUBSET] n={len(data)} batches={len(loaders[0])} val={len(loaders[1].dataset)}", flush=True)
         return loaders
 

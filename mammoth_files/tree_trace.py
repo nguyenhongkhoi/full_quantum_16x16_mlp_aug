@@ -112,7 +112,7 @@ class TreeTrace:
         self.path += abs(x - self.prev)
         self.prev = x
         self.write_step(self.task, step)
-        if step == 100:
+        if step == 10:
             self.snapshot(opt, step, "warm")
 
     def snapshot(self, opt, step, stage):
