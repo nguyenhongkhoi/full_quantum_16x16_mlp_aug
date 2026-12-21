@@ -1,10 +1,4 @@
-"""Đánh giá checkpoint đã chọn trên tập TEST chính thức của MNIST. Chỉ chạy MỘT lần, cho bản chốt cuối.
-
---mode chọn đầu ra (mặc định soft, đầu ra đã train). Chỉ chế độ này được tính; chọn chế độ trước khi chạy.
-Ghi thêm tỷ lệ top1 chọn mỗi cây theo từng lớp (không phải accuracy).
-
-  python .\\evaluate_test.py --checkpoint .\\runs\\moe_quantum\\model_best_val_acc.pt --mode soft --data-root .\\mnist_data
-"""
+"""Evaluate the selected S1 checkpoint on the official test split."""
 from __future__ import annotations
 
 import argparse
@@ -39,8 +33,6 @@ def main() -> None:
     state = torch.load(path, map_location="cpu", weights_only=False)
     model = build_model(dict(state["config"]["args"]))
     model.load_state_dict(state["model_state_dict"])
-    if model.fusion is not None and args.mode != "soft":
-        raise SystemExit("--expert-head fusion has only the soft output; use --mode soft")
     device = torch.device(args.device)
     model.to(device).eval()
     print(f"Loaded {path} (epoch {state.get('epoch')}); parameters {model.count_parameters()['total']}; "

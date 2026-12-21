@@ -140,59 +140,6 @@ class QuantumConvPoolBlock(nn.Module):
         return 0.5 * (survivors + survivors.conj().transpose(-1, -2))
 
 
-class QuantumMergeStage(nn.Module):
-    """Entangle final independent qubits without tracing any qubit out."""
-
-    def __init__(
-        self,
-        final_qubits: int = 4,
-        merge_rounds: int = 2,
-        real_only: bool = False,
-        init_scale: float = 1e-2,
-    ):
-        super().__init__()
-        if final_qubits < 1:
-            raise ValueError("final_qubits must be positive")
-        if merge_rounds < 0:
-            raise ValueError("merge_rounds must be non-negative")
-
-        self.final_qubits = final_qubits
-        self.merge_rounds = merge_rounds
-        self.pairs: List[List[Tuple[int, int]]] = []
-        self.rounds = nn.ModuleList()
-        for round_idx in range(merge_rounds):
-            start = round_idx % 2
-            pairs = [(i, i + 1) for i in range(start, final_qubits - 1, 2)]
-            self.pairs.append(pairs)
-            self.rounds.append(
-                nn.ModuleList(
-                    [LearnedUnitary2Q(init_scale=init_scale, real_only=real_only) for _ in pairs]
-                )
-            )
-
-    def forward(self, rho: torch.Tensor) -> torch.Tensor:
-        joint = _product_density(rho)
-        for round_pairs, round_gates in zip(self.pairs, self.rounds):
-            for (qubit_i, qubit_j), gate in zip(round_pairs, round_gates):
-                joint = apply_two_qubit_gate(joint, gate(), qubit_i, qubit_j, self.final_qubits)
-
-        trace = joint.diagonal(dim1=-2, dim2=-1).sum(dim=-1).real.clamp_min(1e-8)
-        joint = joint / trace[:, None, None]
-        return 0.5 * (joint + joint.conj().transpose(-1, -2))
-
-    def estimate_cost(self) -> Dict[str, int]:
-        merge_gates = sum(len(pairs) for pairs in self.pairs)
-        return {"merge_two_qubit_gates": merge_gates}
-
-
-class _IdentityJointStage(nn.Module):
-    def forward(self, rho: torch.Tensor) -> torch.Tensor:
-        return _product_density(rho)
-
-    def estimate_cost(self) -> Dict[str, int]:
-        return {}
-
-
 class StronglyEntanglingCore(nn.Module):
     """PennyLane-style StronglyEntanglingLayers over final qubits."""
 
@@ -270,8 +217,6 @@ class QuantumTNCore(nn.Module):
         final_qubits: int = 4,
         real_only: bool = False,
         init_scale: float = 1e-2,
-        merge_rounds: int = 2,
-        entangling_type: str = "strongly_entangling",
         n_layers: int | None = None,
     ):
         super().__init__()
@@ -286,54 +231,7 @@ class QuantumTNCore(nn.Module):
         self.blocks = nn.ModuleList(
             [QuantumConvPoolBlock(real_only=real_only, init_scale=init_scale) for _ in range(int(math.log2(ratio)))]
         )
-        self.entangling_type = entangling_type
-        if entangling_type == "none":
-            self.merge_stage = _IdentityJointStage()
-        elif entangling_type == "brickwall":
-            self.merge_stage = QuantumMergeStage(
-                final_qubits=final_qubits,
-                merge_rounds=merge_rounds,
-                real_only=real_only,
-                init_scale=init_scale,
-            )
-        elif entangling_type == "strongly_entangling":
-            self.merge_stage = StronglyEntanglingCore(
-                final_qubits=final_qubits,
-                n_layers=n_layers,
-                real_only=real_only,
-                init_scale=init_scale,
-            )
-        else:
-            raise ValueError(f"Unsupported entangling_type: {entangling_type}")
 
-    def forward(self, qubits: torch.Tensor) -> torch.Tensor:
-        if qubits.ndim != 3 or qubits.shape[-1] != 2:
-            raise ValueError("Expected encoded qubits with shape (batch, sites, 2)")
-        if qubits.shape[1] != self.input_sites:
-            raise ValueError(f"Expected {self.input_sites} sites, got {qubits.shape[1]}")
-
-        rho = _pure_to_density(qubits)
-        for block in self.blocks:
-            rho = block(rho)
-        return self.merge_stage(rho)
-
-    def count_parameters(self) -> int:
-        return sum(p.numel() for p in self.parameters() if p.requires_grad)
-
-    def estimate_cost(self) -> Dict[str, int]:
-        sites = self.input_sites
-        gates = 0
-        pair_contractions = 0
-        for _ in self.blocks:
-            pairs = sites // 2
-            gates += 2 * pairs
-            pair_contractions += pairs
-            sites //= 2
-        merge_cost = self.merge_stage.estimate_cost()
-        gates += merge_cost.get("merge_two_qubit_gates", 0)
-        gates += merge_cost.get("entangling_two_qubit_gates", 0)
-        return {
-            "two_qubit_gates": gates,
-            "pair_contractions": pair_contractions,
-            **merge_cost,
-        }
+        self.merge_stage = StronglyEntanglingCore(
+            final_qubits=final_qubits, n_layers=n_layers, real_only=real_only, init_scale=init_scale
+        )

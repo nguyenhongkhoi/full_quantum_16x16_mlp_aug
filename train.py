@@ -1,14 +1,4 @@
-"""Train encoder qconv4x3 + router (mixture of experts) + các cây level32 + head tuyến tính, MNIST tĩnh 16x16.
-
-Cùng điều kiện train với run 2c / L1 (chép từ qcnn_qconv4x3/train.py): split 50.000 / 10.000 theo --split-seed, aug
-xoay +/-5 độ dịch +/-0,05, Adam, ReduceLROnPlateau theo val loss, dừng sớm theo val loss, 50 epoch.
-Loss train = cross entropy (đầu ra soft) + loss phụ của router (--balance-weight, --entropy-weight).
-Val loss / val acc / chọn checkpoint dùng đầu ra soft. Mỗi epoch còn ghi: acc top1, uniform, từng cây, oracle
-(ít nhất một cây đúng), trung bình g và tỷ lệ được chọn top1 của từng cây, entropy của g.
-
-Đầu ra trong --out-dir: history.csv, config.json, summary.json, convergence.png, train_log.txt,
-model_best_val_acc.pt (MAX), model_best_val_loss.pt (CK), model_last.pt.
-"""
+"""Train S1 on MNIST or Fashion-MNIST."""
 from __future__ import annotations
 
 import argparse
@@ -28,7 +18,7 @@ from torch.utils.data import DataLoader
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from qcnn import ANSATZE, DEFAULT_OBS, EXPERT_HEADS, FRONT_READOUTS, MIXES, ROUTER_SOURCES, ROUTERS, build_model
+from qcnn import S1, build_model
 from qcnn.data import AUG_INTERPOLATION, DATASET_NAMES, make_loaders, seed_all
 from qcnn.evaluation import collect, summarize
 
@@ -109,56 +99,18 @@ def save_plot(history: list[dict], experts: int, out_path: Path) -> None:
     plt.close(fig)
 
 
-def add_model_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--front", default="qconv4x3",
-                        help="Encoder: qconv<L>[x<S>][h<H>][f] (quantum, e.g. qconv4x3), cnn<C>[p] / deep<C>[p] "
-                             "(classical), or none")
-    parser.add_argument("--front-readout", choices=FRONT_READOUTS, default="linear",
-                        help="linear: Linear(27, 2) per stage as in front.py (qconv4x3: 492); direct: no classical "
-                             "readout, the centre qubit itself goes on (qconv4x3: 324 circuit angles)")
-    parser.add_argument("--orders", nargs="+", default=["row", "column", "morton"],
-                        help="Scan order of each tree = one expert each (row, column, morton, morton_shift<N>, "
-                             "angle<D>); e.g. row row row for the same-scan ablation")
-    parser.add_argument("--side-level", type=int, default=32, help="Tree level whose Bloch vectors are read (0: none)")
-    parser.add_argument("--expert-head", choices=EXPERT_HEADS, default="linear",
-                        help="linear: Linear(372, 10) per tree (11,190); shared: one Linear for all trees (3,730); "
-                             "mlp: Linear(372, H) GELU Dropout Linear(H, 10) per tree; bloch8: Linear(24, 10) on X, Y, "
-                             "Z of the 8 final qubits (750); obs10: 10 fixed observables, scale + bias (60); "
-                             "fusion: the 2c MLP head (needs --router none; 11,948 with projection 10); nocorr: "
-                             "Linear(120, 10) (3,630); nocorr-z: Linear(56, 10), only <Z> of the side level (1,710); "
-                             "nocorr-shared: one Linear(120, 10) (1,210); nocorr-lowrank: rank --head-rank (r=4: 1,590); "
-                             "samebasis: Linear(204, 10), same-axis pairs XX/YY/ZZ only (6,150); zz: Linear(148, 10), "
-                             "ZZ pairs only (4,470)")
-    parser.add_argument("--head-rank", type=int, default=4, help="Rank r of --expert-head nocorr-lowrank")
-    parser.add_argument("--share-final", action="store_true",
-                        help="All trees share one final 8-qubit block (4 strongly-entangling layers); conv-pool "
-                             "stays per tree. Saves 2 x 640 free parameters with 3 trees")
-    parser.add_argument("--share-gates", action="store_true",
-                        help="Final 8-qubit block: each layer uses ONE 1-qubit unitary for all 8 qubits and ONE "
-                             "2-qubit unitary for all 8 ring pairs (20 instead of 160 free parameters per layer)")
-    parser.add_argument("--expert-hidden", type=int, default=16, help="H of --expert-head mlp")
-    parser.add_argument("--projection", type=int, default=10, help="Per-tree projection of --expert-head fusion")
-    parser.add_argument("--hidden", type=int, default=16, help="Fusion hidden size of --expert-head fusion")
-    parser.add_argument("--dropout", type=float, default=0.0, help="Dropout of --expert-head mlp / fusion")
-    parser.add_argument("--obs-terms", nargs="+", default=list(DEFAULT_OBS),
-                        help="--expert-head obs10: 10 Pauli observables of the 8 final qubits, e.g. Z0 ... Z7 X0 X4 "
-                             "or pairs like Z0Z1")
-    parser.add_argument("--router", choices=ROUTERS, default="quantum",
-                        help="none: uniform mean (= linhead L1); quantum: circuit; linear / mlp: classical")
-    parser.add_argument("--router-source", choices=ROUTER_SOURCES, default="encoder",
-                        help="encoder: router reads the encoder's theta, phi; pixels: the resized image, phi = 0")
-    parser.add_argument("--router-detach", action="store_true",
-                        help="Router gradients do not flow back into the encoder")
-    parser.add_argument("--router-grid", type=int, nargs=2, default=[4, 4], help="Pooling grid gh gw (cells)")
-    parser.add_argument("--router-qubits", type=int, default=8, help="Quantum router: qubits (cells %% Q == 0)")
-    parser.add_argument("--router-layers", type=int, default=1, help="Quantum router: trainable layers per upload")
-    parser.add_argument("--router-ansatz", choices=ANSATZE, default="se",
-                        help="se: learned 1- and 2-qubit unitaries (40Q per layer); rot: RZ RY RZ + CZ ring (3Q)")
-    parser.add_argument("--router-init-scale", type=float, default=0.01, help="Quantum router: initial gate scale")
-    parser.add_argument("--router-hidden", type=int, default=18, help="Router mlp hidden size (18: 651 parameters)")
-    parser.add_argument("--mix", choices=MIXES, default="logits",
-                        help="logits: sum g_e * logits_e; probs: log sum g_e softmax(logits_e)")
-    parser.add_argument("--gate-noise", type=float, default=0.0, help="Std of noise on router logits (training)")
+def add_model_arguments(parser):
+    """Accept the original explicit S1 flags and reject other architectures."""
+    for key, value in S1.items():
+        if isinstance(value, bool):
+            parser.set_defaults(**{key: value})
+            continue
+        options = dict(default=value)
+        if isinstance(value, list):
+            options.update(type=type(value[0]), nargs=len(value))
+        else:
+            options.update(type=type(value), choices=[value])
+        parser.add_argument("--" + key.replace("_", "-"), **options)
 
 
 def main() -> None:
@@ -204,20 +156,7 @@ def main() -> None:
     log("=" * 70)
     log(f"Device: {device} | Front end: {args.front} (readout {args.front_readout}) | Trees (experts): {args.orders} "
         f"| side_level={args.side_level}")
-    head_detail = {"mlp": f" (hidden {args.expert_hidden}, dropout {args.dropout})",
-                   "fusion": f" (projection {args.projection}, hidden {args.hidden}, dropout {args.dropout})",
-                   "obs10": f" ({' '.join(args.obs_terms)})",
-                   "nocorr-lowrank": f" (rank {args.head_rank})"}.get(args.expert_head, "")
-    if args.share_final:
-        log("Trees share ONE final 8-qubit block (--share-final)")
-    if args.share_gates:
-        log("Final 8-qubit block: one shared 1-qubit and one shared 2-qubit unitary per layer (--share-gates)")
-    log(f"Expert head: {args.expert_head}{head_detail}"
-        + (" (side level not measured)" if args.expert_head in ("bloch8", "obs10") else ""))
-    log(f"Router: {args.router} | source={args.router_source} detach={args.router_detach} grid={args.router_grid}"
-        + (f" qubits={args.router_qubits} layers/upload={args.router_layers} ansatz={args.router_ansatz} "
-           f"init={args.router_init_scale}" if args.router == "quantum" else "")
-        + (f" hidden={args.router_hidden}" if args.router == "mlp" else ""))
+    log(f"Expert head: {args.expert_head} | Router: {args.router}")
     log(f"Mix: {args.mix} | gate noise {args.gate_noise} | balance weight {args.balance_weight} | "
         f"entropy weight {args.entropy_weight} | router lr {args.router_lr or args.lr}")
     log(f"Augmentation: +/-{args.aug_degrees} deg, +/-{args.aug_translate} translate, {args.aug_interpolation}")
@@ -241,7 +180,7 @@ def main() -> None:
         json.dump(config, f, indent=2)
 
     train_loader, val_loader = make_loaders(args, device)
-    log(f"Loaded: 50,000 train images, 10,000 val images (batch size {args.batch_size})")
+    log(f"Loaded: {len(train_loader.dataset)} train images, {len(val_loader.dataset)} val images (batch size {args.batch_size})")
 
     if args.router_lr is not None and model.router is not None:
         router_ids = {id(parameter) for parameter in model.router.parameters()}

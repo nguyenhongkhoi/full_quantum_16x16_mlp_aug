@@ -20,6 +20,7 @@ IMAGE_SIZE = 16
 
 # name: (a, b); hidden = b. Counts are checked in test_model.py.
 PRESETS = {
+    "cnn14x20": (14, 20),
     "cnn1k": (4, 6),      # 934     (= earlier cnn1k)
     "cnn2k": (6, 9),      # 1,990   (= earlier cnn2k)
     "cnn3k": (8, 11),     # 2,988   (= earlier cnn3k, Mammoth cnn-3k)
@@ -31,7 +32,7 @@ PRESETS = {
     "cnn50k": (24, 49),   # 49,984
     "cnn85k": (32, 64),   # 85,258
 }
-EXPECTED = {"cnn1k": 934, "cnn2k": 1990, "cnn3k": 2988, "cnn5k": 5578, "cnn12k": 12070, "cnn17k": 17170,
+EXPECTED = {"cnn14x20": 9378, "cnn1k": 934, "cnn2k": 1990, "cnn3k": 2988, "cnn5k": 5578, "cnn12k": 12070, "cnn17k": 17170,
             "cnn19k": 19060, "cnn30k": 30726, "cnn50k": 49984, "cnn85k": 85258}
 
 
@@ -71,7 +72,7 @@ def resolve_widths(cfg: dict) -> tuple[int, int]:
     widths = cfg.get("widths")
     if widths:
         return int(widths[0]), int(widths[1])
-    preset = cfg.get("preset", "cnn5k")
+    preset = cfg.get("preset", "cnn14x20")
     if preset not in PRESETS:
         raise ValueError(f"Unknown preset {preset!r}; use one of {list(PRESETS)} or --widths a b")
     return PRESETS[preset]

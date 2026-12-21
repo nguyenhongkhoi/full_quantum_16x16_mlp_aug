@@ -1,10 +1,5 @@
-"""Re-upload variant of the tensor-network core (used by the best full-quantum setting).
+"""Re-upload the pooled input angles before the final eight-qubit stage."""
 
-After the conv/pool blocks, the mean RY angle of the input pixels that map to each of the
-final qubits is re-applied as a learned-scale RY rotation (``reupload_scale``, 8 params per
-branch, initialised to 0 so a warm-started checkpoint is reproduced exactly) before the
-merge stage. Copied verbatim from Stage 6/9 (scripts/run_stage9_diagnose.py).
-"""
 from __future__ import annotations
 
 import torch
@@ -47,17 +42,3 @@ class ReuploadQuantumTNCore(QuantumTNCore):
         gate = torch.stack((torch.stack((c, -s), -1), torch.stack((s, c), -1)), -2).to(rho.dtype)
         rho = gate @ rho @ gate.conj().transpose(-1, -2)
         return self.merge_stage(rho), kept
-
-
-def add_reupload(model, *, input_sites, final_qubits, init_scale, merge_rounds, entangling_type, n_layers):
-    """Swap every branch's tn_core of a FullQuantumQCNN for a ReuploadQuantumTNCore."""
-    def make_core():
-        return ReuploadQuantumTNCore(
-            input_sites=input_sites, final_qubits=final_qubits, init_scale=init_scale,
-            merge_rounds=merge_rounds, entangling_type=entangling_type, n_layers=n_layers,
-        )
-
-    model.tn_core = make_core()
-    for branch in model.extra_branches:
-        branch["tn_core"] = make_core()
-    return model

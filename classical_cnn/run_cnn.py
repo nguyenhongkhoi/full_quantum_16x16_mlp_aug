@@ -1,10 +1,4 @@
-"""Train a classical CNN baseline (models.py) on static MNIST or Fashion-MNIST 16x16 (--dataset).
-
-Data, split, augmentation, optimizer, LR schedule, early stopping, checkpoints and outputs (history.csv,
-config.json, summary.json, convergence.png, model_best_val_acc.pt, model_best_val_loss.pt, model_last.pt) are
-the same as full_quantum_16x16_level32_qconv/run_level32_front.py, so the numbers compare directly with the QCNN
-runs. Only the model differs.
-"""
+"""Train SmallCNN on the same split and augmentation as S1."""
 from __future__ import annotations
 
 import argparse
@@ -161,7 +155,7 @@ def main() -> None:
     parser.add_argument("--aug-translate", type=float, default=0.05)
     parser.add_argument("--aug-interpolation", choices=list(AUG_INTERPOLATION), default="bilinear")
     # Model
-    parser.add_argument("--preset", choices=list(PRESETS), default="cnn5k", help="Size preset (see models.py)")
+    parser.add_argument("--preset", choices=list(PRESETS), default="cnn14x20", help="Size preset (see models.py)")
     parser.add_argument("--widths", type=int, nargs=2, default=None, help="Conv widths a b; overrides --preset")
     parser.add_argument("--hidden", type=int, default=None, help="Hidden size of the head (default: b)")
     parser.add_argument("--dropout", type=float, default=0.0, help="Dropout after the hidden ReLU (0: none)")

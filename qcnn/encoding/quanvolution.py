@@ -1,34 +1,7 @@
-"""Front ends that rewrite the 16x16 pixel values before they are encoded as qubits.
-
-The circuit still gets 256 qubits, one per pixel, in the same scan orders. The front end only changes the state
-given to each pixel's qubit, computed from a window of the 16x16 image around it. It is shared by the three trees.
-
-Classical modes (all convs 3x3, padding 1), ClassicalFront:
-    none      no front end; the model is level32.
-    conv1     Conv2d(1, 1): 10 parameters.
-    cnn<C>    x + Conv(C->1)(GELU(Conv(1->C)(x))): 19*C + 1 parameters (cnn4: 77, cnn8: 153). Window 5x5.
-    cnn<C>p   as cnn<C>, with a second output channel phi: 28C + 2 (cnn8p: 226). Window 5x5.
-    deep<C>   x + Conv(C->1)(GELU(Conv(C->C)(GELU(Conv(1->C)(x))))): 9C^2 + 20C + 1 (deep12: 1.537). Window 7x7.
-    deep<C>p  as deep<C>, with a second output channel phi: each qubit is RZ(pi * phi) RY(pi * theta)|0>, so the
-              encoder sets the full Bloch direction of every qubit, not only its RY angle. 9C^2 + 29C + 2
-              (deep12p: 1.646).
-
-Quantum modes (mammoth_qconv_front and full_quantum_16x16_level32_qconv, 2026-11-13), QuantumFront:
-    qconv<L>[x<S>][h<H>][f]  S stages (default 1) of a small 9-qubit circuit with L layers on the 3x3 window around
-              each pixel, measured, then a Linear(27, 2) per pixel. Window (2S+1)x(2S+1). Trainable parameters per
-              stage 27L + 56 (qconv2x2: 220). With "f" the circuit angles are frozen at their random start (a
-              buffer), only the readout learns (qconv2x2f: 112).
-              With h<H> (2026-11-14) the readout is Linear(27, H) GELU Linear(H, 2) instead: 27L + 30H + 2 per
-              stage (qconv2x2h16: 1,072). Without h the module and its random draws are exactly as before.
-
-Every mode starts as the identity (the last conv / Linear starts at 0; conv1 starts as centre weight 1), and phi
-starts at 0, so the model starts with the same outputs as level32. Its creation runs under a forked CPU random state,
-so the rest of the model gets the same initial values, and training draws the same random numbers, as without it.
-"""
+"""Three 9-qubit quanvolution stages with residual angle updates."""
 from __future__ import annotations
 
 import math
-import re
 from typing import Optional
 
 import torch
@@ -39,91 +12,11 @@ from torch.utils.checkpoint import checkpoint
 from ..layers.gates import apply_one_qubit, bloch_of_qubits, cis, cz_signs, grid_edges, rotation_matrices
 
 
-def parse_front(mode: str) -> tuple[str, int, bool]:
-    """Classical mode -> (kind, channels, has_phase)."""
-    if mode in ("none", "conv1"):
-        return mode, 0, False
-    for kind in ("cnn", "deep"):
-        if mode.startswith(kind):
-            rest = mode[len(kind):]
-            phase = rest.endswith("p")
-            rest = rest[:-1] if phase else rest
-            if rest.isdigit() and int(rest) > 0:
-                return kind, int(rest), phase
-    raise ValueError(f"Unknown front end {mode!r}; use none, conv1, cnn<C>[p], deep<C>[p] or qconv<L>[x<S>][h<H>][f]")
-
-
-def parse_qconv(mode: str) -> Optional[tuple[int, int, bool, int]]:
-    """qconv<L>[x<S>][h<H>][f] -> (layers, stages, frozen, hidden); hidden 0 = plain Linear(27, 2) readout.
-    None if mode is not a quantum front end."""
-    match = re.fullmatch(r"qconv(\d+)(?:x(\d+))?(?:h(\d+))?(f?)", mode)
-    if match is None:
-        return None
-    layers, stages, hidden = int(match.group(1)), int(match.group(2) or 1), int(match.group(3) or 0)
-    if layers < 1 or stages < 1:
-        raise ValueError(f"{mode!r}: layers and stages must be at least 1")
-    if match.group(3) is not None and hidden < 1:
-        raise ValueError(f"{mode!r}: the readout hidden size must be at least 1")
-    return layers, stages, match.group(4) == "f", hidden
-
-
-def front_has_phase(mode: str) -> bool:
-    """Whether the front end also outputs phi."""
-    return parse_qconv(mode) is not None or parse_front(mode)[2]
-
-
 def front_circuit_parameters(front: Optional[nn.Module]) -> int:
     """Trainable circuit angles of a QuantumFront (its Linear readouts are classical); 0 for other front ends."""
     if not isinstance(front, QuantumFront):
         return 0
     return sum(stage.angles.numel() for stage in front.stages if isinstance(stage.angles, nn.Parameter))
-
-
-def make_front(mode: str, height: int, width: int) -> nn.Module:
-    if parse_qconv(mode) is not None:
-        return QuantumFront(mode, height, width)
-    return ClassicalFront(mode, height, width)
-
-
-class ClassicalFront(nn.Module):
-    def __init__(self, mode: str, height: int, width: int):
-        super().__init__()
-        kind, channels, phase = parse_front(mode)
-        if kind == "none":
-            raise ValueError("ClassicalFront needs a mode other than none")
-        self.mode, self.height, self.width, self.phase = mode, height, width, phase
-        # The model is built on the CPU, so only the CPU random state is drawn from; it is restored afterwards.
-        # Do not call torch.manual_seed here: it would also reset the CUDA state, which fork_rng does not restore.
-        with torch.random.fork_rng(devices=[]):
-            if kind == "conv1":
-                self.net = nn.Conv2d(1, 1, 3, padding=1)
-                with torch.no_grad():
-                    self.net.weight.zero_()
-                    self.net.weight[0, 0, 1, 1] = 1.0
-                    self.net.bias.zero_()
-                self.residual = False
-                return
-            last = nn.Conv2d(channels, 2 if phase else 1, 3, padding=1)
-            with torch.no_grad():
-                last.weight.zero_()
-                last.bias.zero_()
-            layers = [nn.Conv2d(1, channels, 3, padding=1), nn.GELU()]
-            if kind == "deep":
-                layers += [nn.Conv2d(channels, channels, 3, padding=1), nn.GELU()]
-            self.net = nn.Sequential(*layers, last)
-            self.residual = True
-
-    def forward(self, values: torch.Tensor) -> tuple[torch.Tensor, Optional[torch.Tensor]]:
-        """(batch, H*W) row-major pixel values -> (theta, phi), each (batch, H*W); phi is None without phase.
-
-        theta is not clamped: RY takes any angle."""
-        grid = values.reshape(-1, 1, self.height, self.width)
-        out = self.net(grid)
-        theta = out[:, :1]
-        if self.residual:
-            theta = grid + theta
-        phi = out[:, 1].flatten(start_dim=1) if self.phase else None
-        return theta.flatten(start_dim=1), phi
 
 
 PATCH_QUBITS = 9  # the 3x3 window, row-major; qubit 0 is the most significant bit of the state index
@@ -135,21 +28,12 @@ class QuantumConvStage(nn.Module):
     Each window qubit starts as RZ(pi phi) RY(pi theta)|0> of its pixel (outside the image: |0>). Then L layers,
     each: one rotation RZ RY RZ per qubit (own angles), then CZ on the 12 grid edges. X, Y, Z of all 9 qubits
     (27 values, exact) go through a Linear(27, 2) that starts at 0: theta += out[0], phi += out[1].
-    hidden > 0: the readout is Linear(27, hidden) GELU Linear(hidden, 2), the last layer starting at 0.
     """
 
-    def __init__(self, layers: int, frozen: bool, hidden: int = 0):
+    def __init__(self):
         super().__init__()
-        angles = torch.empty(layers, PATCH_QUBITS, 3).uniform_(-math.pi, math.pi)
-        if frozen:
-            self.register_buffer("angles", angles)
-        else:
-            self.angles = nn.Parameter(angles)
-        if hidden:
-            self.readout = nn.Sequential(nn.Linear(3 * PATCH_QUBITS, hidden), nn.GELU(), nn.Linear(hidden, 2))
-            last = self.readout[-1]
-        else:
-            self.readout = last = nn.Linear(3 * PATCH_QUBITS, 2)
+        self.angles = nn.Parameter(torch.empty(4, PATCH_QUBITS, 3).uniform_(-math.pi, math.pi))
+        self.readout = last = nn.Linear(3 * PATCH_QUBITS, 2)
         with torch.no_grad():
             last.weight.zero_()
             last.bias.zero_()
@@ -184,16 +68,12 @@ class QuantumConvStage(nn.Module):
 
 
 class QuantumFront(nn.Module):
-    """S QuantumConvStage in a row; the first gets the pixel values as theta and phi = 0."""
 
-    def __init__(self, mode: str, height: int, width: int):
+    def __init__(self, height, width):
         super().__init__()
-        layers, stages, frozen, hidden = parse_qconv(mode)
-        self.mode, self.height, self.width, self.phase = mode, height, width, True
-        self.layers, self.frozen, self.hidden = layers, frozen, hidden
-        # Same as ClassicalFront: draw only from a forked CPU random state.
+        self.height, self.width = height, width
         with torch.random.fork_rng(devices=[]):
-            self.stages = nn.ModuleList([QuantumConvStage(layers, frozen, hidden) for _ in range(stages)])
+            self.stages = nn.ModuleList([QuantumConvStage() for _ in range(3)])
 
     def forward(self, values: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         theta, phi = values, torch.zeros_like(values)

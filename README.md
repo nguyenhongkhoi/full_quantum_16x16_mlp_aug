@@ -1,44 +1,28 @@
-# Quantum-Routed Mixture of Scan-Order QCNN Experts (S1)
+# S1 và SmallCNN
 
-Phân loại ảnh 16×16 (MNIST, Fashion-MNIST) bằng QCNN tensor network với router lượng tử. Repo có kèm CNN cổ điển cùng cỡ để so sánh.
+Hai mô hình phân loại MNIST và Fashion-MNIST trên ảnh xám 16×16.
 
-**Kiến trúc S1:**
-1. Encoder là quanvolution `qconv4x3`: 3 tầng, cửa sổ 3×3 trên 9 qubit, 4 lớp RZRYRZ + CZ. Encoder sinh góc mã hóa θ, φ cho từng pixel.
-2. 3 cây QCNN level32 quét ảnh theo 3 thứ tự: hàng, cột, Morton. Mỗi cây gồm 5 tầng conv-pool dùng chung cổng và khối 8 qubit ở gốc.
-3. Mỗi cây có head `Linear(204,10)`, nhận 24 giá trị Bloch, 84 tương quan cùng trục và 96 giá trị đo ở tầng 32.
-4. Router lượng tử 8 qubit tính trọng số softmax g, rồi trộn logit các cây: Σ gₑ·ℓₑ.
+| Mô hình | Cấu hình mặc định | Tham số |
+|---|---|---:|
+| [S1](qcnn/moe/model.py) | Encoder qconv4x3, ba cây row, column, Morton, head samebasis và router lượng tử | 9.389 FREE |
+| [SmallCNN](classical_cnn/models.py) | Hai khối tích chập, độ rộng 14 và 20 | 9.378 |
 
-| Model | Tham số FREE | MNIST MAX val | Fashion-MNIST |
-|---|---:|---:|---|
-| **S1** (bản chính) | 9.389 | 99,10 | chưa chạy |
-| G1 = S1 + `--share-gates` | 7.709 | 98,88 | chưa chạy |
-| CNN cùng cỡ (`--widths 14 20`) | 9.378 | chưa chạy | chưa chạy |
+S1 lưu 12.109 số thực. Quy ước [FREE](qcnn/layers/counting.py) tính d² bậc tự do cho mỗi cổng U(d).
 
-Mọi run dùng seed 0, aug (xoay ±5°, dịch ±0,05) và dropout 0. Số tham số đếm theo cách FREE: unitary 2 qubit có 16 bậc tự do, 1 qubit có 4; cách đếm chi tiết ở `docs/CACH_DEM_THAM_SO.txt`.
+## Huấn luyện
 
-**Cấu trúc:**
-```
-train.py            train QCNN (python train.py --help: mọi tùy chọn, --dataset mnist|fashion)
-evaluate_test.py    test chính thức (chỉ một lần cho bản chốt)
-analyze_routing.py  phân tích router trên validation
-test_model.py       kiểm tra số tham số, so mạch với mô phỏng ma trận đầy đủ
-plot_all.py         vẽ mọi biểu đồ so sánh (PNG + PDF vector) -> xem plot.md
-smoke_test.ps1      smoke test vài phút (--limit-samples) trước khi train thật
-command.txt         lệnh cài đặt và toàn bộ lệnh chạy
-requirements.txt    torch CUDA 12.6
-qcnn/
-  layers/     unitary.py (unitary học được), gates.py (cổng statevector), pauli.py (đặc trưng Pauli),
-              density.py (Bloch <-> ma trận mật độ), counting.py (đếm tham số FREE)
-  encoding/   preprocessing.py (28x28 -> 16x16), angle.py (mã hóa góc), quanvolution.py (encoder qconv),
-              quanvolution_direct.py (encoder không readout cổ điển)
-  core/       tn_core.py (cây QCNN: conv-pool, khối 8 qubit strongly entangling), reupload.py (re-upload),
-              scan.py (thứ tự quét row / column / morton)
-  moe/        heads.py (head mỗi cây: samebasis, nocorr, ...), router.py (router lượng tử / cổ điển),
-              model.py (MoEQCNN: ghép encoder + cây + head + router)
-  data.py     MNIST / Fashion-MNIST, split 50k/10k, augmentation
-  evaluation.py  gom logit mọi chế độ suy luận, tóm tắt
-classical_cnn/  CNN cổ điển cùng cỡ (run_cnn.py, run_sweep.ps1, tong_hop.py, evaluate_test.py)
-docs/           CACH_DEM_THAM_SO.txt (cách đếm tham số), PSEUDOCODE_S1.txt (pseudocode, tiếng Anh)
+Chạy từ thư mục gốc trong venv của dự án. Tệp requirements.txt dùng PyTorch CUDA 12.6.
+
+```powershell
+python -m pip install -r requirements.txt
+python train.py --dataset fashion --data-root ./mnist_data --device cuda --batch-size 64 --epochs 50 --lr 0.001 --patience 10 --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --balance-weight 0.01 --entropy-weight 0 --out-dir ./runs/s1_fashion
+python classical_cnn/run_cnn.py --dataset fashion --data-root ./mnist_data --device cuda --widths 14 20 --dropout 0 --batch-size 64 --epochs 50 --lr 0.001 --patience 10 --seed 0 --split-seed 20260911 --aug-degrees 5 --aug-translate 0.05 --out-dir ./runs/cnn_fashion
 ```
 
-Các phiên bản cũ và toàn bộ thí nghiệm nằm ở các branch khác: `archive-all` chứa toàn bộ workspace, `archive-main-s1-v1` là main cũ. Kết quả đã lưu (log, CSV, JSON) nằm ở branch `results`.
+Để dùng MNIST, đổi `--dataset fashion` thành `--dataset mnist` và đặt thư mục đầu ra mới. Hai chương trình dùng cùng cách chia 50.000 ảnh train và 10.000 ảnh validation.
+
+## Kiểm tra và đánh giá
+
+- [test_model.py](test_model.py) và [classical_cnn/test_model.py](classical_cnn/test_model.py) kiểm tra mô hình bằng đầu vào giả lập.
+- Theo dõi `history.csv` và `summary.json`. Chọn checkpoint theo validation. Tệp `model_best_val_acc.pt` lưu mốc accuracy cao nhất, còn `model_best_val_loss.pt` lưu mốc loss thấp nhất.
+- Chỉ đánh giá tập test chính thức một lần cho bản chốt. Dùng [evaluate_test.py](evaluate_test.py) cho S1 hoặc [classical_cnn/evaluate_test.py](classical_cnn/evaluate_test.py) cho SmallCNN, truyền `--checkpoint` và `--data-root`.
