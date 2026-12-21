@@ -1,4 +1,7 @@
-"""Pretrained S1 (CIFAR-10) then ten CIFAR-100 tasks: 500 new + 1000 replay images, 70 epochs.
+"""Pretrained S1, then tasks of 500 new + 1000 replay images, 70 epochs each.
+
+cifar: CIFAR-10 checkpoint, ten CIFAR-100 class increments. fashion: Fashion-MNIST checkpoint, rotated
+Fashion-MNIST (same angles as fashion_full.py), labels fixed, small affine augmentation instead of crop/flip.
 
 Recipe of later tasks in weight-space-consolidation 026c54e (models/wsc.py): SGD lr 0.1, momentum 0.9,
 weight decay 2e-4, milestones 30/50, gamma 0.1, batch 128, crop + flip + brightness, last epoch kept.
@@ -16,6 +19,7 @@ import torch
 from torch import nn
 from torch.utils.data import ConcatDataset, DataLoader, Subset
 from torchvision import datasets, transforms as T
+from torchvision.transforms.functional import rotate
 
 from qcnn.moe.model import MoEQCNN
 from tree_trace import coordinates
@@ -24,8 +28,8 @@ NEW, REPLAY, VAL, PROBE = 50, 1000, 20, 10  # per class, total, per class, per c
 MICRO = 64  # two micro-batches make one batch of 128
 
 
-def plan(a):
-    """Yield task, datasets indices. Label 0-9 is CIFAR-10, 10-109 the shuffled CIFAR-100 classes."""
+def cifar_plan(a):
+    """Tasks as sample indices. Label 0-9 is CIFAR-10, 10-109 the shuffled CIFAR-100 classes."""
     cfg = json.loads((a.wsc / 'exps/wsc_memory/wsc_400.json').read_text())
     assert (cfg['dataset'], cfg['shuffle'], cfg['init_cls'], cfg['increment'], cfg['seed'][0]) == (
         'cifar100', True, 10, 10, 1993)
@@ -62,20 +66,54 @@ def plan(a):
         quota = np.full(seen, REPLAY // seen)
         quota[rng.permutation(seen)[:REPLAY % seen]] += 1
         replay = np.concatenate([rng.choice(pool[y[pool] == c], n, replace=False) for c, n in enumerate(quota)])
-    return raw, y, tasks
+    return (lambda i: raw[int(i)][0]), y, y // 10, tasks
 
 
-def tensors(raw, y, ids):
+def fashion_plan(a):
+    """Sample index = domain * 60000 + train index; domain 0 is upright, seen by the checkpoint."""
+    ds = datasets.FashionMNIST(a.old, train=True, download=False)
+    label = np.asarray(ds.targets)
+    n = len(label)
+    order = torch.randperm(n, generator=torch.Generator().manual_seed(20260911)).numpy()
+    va, tr = order[:10000], order[10000:]
+    rng = np.random.RandomState(a.seed)
+    angles = [0.] + np.random.RandomState(a.seed).uniform(0, 180, 20).tolist()
+    held = np.stack([rng.choice(va[label[va] == c], VAL + PROBE, replace=False) for c in range(10)])
+    per = REPLAY // 10
+    draw = np.stack([rng.choice(tr[label[tr] == c], per + 20 * NEW, replace=False) for c in range(10)])
+    memory, tasks = [draw[:, :per]], []
+    for d in range(1, 21):
+        blocks = memory + [draw[:, per + NEW * (d - 1):per + NEW * d]]
+        replay = np.concatenate([b.flatten() + j * n for j, b in enumerate(memory)])
+        pool = np.concatenate([blocks[-1].flatten() + d * n, replay])
+        val = np.concatenate([held[:, :VAL].flatten() + j * n for j in range(d + 1)])
+        probe = np.concatenate([held[:, VAL:].flatten() + j * n for j in range(d + 1)])
+        assert len(np.unique(pool % n)) == 1500 and not np.intersect1d(pool % n, va).size
+        assert (np.bincount(label[pool % n]) == 150).all()
+        tasks.append((d + 1, pool, val, rng.choice(probe, MICRO, replace=False)))
+        k = d + 1
+        memory = [b[:, :per // k + int(j < per % k)] for j, b in enumerate(blocks)]
+        assert sum(b.size for b in memory) == REPLAY
+    print('[ANGLES]', [round(x, 2) for x in angles])
+    ids = np.arange(21 * n)
+    return (lambda i: rotate(ds[int(i) % n][0], angles[int(i) // n])), np.tile(label, 21), ids // n, tasks
+
+
+def tensors(image, y, ids):
     tf = T.Compose([T.Grayscale(), T.ToTensor()])
-    return torch.stack([tf(raw[int(i)][0]) for i in ids]).cuda(), torch.tensor(y[ids]).cuda()
+    return torch.stack([tf(image(i)) for i in ids]).cuda(), torch.tensor(y[ids]).cuda()
 
 
 class Trained(torch.utils.data.Dataset):
     tf = T.Compose([T.RandomCrop(32, padding=4), T.RandomHorizontalFlip(), T.ColorJitter(brightness=63 / 255),
                     T.Grayscale(), T.ToTensor()])
+    affine = T.Compose([T.RandomAffine(5, translate=(.05, .05), interpolation=T.InterpolationMode.BILINEAR),
+                        T.ToTensor()])
 
-    def __init__(self, raw, y, ids):
-        self.images, self.y = [raw[int(i)][0] for i in ids], y[ids]
+    def __init__(self, image, y, ids, fashion):
+        self.images, self.y = [image(i) for i in ids], y[ids]
+        if fashion:
+            self.tf = self.affine
 
     def __len__(self):
         return len(self.y)
@@ -102,33 +140,34 @@ def backward(model, x, y):
 
 
 @torch.no_grad()
-def validate(model, x, y, task):
+def validate(model, x, y, group, task):
     model.eval()
     z = torch.cat([model(b) for b in x.split(200)])
     ce = nn.functional.cross_entropy(z, y, reduction='none')
-    hit, old = (z.argmax(1) == y).float(), y < 10 * (task - 1)
-    by_task = [hit[y // 10 == j].mean().item() for j in range(task)]
+    hit, old = (z.argmax(1) == y).float(), group < task - 1
+    by_task = [hit[group == j].mean().item() for j in range(task)]
     assert torch.isfinite(ce).all()
     return [v.item() for v in (ce.mean(), hit.mean(), hit[old].mean(), hit[~old].mean())], by_task
 
 
-def run_task(model, a, raw, y, spec, epochs):
+def run_task(model, a, image, y, group, spec, epochs):
     task, pool, val, probe = spec
     out = Path(f'logs/task_{task:02}')
     out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(a.seed + task)
     np.random.seed(a.seed + task)
     with torch.no_grad():
-        for head in model.projections:
+        for head in model.projections if a.dataset == 'cifar' else ():
             old, n = head.linear, 10 * (task - 1)
             assert old.weight.shape == (n, 204)
             head.linear = nn.Linear(204, n + 10).to(old.weight.device)
             head.linear.weight[:n].copy_(old.weight)
             head.linear.bias[:n].copy_(old.bias)
     model.cuda()
-    loader = DataLoader(Trained(raw, y, pool), 128, shuffle=True)
-    vx, vy = tensors(raw, y, val)
-    px, py = tensors(raw, y, probe)
+    loader = DataLoader(Trained(image, y, pool, a.dataset == 'fashion'), 128, shuffle=True)
+    vx, vy = tensors(image, y, val)
+    vg = torch.tensor(group[val]).cuda()
+    px, py = tensors(image, y, probe)
     named = [(k, p) for k, p in model.named_parameters() if not k.startswith('projections')]
     ps = [p for _, p in named]
     opt = torch.optim.SGD(model.parameters(), lr=a.lr, momentum=.9, weight_decay=2e-4)
@@ -136,7 +175,7 @@ def run_task(model, a, raw, y, spec, epochs):
     x0 = flat(ps)
     m, v, t = torch.zeros_like(x0), torch.zeros_like(x0), 0
     log = {k: [] for k in ('value', 'path', 'rms_g', 'score', 'c_train', 'c_probe')}
-    rows, start = [], validate(model, vx, vy, task)
+    rows, start = [], validate(model, vx, vy, vg, task)
     rows.append([0, 0, '', '', *start[0], *start[1]])
     print('[VAL]', task, 0, start[0], flush=True)
     for epoch in range(1, epochs + 1):
@@ -166,7 +205,7 @@ def run_task(model, a, raw, y, spec, epochs):
                          score=m / (1 - .9 ** t) * v / (1 - .999 ** t)).items():
             assert torch.isfinite(q).all()
             log[k].append(q.cpu().numpy())
-        res, by_task = validate(model, vx, vy, task)
+        res, by_task = validate(model, vx, vy, vg, task)
         rows.append([epoch, lr, loss / len(pool), hits / len(pool), *res, *by_task])
         with (out / 'epochs.csv').open('w', newline='') as f:
             csv.writer(f).writerows([['epoch', 'lr', 'train_ce', 'train_acc', 'val_ce', 'val_acc', 'old_acc',
@@ -183,8 +222,11 @@ def run_task(model, a, raw, y, spec, epochs):
 
 def main():
     p = argparse.ArgumentParser()
-    for key in ('old', 'new', 'checkpoint', 'wsc'):
+    p.add_argument('--dataset', choices=('cifar', 'fashion'), required=True)
+    for key in ('old', 'checkpoint'):
         p.add_argument('--' + key, required=True, type=Path)
+    for key in ('new', 'wsc'):  # cifar only
+        p.add_argument('--' + key, type=Path)
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--lr', type=float, default=.1)
     p.add_argument('--epochs', type=int, default=70)
@@ -192,12 +234,13 @@ def main():
     a = p.parse_args()
     ck = torch.load(a.checkpoint, map_location='cpu', weights_only=True)
     cfg = ck['config']['args']
-    assert (cfg['dataset'], cfg['split_seed'], ck['epoch']) == ('cifar10', 20260911, 48)
+    assert (cfg['dataset'], cfg['split_seed'], ck['epoch']) == (
+        ('cifar10', 20260911, 48) if a.dataset == 'cifar' else ('fashion', 20260911, 68))
     print('[TASK1]', ck['epoch'], ck['val_acc'], ck['val_loss'])
     model = MoEQCNN(num_classes=10, front='qconv4x3', orders=('row', 'column', 'morton'), expert_head='samebasis',
                     side_level=32, router='quantum', mix='logits', dropout=0.)
     model.load_state_dict(ck['model_state_dict'], strict=True)
-    raw, y, tasks = plan(a)
+    image, y, group, tasks = (cifar_plan if a.dataset == 'cifar' else fashion_plan)(a)
     Path('logs').mkdir(exist_ok=True)
     keys = []
     for k, q in model.named_parameters():
@@ -211,10 +254,10 @@ def main():
                                  *([i, *row] for i, row in enumerate(cores + [[k[0], *[''] * 6][:7] for k in keys]))])
     with open('logs/split.csv', 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['task', 'role', 'index', 'label'])
+        w.writerow(['task', 'role', 'index', 'group', 'label'])
         for task, pool, val, probe in tasks:
             for role, ids in (('new', pool[:500]), ('replay', pool[500:]), ('validation', val), ('probe', probe)):
-                w.writerows((task, role, i, y[i]) for i in ids)
+                w.writerows((task, role, i, group[i], y[i]) for i in ids)
     for spec in tasks[:a.tasks]:
         done = Path(f'logs/task_{spec[0]:02}/last.pt')
         if done.exists():
@@ -224,7 +267,7 @@ def main():
             model.load_state_dict(state, strict=True)
             print('[RESUME] finished task', spec[0])
             continue
-        run_task(model, a, raw, y, spec, a.epochs)
+        run_task(model, a, image, y, group, spec, a.epochs)
     print('ALL_DONE')
 
 
