@@ -20,7 +20,7 @@ try {
     $env:OMP_NUM_THREADS = '2'
     $env:MKL_NUM_THREADS = '2'
     $prepare = Join-Path $PSScriptRoot 'mammoth_files\prepare_transfer.py'
-    $shared = Join-Path (Split-Path $Run) 's1_c100_600\data'
+    $shared = Join-Path (Split-Path $Run) 's1_transfer_48\data'
     $checkpoint = Join-Path $TaskOne 'runs\cifar10_S1_samebasis\model_best_val_loss.pt'
     if (!(Test-Path $checkpoint)) {throw 'Missing checkpoint'}
     function Invoke-CifarPhase([string]$Phase, [string]$Options) {
@@ -40,7 +40,7 @@ try {
     if (!(Select-String -Quiet -Path prepare.log -Pattern '^PREPARED$')) {throw 'Invalid split'}
     Set-Content status.txt 'WAIT_GPU'
     $source = Get-Content source.txt
-    $opts = "-u ""$script"" --old ""$TaskOne\mnist_data"" --new ""$source"" --checkpoint ""$checkpoint"" --wsc ""$Wsc"" --seed 0 --lr 0.001 --batch-size 32 --epochs 20 --patience 4"
+    $opts = "-u ""$script"" --old ""$TaskOne\mnist_data"" --new ""$source"" --checkpoint ""$checkpoint"" --wsc ""$Wsc"" --seed 0 --lr 0.001 --batch-size 32 --epochs 20"
     $quiet = 0
     $deadline = (Get-Date).AddDays(3)
     while ($quiet -lt 2) {
@@ -63,7 +63,10 @@ try {
     Set-Content status.txt 'TRAIN'
     Invoke-CifarPhase 'train' $opts
     if (!(Select-String -Quiet -Path train.log -Pattern '^ALL_DONE$')) {throw 'Incomplete training'}
-    if ((Import-Csv logs\trend.csv).Count -lt 3) {throw 'Missing trend'}
+    foreach ($t in 2..11) {
+        $dir = 'logs\task_{0:D2}' -f $t
+        if ((Import-Csv "$dir\trend.csv").Count -ne 60 -or (Import-Csv "$dir\loss.csv").Count -ne 380 -or !(Test-Path "$dir\selection.csv")) {throw 'Missing output'}
+    }
     Set-Content status.txt 'DONE'
     Set-Content launcher.exit 0 -Encoding Ascii
 } catch {

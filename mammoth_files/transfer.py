@@ -1,4 +1,4 @@
-"""S1 task 2. TreeTrace windows are epochs of this single transfer task."""
+"""S1 Class-IL tasks 2..11. Keep the best validation checkpoint per task."""
 import argparse
 import json
 import subprocess
@@ -13,7 +13,8 @@ from torch import nn
 from torch.utils.data import DataLoader, ConcatDataset, Subset
 from torchvision import datasets, transforms as T
 
-from cifar100_s1 import UPSTREAM, MoEQCNN, TreeTrace, append
+import tree_trace
+from cifar100_s1 import buffer_after, UPSTREAM, MoEQCNN, TreeTrace, append
 
 
 def data(a):
@@ -23,57 +24,72 @@ def data(a):
     assert subprocess.check_output(['git','-C',str(a.wsc),'rev-parse','HEAD'], text=True).strip() == UPSTREAM
     config = json.loads((a.wsc / 'exps/wsc_memory/wsc_400.json').read_text())
     assert config['shuffle'] and config['init_cls'] == 10 and config['seed'][0] == 1993
-    classes = np.random.RandomState(config['seed'][0]).permutation(100)[:10]
-    train, valid = [], []
+    classes = np.random.RandomState(config['seed'][0]).permutation(100)
+    assert config['increment'] == 10 and config['dataset'] == 'cifar100'
+    old = datasets.CIFAR10(a.old, train=True, download=False)
+    new = datasets.CIFAR100(a.new, train=True, download=False)
+    inverse = np.argsort(classes)
+    new.targets = (10 + inverse[np.asarray(new.targets)]).tolist()
+    labels = np.array(old.targets + new.targets)
+    samples = ConcatDataset([old, new])
+    valid = ConcatDataset([copy.copy(old), copy.copy(new)])
     augment = T.RandomAffine(5, translate=(.05, .05), interpolation=T.InterpolationMode.BILINEAR)
-    for offset, dataset, root in [(0, datasets.CIFAR10, a.old), (10, datasets.CIFAR100, a.new)]:
-        ds = dataset(root, train=True, download=False)
-        y = np.array(ds.targets)
-        tr, va = [], []
-        split = np.random.RandomState(1993)
-        for j, c in enumerate(classes if offset else range(10)):
-            if offset:
-                idx = split.permutation(np.flatnonzero(y == c))
-                v, t = idx[:10], idx[10:30]
-            else:
-                v, t = order[:10000], order[10000:]
-                v, t = rng.choice(v[y[v] == c], 10, replace=False), rng.choice(t[y[t] == c], 40, replace=False)
-            assert not np.intersect1d(t, v).size
-            append("classes.csv", "dataset original name label", [(dataset.__name__, c, ds.classes[c], offset+j)])
-            for role, ids in [('validation', v), ('new' if offset else 'replay', t)]:
-                append("split.csv", "dataset role index original label",
-                       ((dataset.__name__, role, i, c, offset+j) for i in ids))
-            tr.extend(t)
-            va.extend(v)
-            for i in [*t, *v]:
-                ds.targets[i] = offset+j
-        val = copy.copy(ds)
+    for ds in samples.datasets:
         ds.transform = T.Compose([T.Grayscale(), augment, T.ToTensor()])
-        val.transform = T.Compose([T.Grayscale(), T.ToTensor()])
-        train.append(Subset(ds, tr))
-        valid.append(Subset(val, va))
-    assert list(map(len, train)) == [400, 200] and list(map(len, valid)) == [100, 100]
-    print("WSC classes", classes.tolist())
-    return DataLoader(ConcatDataset(train), a.batch_size, shuffle=True), DataLoader(ConcatDataset(valid), a.batch_size)
+    for ds in valid.datasets:
+        ds.transform = T.Compose([T.Grayscale(), T.ToTensor()])
+    replay, val = [], []
+    for c in range(10):
+        v, t = order[:10000], order[10000:]
+        val.extend(rng.choice(v[labels[v] == c], 10, replace=False))
+        replay.extend(rng.choice(t[labels[t] == c], 40, replace=False))
+    replay = np.array(replay)
+    split = np.random.RandomState(1993)
+    for task in range(2, 12):
+        tree_trace.OUT = Path(f'logs/task_{task:02}')
+        tree_trace.OUT.mkdir()
+        seen = 10 * task
+        fresh = []
+        for c in range(seen-10, seen):
+            idx = split.permutation(np.flatnonzero(labels == c))
+            val.extend(idx[:10])
+            fresh.extend(idx[10:30])
+        pool = np.concatenate([fresh, replay])
+        assert len(replay) == 400 and len(fresh) == 200 and len(np.unique(pool)) == 600
+        assert not np.intersect1d(pool, val).size and max(labels[replay]) < seen-10
+        assert np.ptp(np.bincount(labels[replay], minlength=seen-10)) <= 1
+        assert np.all(np.bincount(labels[val]) == 10)
+        append('classes.csv', 'label dataset original name',
+               ((c, 'CIFAR10', c, old.classes[c]) if c < 10 else
+                (c, 'CIFAR100', classes[c-10], new.classes[classes[c-10]]) for c in range(seen)))
+        for role, ids in [('new', fresh), ('replay', replay), ('validation', val)]:
+            append('split.csv', 'role dataset train_index label',
+                   ((role, 'CIFAR10' if i < 50000 else 'CIFAR100', i % 50000, labels[i]) for i in ids))
+        yield (task, DataLoader(Subset(samples, pool), a.batch_size, shuffle=True),
+               DataLoader(Subset(valid, list(val)), a.batch_size))
+        if task < 11:
+            replay = buffer_after(labels, pool, seen, rng)
 
 
 @torch.no_grad()
-def validate(model, loader, epoch):
+def validate(model, loader, epoch, task):
     model.eval()
     logits, targets = [], []
     for x, y in loader:
         logits.append(model(x.cuda()).cpu())
         targets.append(y)
     z, y = torch.cat(logits), torch.cat(targets)
-    assert z.shape == (200, 20) and (y.bincount() == 10).all()
+    assert z.shape == (100*task, 10*task) and (y.bincount() == 10).all()
     loss = nn.functional.cross_entropy(z, y, reduction="none")
     hit = (z.argmax(1) == y).float()
-    old = y < 10
+    old = y < 10*(task-1)
     vals = [x.item() for x in (loss.mean(), loss[old].mean(), loss[~old].mean(),
                                 hit.mean(), hit[old].mean(), hit[~old].mean(),
-                                (z[old, :10].argmax(1) == y[old]).float().mean())]
+                                (z[old, :-10].argmax(1) == y[old]).float().mean())]
+    assert np.isfinite(vals).all()
     append("validation.csv", "epoch ce old_ce new_ce acc old_acc new_acc old_masked_acc", [(epoch, *vals)])
-    print("[VAL]", epoch, vals)
+    append("accuracy.csv", "epoch eval_task acc", ((epoch, j+1, hit[y//10 == j].mean().item()) for j in range(task)))
+    print("[VAL]", task, epoch, vals)
     return vals[0]
 
 
@@ -102,10 +118,10 @@ def main():
     p = argparse.ArgumentParser()
     for key in ['old', 'new', 'checkpoint', 'wsc']:
         p.add_argument('--'+key, required=True, type=Path)
-    for key, typ in [('seed', int), ('batch-size', int), ('lr', float), ('epochs', int), ('patience', int)]:
+    for key, typ in [('seed', int), ('batch-size', int), ('lr', float), ('epochs', int)]:
         p.add_argument('--'+key, type=typ, required=True)
     a = p.parse_args()
-    print(a.seed, a.batch_size, a.lr, a.epochs, a.patience)
+    print(a.seed, a.batch_size, a.lr, a.epochs)
     random.seed(a.seed)
     np.random.seed(a.seed)
     torch.manual_seed(a.seed)
@@ -117,45 +133,46 @@ def main():
     model = MoEQCNN(num_classes=10, front="qconv4x3", orders=("row", "column", "morton"),
                     expert_head="samebasis", side_level=32, router="quantum", mix="logits", dropout=0.)
     model.load_state_dict(ck['model_state_dict'], strict=True)
-    with torch.no_grad():
-        for head in model.projections:
-            old = head.linear
-            assert old.weight.shape == (10, 204)
-            head.linear = nn.Linear(204, 20)
-            head.linear.weight[:10].copy_(old.weight)
-            head.linear.bias[:10].copy_(old.bias)
-    train, valid = data(a)
-    assert len(train) == 19
-    model.cuda()
-    opt = torch.optim.Adam(model.parameters(), lr=a.lr)
+    assert a.epochs == 20 and a.batch_size == 32
     os.environ['S1_CONTRIB'] = '1'
-    trace = TreeTrace(model)
-    best = validate(model, valid, 0)
-    reference, stale = best, 0
-    for epoch in range(1, a.epochs+1):
-        model.train()
-        trace.start(epoch)
-        for step, (x, y) in enumerate(train, 1):
-            opt.zero_grad(set_to_none=True)
-            loss = nn.functional.cross_entropy(model(x.cuda()), y.cuda()) + model.aux_loss(balance_weight=.01)
-            loss.backward()
-            trace.capture_gradient()
-            opt.step()
-            trace.record(opt, step)
-            append('loss.csv', 'epoch step n new loss', [(epoch, step, len(y), int((y >= 10).sum()), loss.item())])
-        trace.finish(opt, step)
-        trend(trace, epoch)
-        ce = validate(model, valid, epoch)
-        if ce < best:
-            best = ce
-            torch.save(dict(epoch=epoch, model=model.state_dict(), ce=ce), 'logs/best.pt')
-        if ce < reference - 1e-4:
-            reference, stale = ce, 0
-        else:
-            stale += 1
-        if stale >= a.patience:
-            print('EARLY_STOP', epoch)
-            break
+    for task, train, valid in data(a):
+        print('[START]', task, 'fresh=200 replay=400')
+        assert len(train) == 19
+        with torch.no_grad():
+            for head in model.projections:
+                old = head.linear
+                n = 10*(task-1)
+                assert old.weight.shape == (n, 204)
+                head.linear = nn.Linear(204, n+10).to(old.weight.device)
+                head.linear.weight[:n].copy_(old.weight)
+                head.linear.bias[:n].copy_(old.bias)
+        model.cuda()
+        opt = torch.optim.Adam(model.parameters(), lr=a.lr)
+        trace = TreeTrace(model)
+        validate(model, valid, 0, task)
+        best, best_epoch = float('inf'), 0
+        path = tree_trace.OUT / 'best.pt'
+        for epoch in range(1, a.epochs+1):
+            model.train()
+            trace.start(epoch)
+            for step, (x, y) in enumerate(train, 1):
+                opt.zero_grad(set_to_none=True)
+                loss = nn.functional.cross_entropy(model(x.cuda()), y.cuda()) + model.aux_loss(balance_weight=.01)
+                loss.backward()
+                trace.capture_gradient()
+                opt.step()
+                trace.record(opt, step)
+                append('loss.csv', 'epoch step n new loss',
+                       [(epoch, step, len(y), int((y >= n).sum()), loss.item())])
+            trace.finish(opt, step)
+            trend(trace, epoch)
+            ce = validate(model, valid, epoch, task)
+            if ce < best:
+                best, best_epoch = ce, epoch
+                torch.save(dict(task=task, epoch=epoch, model=model.state_dict(), ce=ce), path)
+        model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True)['model'])
+        print('[SELECTED]', task, best_epoch, best)
+        append('selection.csv', 'task epoch ce', [(task, best_epoch, best)])
     print('ALL_DONE')
 
 

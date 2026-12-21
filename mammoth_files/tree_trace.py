@@ -15,6 +15,8 @@ def append(file, fields, rows):
     with (OUT / file).open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         if not f.tell():
+            if OUT.name.startswith("task_") and fields.startswith("task ") and file != "selection.csv":
+                fields = "epoch " + fields[5:].replace("task_C", "epoch_C")
             writer.writerow(fields.split())
         writer.writerows(rows)
 
@@ -157,7 +159,8 @@ class TreeTrace:
     def write_step(self, task, step):
         with (OUT / "steps.csv").open("a", encoding="ascii") as f:
             if not f.tell():
-                f.write("task,step," + ",".join(map(str, range(len(self.prev)))) + "\n")
+                window = "epoch" if OUT.name.startswith("task_") else "task"
+                f.write(window + ",step," + ",".join(map(str, range(len(self.prev)))) + "\n")
             f.write(f"{task},{step}," + ",".join("%.9g" % x for x in self.prev) + "\n")
 
     def record(self, opt, step):
