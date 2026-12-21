@@ -1,5 +1,6 @@
 """Passive S1 tree audit. No resets, extra forward passes or sampling."""
 import csv
+import os
 from pathlib import Path
 import itertools
 
@@ -100,6 +101,58 @@ class TreeTrace:
         self.task = task
         self.base = self.prev
         self.path = np.zeros_like(self.base)
+        self.contrib = []
+
+    def capture_gradient(self):
+        self.before = vector(self.params)
+        assert np.array_equal(self.before, self.prev)
+        self.grad = vector([p.grad for p in self.params])
+
+    def contribution(self, x, step):
+        delta = x - self.before
+        c = -self.grad * delta
+        assert np.isfinite(c).all()
+        self.contrib.append(c)
+        append("contributions.csv", "task step id before after gradient delta C",
+               ((self.task, step, i, self.before[i], x[i], self.grad[i], delta[i], c[i])
+                for i in range(len(c))))
+
+    def summarize_contributions(self, steps):
+        assert steps == len(self.contrib) == 24
+        values = np.stack(self.contrib)
+        totals = values.sum(0)
+        if self.task == 1:
+            self.cumulative = np.zeros_like(totals)
+        self.cumulative += totals
+        append("cumulative.csv", "task id tree task_C cumulative_C",
+               ((self.task, i, key[0], totals[i], self.cumulative[i])
+                for i, key in enumerate(self.names)))
+        # Rank upper triangle once, but attribute the actual updates of BOTH
+        # raw parameters to each off-diagonal Hermitian coordinate.
+        ids = {key[:-1]: i for i, key in enumerate(self.names)}
+        for tree in self.model.orders:
+            active = [i for i, key in enumerate(self.names)
+                      if key[0] == tree and key[-1] not in ("null", "mirror")]
+            assert len(active) == 808
+            ranked = sorted(active, key=lambda i: self.warm_score[i], reverse=True)
+            rows = []
+            for rank, i in enumerate(ranked, 1):
+                _, gate, tensor, a, b, kind = self.names[i]
+                members = [i]
+                if kind in ("real", "imag"):
+                    members.append(ids[tree, gate, tensor, b, a])
+                held = values[10:, members].sum(axis=1)
+                group = "top" if rank <= 162 else "bottom" if rank > 646 else "middle"
+                rows.append((self.task, tree, i, rank, group, self.warm_score[i],
+                             held.sum(), held.clip(min=0).sum(), held.clip(max=0).sum()))
+            append("ranked.csv", "task tree id rank group score10 net_C positive_C negative_C", rows)
+            for group in ("top", "middle", "bottom", "all"):
+                part = [row for row in rows if group == "all" or row[4] == group]
+                net, pos, neg = np.array([row[-3:] for row in part]).T
+                append("groups.csv", "task tree group count net_C mean_C median_C positive_C negative_C",
+                       [(self.task, tree, group, len(part), net.sum(), net.mean(),
+                         np.median(net), pos.sum(), neg.sum())])
+        print(f"[CONTRIB] task={self.task} rows={values.size} held_steps=11-24", flush=True)
 
     def write_step(self, task, step):
         with (OUT / "steps.csv").open("a", encoding="ascii") as f:
@@ -109,11 +162,13 @@ class TreeTrace:
 
     def record(self, opt, step):
         x = vector(self.params)
+        if os.getenv("S1_CONTRIB"):
+            self.contribution(x, step)
         self.path += abs(x - self.prev)
         self.prev = x
         self.write_step(self.task, step)
         if step == 10:
-            self.snapshot(opt, step, "warm")
+            self.warm_score = self.snapshot(opt, step, "warm")
 
     def snapshot(self, opt, step, stage):
         m, v, score = moments(opt, self.params)
@@ -137,7 +192,10 @@ class TreeTrace:
         self.history.append(self.snapshot(opt, steps, "end"))
         self.travel.append(self.path)
         self.save_physical(self.task)
-        self.report()
+        if os.getenv("S1_CONTRIB"):
+            self.summarize_contributions(steps)
+        else:
+            self.report()
         print(f"[TRACE] task={self.task} steps={steps} saved", flush=True)
 
     def report(self):

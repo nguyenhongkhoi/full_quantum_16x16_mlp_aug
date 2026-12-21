@@ -83,6 +83,8 @@ class ErProject(er_s1.ErS1):
         loss = self.loss(self.net(inputs), labels)
         loss.backward()
         self.adjust(reference)
+        if os.getenv("S1_CONTRIB"):
+            self.trace.capture_gradient()
         self.opt.step()
         if os.getenv("S1_TRACE"):
             self.trace.record(self.opt, self.steps + 1)

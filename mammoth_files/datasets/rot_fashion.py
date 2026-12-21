@@ -48,6 +48,14 @@ class RotatedFashion(rot_mnist.RotatedMNIST):
                 ids = np.asarray(data.indexes)[plan]
                 assert np.unique(ids).size == 15000
                 assert not np.intersect1d(ids, loaders[1].dataset.indexes).size
+                if os.getenv("S1_CONTRIB"):
+                    ids = ids[:int(os.environ["S1_CONTRIB"])]
+                    val = loaders[1].dataset
+                    sel = np.concatenate([np.flatnonzero(np.asarray(val.targets) == c)[:10]
+                                          for c in range(10)])
+                    for key in ("data", "targets", "indexes"):
+                        setattr(val, key, getattr(val, key)[sel])
+                    assert len(val) == 100
                 path = "logs/train_ids.csv"
                 if os.path.exists(path):
                     assert np.array_equal(np.loadtxt(path, dtype=int, delimiter=","), ids)
