@@ -26,6 +26,11 @@ class ErProject(er_s1.ErS1):
         self.steps = 0
         self.references = 0
         torch.cuda.reset_peak_memory_stats()
+        if os.getenv("S1_TRACE"):
+            from tree_trace import TreeTrace
+            if not self.current_task:
+                self.trace = TreeTrace(self.net.model)
+            self.trace.start(self.current_task + 1)
 
     def reference_gradient(self):
         if not self.current_task or not self.args.projection_strength:
@@ -79,6 +84,8 @@ class ErProject(er_s1.ErS1):
         loss.backward()
         self.adjust(reference)
         self.opt.step()
+        if os.getenv("S1_TRACE"):
+            self.trace.record(self.opt, self.steps + 1)
         self.buffer.add_data(examples=not_aug_inputs, labels=original,
                              task_labels=torch.full_like(original, self.current_task))
         self.steps += 1
@@ -88,6 +95,8 @@ class ErProject(er_s1.ErS1):
         return loss.item()
 
     def end_task(self, dataset):
+        if os.getenv("S1_TRACE"):
+            self.trace.finish(self.opt, self.steps)
         if self.current_task and self.args.projection_strength and not self.references:
             raise RuntimeError("No previous-task reference gradients")
         path = Path("logs") / (os.environ["FASHION_RUN"] + "_grad.csv")

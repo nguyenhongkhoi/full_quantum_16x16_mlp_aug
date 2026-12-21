@@ -35,7 +35,25 @@ class RotatedFashion(rot_mnist.RotatedMNIST):
         root = os.environ["FASHION_ROOT"]
         train = ReplayFashion(root, train=True, transform=transform)
         valid = FashionMNIST(root, train=False, transform=transform)
-        return store_masked_loaders(train, valid, self)
+        loaders = store_masked_loaders(train, valid, self)
+        if os.getenv("S1_TRACE"):
+            data = loaders[0].dataset
+            assert self.args.validation == 10 and len(data) == 54000
+            if os.environ["S1_TRACE"] == "15000":
+                rng = np.random.RandomState(self.args.seed)
+                idx = np.sort(np.concatenate([
+                    rng.choice(np.flatnonzero(np.asarray(data.targets) == c), 1500, replace=False)
+                    for c in range(10)]))
+                for key in ("data", "targets", "indexes"):
+                    setattr(data, key, getattr(data, key)[idx])
+            assert len(data) == int(os.environ["S1_TRACE"])
+            path = "logs/train_ids.csv"
+            if os.path.exists(path):
+                assert np.array_equal(np.loadtxt(path, dtype=int), data.indexes)
+            else:
+                np.savetxt(path, data.indexes, fmt="%d")
+            print(f"[SUBSET] n={len(data)} batches={len(loaders[0])} val={len(loaders[1].dataset)}", flush=True)
+        return loaders
 
     def get_class_names(self):
         return fix_class_names_order(list(FashionMNIST.classes), self.args)
