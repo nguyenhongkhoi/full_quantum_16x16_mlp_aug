@@ -8,6 +8,8 @@ weight decay and herding exemplars. Only measurements are added:
   - per epoch: loss, train accuracy, gradient norm, update norm, test accuracy every eval_every epochs;
   - per task: tau-dormant channels on a fixed probe set (training images outside the training subset),
     measured before and after training the task, and accuracy per task group.
+  - per task, before and after training: empirical Fisher trace, batch gradient L2 and weight L2 on fixed
+    64-image probes, split into backbone and head (fisher.csv).
 memory_per_class = 0 gives the run without old data (no exemplars are stored).
 """
 import json
@@ -31,6 +33,7 @@ from utils.toolkit import accuracy
 
 BETA_ABS, BETA_SQ = 0.9, 0.999
 TAUS = (0.0, 0.1)
+FISHER_N = 64  # probe size used by arXiv:2511.17228
 
 
 class ReplayProbe(Replay):
@@ -148,6 +151,77 @@ class ReplayProbe(Replay):
             rows.append(row)
         return rows, channel_means
 
+    # ------------------------------------------------------------------ Fisher trace (Chen & Zhang, arXiv:2511.17228)
+    def _fisher_sets(self):
+        """Fixed probe subsets: FISHER_N held-out images of task 0 (as in arXiv:2511.17228) and of the
+        current task. Same images for every task and every arm (rng seeded from the split seed)."""
+        order = list(self._dm._class_order)
+        labels = np.array([order.index(int(y)) for y in data_module.PROBE["targets"]])
+        sets = {}
+        for name, low, high in (("task0", 0, self.args["init_cls"]), ("cur", self._known_classes, self._total_classes)):
+            idx = np.where((labels >= low) & (labels < high))[0]
+            rng = np.random.RandomState(int(self.args.get("split_seed", 0)) + 7 + low)
+            sets[name] = np.sort(rng.permutation(idx)[:FISHER_N])
+        return sets, labels
+
+    def _fisher(self, tag):
+        with torch.random.fork_rng():  # the probe loader draws a seed; keep the training stream unchanged
+            return self._fisher_rows(tag)
+
+    def _fisher_rows(self, tag):
+        """Empirical Fisher trace Tr(F) = mean_x ||grad_theta log p(y|x)||^2 (per-sample gradients),
+        gradient L2 of the mean loss on the same fixed batch, and weight L2 norms; split into
+        backbone (convnet.*) and head (fc.*). Network in eval mode (BN running statistics)."""
+        sets, labels = self._fisher_sets()
+        trsf = transforms.Compose([*self._dm._test_trsf, *self._dm._common_trsf])
+        named = [(n, p) for n, p in self._network.named_parameters() if p.requires_grad]
+        params = [p for _, p in named]
+        is_head = [n.startswith("fc.") for n, _ in named]
+        was_training = self._network.training
+        self._network.eval()
+        rows = []
+        for probe_name, idx in sets.items():
+            if len(idx) == 0:
+                continue
+            data = data_module.PROBE["data"][idx]
+            ys = torch.as_tensor(labels[idx], dtype=torch.long)
+            loader = DataLoader(DummyDataset(data, np.zeros(len(data), dtype=np.int64), trsf, False),
+                                batch_size=len(idx), shuffle=False, num_workers=0)
+            xs = torch.cat([inputs for _, inputs, _ in loader])
+            xs, ys = xs.to(self._device), ys.to(self._device)
+            tr = {"all": 0.0, "backbone": 0.0, "head": 0.0}
+            for i in range(len(idx)):
+                logp = F.log_softmax(self._network(xs[i:i + 1])["logits"], dim=1)[0, ys[i]]
+                grads = torch.autograd.grad(logp, params, allow_unused=True)
+                for g, h in zip(grads, is_head):
+                    if g is None:
+                        continue
+                    s = float((g * g).sum())
+                    tr["all"] += s
+                    tr["head" if h else "backbone"] += s
+            loss = F.cross_entropy(self._network(xs)["logits"], ys)
+            grads = torch.autograd.grad(loss, params, allow_unused=True)
+            gl2 = {"all": 0.0, "backbone": 0.0, "head": 0.0}
+            for g, h in zip(grads, is_head):
+                if g is None:
+                    continue
+                s = float((g * g).sum())
+                gl2["all"] += s
+                gl2["head" if h else "backbone"] += s
+            with torch.no_grad():
+                w_bb = sum(float((p * p).sum()) for p, h in zip(params, is_head) if not h) ** 0.5
+                w_hd = sum(float((p * p).sum()) for p, h in zip(params, is_head) if h) ** 0.5
+            row = {"task": self._cur_task, "when": tag, "probe": probe_name, "n": len(idx)}
+            for k in ("all", "backbone", "head"):
+                row["fisher_tr_" + k] = tr[k] / len(idx)
+            for k in ("all", "backbone", "head"):
+                row["grad_l2_" + k] = gl2[k] ** 0.5
+            row["weight_l2_backbone"], row["weight_l2_head"] = w_bb, w_hd
+            row["probe_loss"] = float(loss)
+            rows.append(row)
+        self._network.train(was_training)
+        return rows
+
     # ------------------------------------------------------------------ training loops
     def _init_train(self, train_loader, test_loader, optimizer, scheduler):
         self._run(base_replay.init_epoch, train_loader, test_loader, optimizer, scheduler)
@@ -167,6 +241,7 @@ class ReplayProbe(Replay):
         steps_total = 0
 
         dormant_rows, before_means = self._dormant("before")
+        fisher_rows = self._fisher("before")
         memory = self._get_memory()
         n_memory = 0 if memory is None else len(memory[1])
         n_samples = len(train_loader.dataset)
@@ -228,6 +303,7 @@ class ReplayProbe(Replay):
 
         after_rows, after_means = self._dormant("after")
         dormant_rows += after_rows
+        fisher_rows += self._fisher("after")
         with torch.no_grad():
             disp = [(p.detach() - t).abs() for p, t in zip(params, theta0)]
             score = [m * v for m, v in zip(m_abs, v_sq)]
@@ -251,6 +327,7 @@ class ReplayProbe(Replay):
                                "theta_displacement_l2": float(np.sqrt((flat(disp) ** 2).sum())),
                                "path_l1": float(flat(path).sum())})
         self._write_csv("dormant.csv", dormant_rows, append=task > 0)
+        self._write_csv("fisher.csv", fisher_rows, append=task > 0)
         self._write_csv("epochs.csv", self.epoch_rows)
         self._write_csv("tasks.csv", self.task_rows)
 

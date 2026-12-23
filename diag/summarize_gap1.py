@@ -78,6 +78,31 @@ def parse(name):
     return model, opt, int(mem[1:]), int(seed[1:]), arm
 
 
+def fisher_summary(jobs, missing):
+    """Seed means of fisher.csv, and each value divided by the same run's value after task 0 (descriptive only)."""
+    acc = defaultdict(list)
+    for job in jobs:
+        path = os.path.join(job["out_dir"], "fisher.csv")
+        if not job["name"].startswith("gap1_") or job["name"] in missing or not os.path.exists(path):
+            continue
+        model, opt, mem, _seed, arm = parse(job["name"])
+        rows = read_csv(path)
+        metrics = [k for k in rows[0] if k.startswith(("fisher_tr_", "grad_l2_", "weight_l2_"))] + ["probe_loss"]
+        for r in rows:
+            ref = next(q for q in rows if q["task"] == "0" and q["when"] == "after" and q["probe"] == r["probe"])
+            values = {m: float(r[m]) for m in metrics}
+            for m in metrics:
+                base = float(ref[m])
+                values[m + "_rel"] = float(r[m]) / base if base > 0 else float("nan")
+            acc[(model, opt, mem, arm, r["probe"], r["when"], int(r["task"]))].append(values)
+    out = []
+    for key, vals in sorted(acc.items()):
+        row = dict(zip(("model", "optimizer", "memory_per_class", "arm", "probe", "when", "task"), key), seeds=len(vals))
+        row.update({m: float(np.mean([v[m] for v in vals])) for m in vals[0]})
+        out.append(row)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", default="exps/gap1/jobs.json")
@@ -144,6 +169,7 @@ def main():
     write_csv(os.path.join(args.out, "runs.csv"), runs)
     write_csv(os.path.join(args.out, "pg_per_seed.csv"), pg_rows)
     write_csv(os.path.join(args.out, "pg_summary.csv"), summary)
+    write_csv(os.path.join(args.out, "fisher_summary.csv"), fisher_summary(jobs, set(missing)))
     np.savez(os.path.join(args.out, "matrices.npz"), **{"_".join(map(str, k)): v for k, v in matrices.items()})
     with open(os.path.join(args.out, "missing.txt"), "w") as f:
         f.write("\n".join(missing))

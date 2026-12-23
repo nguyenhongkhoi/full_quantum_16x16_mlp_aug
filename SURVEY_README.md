@@ -35,3 +35,12 @@ powershell -ExecutionPolicy Bypass -File run_fashion_survey.ps1 -Python <python.
 ```
 powershell -ExecutionPolicy Bypass -File run_gap1.ps1 -Python <python.exe> -Data <folder with FashionMNIST/raw> -Parallel 6
 ```
+
+## Fisher trace (added 2026-12-24)
+
+`fisher.csv` in each run: per task, before and after training, on two fixed probes of 64 held-out training images
+(`task0` = classes of the first task, as in arXiv:2511.17228; `cur` = classes of the current task):
+Tr(F) = mean_x ||grad log p(y|x)||^2, gradient L2 of the mean loss on the same batch, weight L2.
+Each is split into backbone (`convnet.*`) and head (`fc.*`). Network in eval mode; the training random stream is not changed.
+`summary/fisher_summary.csv`: seed means; `_rel` columns divide by the same run's value after task 0.
+Correctness check against the closed form of the linear head: `python diag/check_fisher.py`.
