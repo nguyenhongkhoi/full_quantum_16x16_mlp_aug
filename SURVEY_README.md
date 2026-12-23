@@ -19,3 +19,19 @@ Runs (class-IL, 5 tasks x 2 classes, 1000 new images per task, ResNet-32, upstre
 ```
 powershell -ExecutionPolicy Bypass -File run_fashion_survey.ps1 -Python <python.exe> -Data <folder with FashionMNIST/raw> -Device 0
 ```
+
+## Gap 1: plasticity gap with quantum and classical backbones (added 2026-12-24)
+
+- `convs/quantum_backbones.py`: `vqc_su4` (11-qubit FRQI + 8 ladders of SU(4) gates, 1,200 angles),
+  `vqc_free` (same shape, free real 4x4 matrices, 1,280), `mlp16` (1,231). Plain PyTorch.
+- `models/replay_probe.py`: `reinit_each_task` (fresh network every task, same data: reference arm for
+  PG(t) = a_reinit(t,t) - a_cont(t,t)), `optimizer` sgd (upstream) or adam (`adam_lr`, `adam_wd`),
+  `num_workers`, probe accuracy (`probe.csv`, held-out training images, used as validation).
+- `trainer.py`: `init_seed` sets the torch/numpy seed (upstream fixed 1; class order still from `seed`).
+- `diag/make_jobs.py`, `diag/queue.py`, `diag/summarize_gap1.py`, `diag/check_backbones.py`, `run_gap1.ps1`:
+  91 jobs (7 capacity checks, 84 gap-1 runs: 4 backbones, sgd and adam for the small ones, memory 0 and
+  300 per class, seeds 0-2, arms cont and reinit), run in parallel with a smoke pass first.
+
+```
+powershell -ExecutionPolicy Bypass -File run_gap1.ps1 -Python <python.exe> -Data <folder with FashionMNIST/raw> -Parallel 6
+```

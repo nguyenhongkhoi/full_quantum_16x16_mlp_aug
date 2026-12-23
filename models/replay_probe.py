@@ -20,8 +20,11 @@ from torch.nn import functional as F
 from torch.utils.data import DataLoader
 from torchvision import transforms
 
+import models.base as base_module
 import models.replay as base_replay
 from models.replay import Replay
+from torch import optim
+from utils.inc_net import IncrementalNet
 from utils import data as data_module
 from utils.data_manager import DummyDataset
 from utils.toolkit import accuracy
@@ -41,6 +44,11 @@ class ReplayProbe(Replay):
         self._dm = None
         if args.get("smoke_epochs"):  # smoke test only: shorten every task, keep everything else
             base_replay.init_epoch = base_replay.epochs = int(args["smoke_epochs"])
+        if "num_workers" in args:  # 0 avoids re-spawning loader processes on Windows; data are tiny
+            base_replay.num_workers = base_module.NUM_WORKERS = int(args["num_workers"])
+        if args.get("torch_threads"):
+            torch.set_num_threads(int(args["torch_threads"]))
+        self.reinit = bool(args.get("reinit_each_task", False))
 
     # ------------------------------------------------------------------ bookkeeping
     def _evaluate(self, y_pred, y_true):
@@ -61,12 +69,38 @@ class ReplayProbe(Replay):
 
     def incremental_train(self, data_manager):
         self._dm = data_manager
+        if self.reinit and self._cur_task >= 0:
+            # reference arm for the plasticity gap: a fresh network (backbone and head) for every task,
+            # trained on exactly the data the continual run sees at this task (new classes + exemplars)
+            self._network = IncrementalNet(self.args, False)
         super().incremental_train(data_manager)
         self.topk = min(5, self._total_classes)  # upstream top-5 fails while fewer than 5 classes are seen
 
     def _tracked(self):
         return [(n, p) for n, p in self._network.named_parameters()
                 if p.requires_grad and not n.startswith("convnet.fc.")]
+
+    # ------------------------------------------------------------------ optimizer
+    def _train(self, train_loader, test_loader):
+        self._network.to(self._device)
+        first = self._cur_task == 0
+        milestones = base_replay.init_milestones if first else base_replay.milestones
+        gamma = base_replay.init_lr_decay if first else base_replay.lrate_decay
+        name = self.args.get("optimizer", "sgd")
+        if name == "sgd":  # upstream settings
+            lr = base_replay.init_lr if first else base_replay.lrate
+            wd = base_replay.init_weight_decay if first else base_replay.weight_decay
+            optimizer = optim.SGD(self._network.parameters(), lr=lr, momentum=0.9, weight_decay=wd)
+        elif name == "adam":  # same schedule shape, lr and weight decay from the config
+            optimizer = optim.Adam(self._network.parameters(), lr=float(self.args["adam_lr"]),
+                                   weight_decay=float(self.args.get("adam_wd", 0.0)))
+        else:
+            raise ValueError(name)
+        scheduler = optim.lr_scheduler.MultiStepLR(optimizer=optimizer, milestones=milestones, gamma=gamma)
+        if first:
+            self._init_train(train_loader, test_loader, optimizer, scheduler)
+        else:
+            self._update_representation(train_loader, test_loader, optimizer, scheduler)
 
     # ------------------------------------------------------------------ dormant channels
     def _probe_loader(self):
@@ -78,6 +112,8 @@ class ReplayProbe(Replay):
     def _dormant(self, tag):
         convnet = self._network.convnet
         sums, counts, hooks = {}, {}, []
+        if not hasattr(convnet, "bn_1"):  # channel dormancy is defined for the ResNet backbone only
+            return [], {}
 
         def hook(name, relu):
             def fn(_module, _inputs, output):
@@ -228,9 +264,30 @@ class ReplayProbe(Replay):
             rows.append({"after_task": self._cur_task, "group": start // inc,
                          "acc": float((pred[mask] == y_true[mask]).mean() * 100)})
         self._write_csv("acc_matrix.csv", rows, append=self._cur_task > 0)
+        self._write_csv("probe.csv", [self._probe_accuracy()], append=self._cur_task > 0)
         super().after_task()
         with open(os.path.join(self.out_dir, "status.json"), "w") as f:
             json.dump({"done_tasks": self._cur_task + 1, "exemplars": self.exemplar_size}, f)
+
+    def _probe_accuracy(self):
+        """Accuracy on the held-out probe images (training images outside the subset): a validation set."""
+        order = list(self._dm._class_order)
+        labels = np.array([order.index(int(y)) for y in data_module.PROBE["targets"]])
+        loader = self._probe_loader()
+        preds = []
+        self._network.eval()
+        with torch.no_grad():
+            for _, inputs, _ in loader:
+                preds.append(self._network(inputs.to(self._device))["logits"].argmax(1).cpu().numpy())
+        pred = np.concatenate(preds)
+        seen = labels < self._total_classes
+        row = {"after_task": self._cur_task, "probe_acc_seen": float((pred[seen] == labels[seen]).mean() * 100)}
+        inc = self.args["increment"]
+        for start in range(0, self._dm.get_total_classnum(), inc):  # fixed columns; unseen groups left empty
+            mask = (labels >= start) & (labels < start + inc)
+            seen_group = start < self._total_classes
+            row["group{}".format(start // inc)] = float((pred[mask] == labels[mask]).mean() * 100) if seen_group else ""
+        return row
 
     def _write_csv(self, name, rows, append=False):
         if not rows:

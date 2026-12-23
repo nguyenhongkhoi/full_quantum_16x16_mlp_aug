@@ -45,7 +45,7 @@ def _train(args):
         ],
     )
 
-    _set_random()
+    _set_random(int(args.get("init_seed", 1)))
     _set_device(args)
     from utils import data as data_module
     for key in ("data_root", "train_per_class", "probe_per_class", "split_seed"):
@@ -172,10 +172,12 @@ def _set_device(args):
     args["device"] = gpus
 
 
-def _set_random():
-    torch.manual_seed(1)
-    torch.cuda.manual_seed(1)
-    torch.cuda.manual_seed_all(1)
+def _set_random(seed=1):
+    # upstream always used 1; init_seed (default 1) varies the weight initialisation and data order
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 

@@ -24,6 +24,9 @@ def get_convnet(args, pretrained=False):
         return resnet32()
     elif name == "resnet32mnist":
         return resnet32mnist()
+    elif name in ("vqc_su4", "vqc_free", "mlp16"):
+        from convs.quantum_backbones import build
+        return build(name, args)
     elif name == "resnet18":
         return resnet18(pretrained=pretrained,args=args)
     elif name == "resnet34":
