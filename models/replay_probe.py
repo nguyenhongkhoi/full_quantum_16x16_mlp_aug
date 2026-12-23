@@ -196,7 +196,7 @@ class ReplayProbe(Replay):
             mean_abs = [s / steps_total for s in sum_abs]
 
         def flat(tensors):
-            return torch.cat([t.reshape(-1).float().cpu() for t in tensors]).numpy()
+            return torch.cat([t.detach().reshape(-1).float().cpu() for t in tensors]).numpy()
 
         sizes = [p.numel() for p in params]
         np.savez_compressed(
