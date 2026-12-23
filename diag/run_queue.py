@@ -85,7 +85,7 @@ def main():
     if args.smoke_first:
         picked, seen = [], set()
         for job in jobs:
-            key = job["name"].split("_m")[0].replace("_s0", "") + ("_reinit" if job["name"].endswith("reinit") else "")
+            key = job["name"].rsplit("_m", 1)[0] + ("_reinit" if job["name"].endswith("reinit") else "")
             if job["name"].startswith("cap_") or ("_m300_s0_" in job["name"] and key not in seen):
                 seen.add(key)
                 picked.append(job)
