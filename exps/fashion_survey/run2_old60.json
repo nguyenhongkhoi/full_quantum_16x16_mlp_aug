@@ -1,0 +1,24 @@
+{
+    "prefix": "fashion_survey_run2_old60",
+    "dataset": "fashionmnist",
+    "memory_size": 3000,
+    "memory_per_class": 300,
+    "fixed_memory": true,
+    "shuffle": true,
+    "init_cls": 2,
+    "increment": 2,
+    "model_name": "replay_probe",
+    "convnet_type": "resnet32mnist",
+    "device": [
+        "0"
+    ],
+    "seed": [
+        1993
+    ],
+    "train_per_class": 500,
+    "probe_per_class": 100,
+    "split_seed": 0,
+    "eval_every": 10,
+    "data_root": "./data",
+    "out_dir": "survey/run2_old60"
+}
