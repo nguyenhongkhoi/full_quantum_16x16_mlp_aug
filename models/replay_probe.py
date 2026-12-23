@@ -61,6 +61,7 @@ class ReplayProbe(Replay):
     def incremental_train(self, data_manager):
         self._dm = data_manager
         super().incremental_train(data_manager)
+        self.topk = min(5, self._total_classes)  # upstream top-5 fails while fewer than 5 classes are seen
 
     def _tracked(self):
         return [(n, p) for n, p in self._network.named_parameters()
