@@ -5,7 +5,13 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 from utils.toolkit import tensor2numpy, accuracy
-from scipy.spatial.distance import cdist
+try:
+    from scipy.spatial.distance import cdist
+except ImportError:  # scipy is optional: only the squared Euclidean distance is used
+    def cdist(a, b, metric="sqeuclidean"):
+        assert metric == "sqeuclidean"
+        a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
+        return np.maximum((a * a).sum(1)[:, None] + (b * b).sum(1)[None, :] - 2 * a @ b.T, 0.0)
 import os
 
 EPSILON = 1e-8

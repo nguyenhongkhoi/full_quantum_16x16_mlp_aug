@@ -14,7 +14,13 @@ import csv
 import os
 
 import numpy as np
-from scipy.stats import spearmanr
+
+
+def spearman(a, b):
+    """Rank correlation (ties broken by order; fine for continuous gradient magnitudes)."""
+    ra = np.empty(len(a)); ra[np.argsort(a, kind="stable")] = np.arange(len(a))
+    rb = np.empty(len(b)); rb[np.argsort(b, kind="stable")] = np.arange(len(b))
+    return float(np.corrcoef(ra, rb)[0, 1])
 
 RATIOS = (0.1, 0.01)
 
@@ -106,7 +112,7 @@ def summarize_run(label, folder):
                     row["drop_at_switch_frac_r{}".format(r)] = float((first < r * last_prev).mean())
                     row["activity_drop_frac_r{}".format(r)] = float((path < r * path_prev).mean())
                 row["first_over_last_prev_grad_median"] = float(np.median(first / np.maximum(last_prev, 1e-30)))
-                row["spearman_mean_abs_grad_vs_prev_task"] = float(spearmanr(grad_now, grad_prev).correlation)
+                row["spearman_mean_abs_grad_vs_prev_task"] = spearman(grad_now, grad_prev)
             param_rows.append(row)
 
     acc = read_csv(os.path.join(folder, "acc_matrix.csv"))
