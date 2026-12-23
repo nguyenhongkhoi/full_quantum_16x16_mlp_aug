@@ -48,7 +48,8 @@ class ReplayProbe(Replay):
         grouped = accuracy(y_pred.T[0], y_true, self._known_classes, increment=self.args["increment"])
         ret["grouped"] = grouped
         ret["top1"] = grouped["total"]
-        ret["top{}".format(self.topk)] = np.around(
+        # trainer.py always reads "top5"; with fewer than 5 seen classes it holds top-(number of classes)
+        ret["top5"] = np.around(
             (y_pred.T == np.tile(y_true, (self.topk, 1))).sum() * 100 / len(y_true), decimals=2)
         return ret
 
