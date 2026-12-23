@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File run_fashion_survey.ps1 -Python <python.
   PG(t) = a_reinit(t,t) - a_cont(t,t)), `optimizer` sgd (upstream) or adam (`adam_lr`, `adam_wd`),
   `num_workers`, probe accuracy (`probe.csv`, held-out training images, used as validation).
 - `trainer.py`: `init_seed` sets the torch/numpy seed (upstream fixed 1; class order still from `seed`).
-- `diag/make_jobs.py`, `diag/queue.py`, `diag/summarize_gap1.py`, `diag/check_backbones.py`, `run_gap1.ps1`:
+- `diag/make_jobs.py`, `diag/run_queue.py`, `diag/summarize_gap1.py`, `diag/check_backbones.py`, `run_gap1.ps1`:
   91 jobs (7 capacity checks, 84 gap-1 runs: 4 backbones, sgd and adam for the small ones, memory 0 and
   300 per class, seeds 0-2, arms cont and reinit), run in parallel with a smoke pass first.
 

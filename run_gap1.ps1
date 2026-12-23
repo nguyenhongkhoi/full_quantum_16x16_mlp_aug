@@ -22,5 +22,5 @@ function Invoke-Step([string]$name, [string[]]$arguments) {
 
 Invoke-Step "check_backbones" @("diag/check_backbones.py")
 Invoke-Step "make_jobs" @("diag/make_jobs.py", "--data-root", $Data)
-Invoke-Step "queue" @("diag/queue.py", "--smoke-first", "--parallel", "$Parallel")
+Invoke-Step "queue" @("diag/run_queue.py", "--smoke-first", "--parallel", "$Parallel")
 Write-Status "ALL_DONE"
