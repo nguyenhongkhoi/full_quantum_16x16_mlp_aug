@@ -6,6 +6,7 @@ Làm theo thí nghiệm 2 của Chen & Zhang (arXiv 2511.17228), viết lại b�
 |---|---|---|
 | `qnn` | `qnn`: 10 qubit, 30 lớp SU(4), đọc ⟨Z⟩ qubit cuối (như bài) | 4.050 |
 | `qnn` | `qnn_head`: cùng mạch, ⟨Z⟩ của 10 qubit qua một lớp tuyến tính (thêm của mình) | 4.072 |
+| `free` | `free`, `free_norm`: cùng mạch và khởi tạo với `qnn` nhưng cổng là ma trận phức 4×4 tự do, không unitary; `free_norm` chuẩn hóa trạng thái trước khi đọc | 8.640 |
 | `mlp` | MLP 1024-256-256-2 (như bài) | 328.706 |
 | `mlp4` | MLP 1024-4-2, ngang cỡ QNN | 4.110 |
 

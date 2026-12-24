@@ -5,6 +5,8 @@ anh xam 32x32 -> vector 1024 chuan hoa L2; moi task 2 lop ngau nhien, 1000 anh t
 Adam, 5 epoch, batch 128, KHONG reset optimizer giua cac task, khong anh cu, khong weight decay.
 Nhom model (cac seed va bien the trong nhom chay chung mot luot tinh, tham so doc lap):
   qnn : 'qnn' (logit [z,-z], z = <Z> qubit cuoi, nhu bai) va 'qnn_head' (cung mach, <Z> 10 qubit -> Linear(10,2))
+  free: cung mach va cung khoi tao voi 'qnn' nhung moi cong la ma tran phuc 4x4 tu do (KHONG unitary), 8.640 so thuc.
+        'free' logit [z,-z] voi z = <psi|Z|psi>; 'free_norm' chia them cho <psi|psi> nen z van trong [-1,1]
   mlp : MLP 1024-256-256-2 nhu bai
   mlp4: MLP 1024-4-2, 4.110 tham so, ngang QNN 30 lop (4.050)
 """
@@ -70,11 +72,17 @@ class QNN:
                        'b': torch.zeros(len(seeds), 2, device=dev)}
         self.body, self.head = ['theta'], ['w']
 
-    def state(self, theta, x):
-        M, B = x.shape[:2]
+    def unitary(self, theta):
         h = torch.einsum('mlgi,iab->mlgab', theta.to(torch.complex128), self.gen.to(torch.complex128))
         # exp tinh bang complex128: goc lon dan qua cac task, complex64 lam cong mat unitary
-        u = torch.matrix_exp(-1j * h).to(torch.complex64).transpose(-1, -2)        # dung dang psi @ U^T
+        return torch.matrix_exp(-1j * h).to(torch.complex64)
+
+    def state(self, theta, x):
+        return self.run(self.unitary(theta), x)
+
+    def run(self, u, x):
+        M, B = x.shape[:2]
+        u = u.transpose(-1, -2)                                # dung dang psi @ U^T
         g = u.unbind(2)                                        # 0-4: cap chan; 5-8: cap le
         ua, ub = kron(kron(g[0], g[1]), g[2]).unbind(1), kron(g[3], g[4]).unbind(1)
         uc, ud = kron(g[5], g[6]).unbind(1), kron(g[7], g[8]).unbind(1)
@@ -95,6 +103,22 @@ class QNN:
         plain = torch.stack([z[..., -1], -z[..., -1]], -1)
         lin = torch.bmm(z, p['w']) + p['b'][:, None]
         return torch.where(head[:, None, None], lin, plain)
+
+
+class FreeQNN(QNN):
+    def __init__(self, kinds, seeds, depth, dev):
+        super().__init__(['qnn'] * len(kinds), seeds, depth, dev)
+        self.is_norm = torch.tensor([k == 'free_norm' for k in kinds], device=dev)
+        self.params = {'W': torch.view_as_real(self.unitary(self.params['theta'])).contiguous().clone()}
+        self.body, self.head = ['W'], []
+
+    def forward(self, p, x, sel=None):
+        s = self.run(torch.view_as_complex(p['W']), x)
+        pr = s.real ** 2 + s.imag ** 2
+        z = pr @ self.z[:, -1]
+        nz = self.is_norm if sel is None else self.is_norm[sel]
+        z = z / torch.where(nz[:, None], pr.sum(-1), torch.ones_like(z))
+        return torch.stack([z, -z], -1)
 
 
 class MLP:
@@ -118,6 +142,14 @@ class MLP:
 
 
 # ---------- do ----------
+def lech_unitary(model, m):
+    """Trung binh qua cac cong cua ||W^+ W - I||_F; mach unitary = 0."""
+    if 'W' not in model.params:
+        return 0.0
+    w = torch.view_as_complex(model.params['W'][m].detach())
+    return float(torch.linalg.matrix_norm(w.mH @ w - torch.eye(4, device=w.device)).mean())
+
+
 def diagnose(model, xp, yp, M):
     """Fisher tren 64 anh co dinh cua task 1; voi 2 lop, grad log p_y = (y - p1) * grad(f1 - f0)."""
     rows, K = [], xp.shape[1]
@@ -130,13 +162,16 @@ def diagnose(model, xp, yp, M):
         J = torch.cat([g.reshape(K, -1) for g in gr if g is not None], 1)
         p1 = torch.sigmoid(d.detach())
         n2, xi = (J ** 2).sum(1), p1 * (1 - p1)
+        if not torch.isfinite(J).all():                        # model da no so: ghi nan, khong lam hong model khac
+            rows.append({k: float('nan') for k in ('fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary')})
+            continue
         G = (J @ J.T).double() * torch.sqrt(xi[:, None] * xi[None]).double() / K
         ev, tr = torch.linalg.eigvalsh(G), float((xi * n2).mean())
         rows.append(dict(fim_emp=float(((yp[m] - p1) ** 2 * n2).mean()), fim_model=tr,
                          eff_rank=int((ev > 1e-4 * tr).sum()) if tr > 0 else 0,
                          grad_norm=float((((p1 - yp[m])[:, None] * J).mean(0)).norm()),
                          norm_body=norm(model.body, m),
-                         norm_head=norm(model.head, m)))
+                         norm_head=norm(model.head, m), lech_unitary=lech_unitary(model, m)))
     return rows
 
 
@@ -165,7 +200,7 @@ def self_check(dev):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('--group', choices=['qnn', 'mlp', 'mlp4'], required=True)
+    a.add_argument('--group', choices=['qnn', 'free', 'mlp', 'mlp4'], required=True)
     a.add_argument('--tasks', type=int, default=500)
     a.add_argument('--lr', type=float, default=0.005)
     a.add_argument('--epochs', type=int, default=5)
@@ -180,12 +215,20 @@ def main():
     dev = 'cuda'
     torch.backends.cuda.matmul.allow_tf32 = False
     os.makedirs(a.out, exist_ok=True)
-    kinds = [k for k in (['qnn', 'qnn_head'] if a.group == 'qnn' else [a.group]) for _ in a.seeds]
+    kinds = [k for k in ({'qnn': ['qnn', 'qnn_head'], 'free': ['free', 'free_norm']}.get(a.group, [a.group])) for _ in a.seeds]
     seeds = a.seeds * (len(kinds) // len(a.seeds))
     M = len(kinds)
     if a.group == 'qnn':
         self_check(dev)
         model = QNN(kinds, seeds, a.depth, dev)
+    elif a.group == 'free':
+        self_check(dev)
+        model = FreeQNN(kinds, seeds, a.depth, dev)
+        q, x = QNN(['qnn'] * M, seeds, a.depth, dev), torch.nn.functional.normalize(torch.rand(M, 8, D, device=dev), dim=-1)
+        d = float((q.forward(q.params, x) - model.forward(model.params, x)).abs().max())
+        print(f'CHECK luc khoi tao, cong tu do lech cong unitary {d:.2e}', flush=True)
+        assert d < 1e-5
+        del q, x
     else:
         model = MLP([D, 256, 256, 2] if a.group == 'mlp' else [D, 4, 2], seeds, dev)
     for v in model.params.values():
@@ -219,7 +262,7 @@ def main():
         print('RESUME tu task', start, flush=True)
     else:
         csv.writer(open(fa, 'w', newline='')).writerow(['task', 'model', 'seed', 'class0', 'class1', 'test_acc', 'loss_last_epoch'])
-        csv.writer(open(fd, 'w', newline='')).writerow(['task', 'model', 'seed', 'train_acc', 'fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head'])
+        csv.writer(open(fd, 'w', newline='')).writerow(['task', 'model', 'seed', 'train_acc', 'fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary'])
 
     def write_diag(t, tr):
         with open(fd, 'a', newline='') as f:
@@ -247,7 +290,9 @@ def main():
                 tot += ls.detach() * b.shape[1] / n
         tot = tot.tolist()
         if not all(map(math.isfinite, tot)):
-            raise RuntimeError(f'loss khong huu han o task {t + 1}: {tot}')
+            if a.group != 'free' or not any(map(math.isfinite, tot)):
+                raise RuntimeError(f'loss khong huu han o task {t + 1}: {tot}')
+            print(f'NO_SO task {t + 1}: {tot}', flush=True)
         te = accuracy(model, Xte[ite], yte)
         with open(fa, 'a', newline='') as f:
             for m in range(M):
