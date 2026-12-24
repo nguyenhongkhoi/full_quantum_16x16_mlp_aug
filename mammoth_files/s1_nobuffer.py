@@ -10,6 +10,8 @@ After every task the same 1000 images are evaluated at every angle seen so far -
 Saved per task: last.pt (end of task, the next task starts from it), best.pt (lowest validation loss), epochs.csv, trace.npz.
 --model cnn: same protocol for the same-size classical CNN (SmallCNN 14-20, 9,378 parameters, own Fashion checkpoint);
 its batch of 128 is not split into micro-batches because of BatchNorm.
+--eval-seen: also evaluate every angle seen so far before training (epoch 0) and after every epoch -> seen.csv.
+This only reads the model, so training is unchanged.
 Run again in the same folder to resume at the first unfinished task.
 """
 import argparse
@@ -94,6 +96,8 @@ def run_task(model, a, image, y, n, pool, stop, d):
     np.random.seed(a.seed + task)
     loader = DataLoader(Trained(image, y, pool, True), 128, shuffle=True)
     vx, vy = tensors(image, y, stop + d * n)
+    seen = [tensors(image, y, stop + j * n) for j in range(d + 1)] if a.eval_seen else []
+    look = lambda e: [[e, j + 1, *evaluate(model, *s)] for j, s in enumerate(seen)]
     ps = [p for k, p in model.named_parameters() if not k.startswith('projections')]
     opt = torch.optim.SGD(model.parameters(), lr=a.lr, momentum=.9, weight_decay=2e-4)
     sched = torch.optim.lr_scheduler.MultiStepLR(opt, [30, 50], .1)
@@ -104,6 +108,7 @@ def run_task(model, a, image, y, n, pool, stop, d):
     print(f'[START] task={task} val_ce={loss:.4f} val_acc={acc:.4f}', flush=True)
     rows = [['epoch', 'lr', 'train_ce', 'train_acc', 'val_ce', 'val_acc', 'stale', 'seconds'],
             [0, 0, '', '', loss, acc, 0, 0]]
+    track = look(0)
     best_loss, best_acc, best_epoch, stale, reason = float('inf'), -1., 0, 0, 'max_epochs'
     for epoch in range(1, a.epochs + 1):
         clock = time.time()
@@ -136,6 +141,9 @@ def run_task(model, a, image, y, n, pool, stop, d):
             save(out / 'best.pt', task=task, epoch=epoch, model=model.state_dict(), val_ce=loss, val_acc=acc)
         rows.append([epoch, lr, total / len(pool), hits / len(pool), loss, acc, stale, time.time() - clock])
         write(out / 'epochs.csv', rows)
+        if seen:
+            track += look(epoch)
+            write(out / 'seen.csv', [['epoch', 'angle_task', 'val_ce', 'val_acc'], *track])
         print(f'[EPOCH] task={task} {epoch}/{a.epochs} train_ce={total / len(pool):.4f} '
               f'train_acc={hits / len(pool):.4f} val_ce={loss:.4f} val_acc={acc:.4f} stale={stale} '
               f's={time.time() - clock:.1f}', flush=True)
@@ -171,6 +179,7 @@ def main():
     p.add_argument('--epochs', type=int, default=70)
     p.add_argument('--patience', type=int, default=7)
     p.add_argument('--tasks', type=int, default=TASKS)
+    p.add_argument('--eval-seen', action='store_true')
     a = p.parse_args()
     ck = torch.load(a.checkpoint, map_location='cpu', weights_only=True)
     cfg = ck['config']['args']

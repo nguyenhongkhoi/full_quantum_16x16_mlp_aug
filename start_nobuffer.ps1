@@ -8,7 +8,8 @@ param(
     [int]$Tasks = 20,
     [string]$Lr = '0.01',
     [ValidateSet('s1','cnn')][string]$Model = 's1',
-    [switch]$ShareGpu
+    [switch]$ShareGpu,
+    [switch]$EvalSeen
 )
 # S1, 20 rotated Fashion tasks, 1500 new images, no replay. Same -Run resumes at the first unfinished task.
 $ErrorActionPreference = 'Stop'
@@ -31,6 +32,7 @@ try {
     $script = Join-Path $PSScriptRoot 'mammoth_files\s1_nobuffer.py'
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $opts = "-u ""$script"" --model $Model --data ""$Data"" --checkpoint ""$Checkpoint"" --seed 0 --lr $Lr --epochs $Epochs --patience $Patience --tasks $Tasks"
+    if ($EvalSeen) {$opts += " --eval-seen"}
     $child = Start-Process -FilePath $Python -ArgumentList $opts -WorkingDirectory $Run -RedirectStandardOutput "$Run\train_$stamp.log" -RedirectStandardError "$Run\train_$stamp.err" -WindowStyle Hidden -PassThru
     $handle = $child.Handle
     Set-Content train.pid $child.Id -Encoding Ascii
