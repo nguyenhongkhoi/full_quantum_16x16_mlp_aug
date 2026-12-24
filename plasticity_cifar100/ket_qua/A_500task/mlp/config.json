@@ -1,0 +1,27 @@
+{
+ "group": "mlp",
+ "tasks": 500,
+ "lr": 0.005,
+ "epochs": 5,
+ "batch": 128,
+ "depth": 30,
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "diag_every": 5,
+ "ckpt_every": 50,
+ "data": "D:\\workspaceq\\.cache\\cifar100",
+ "out": "D:\\workspaceq\\plasticity_out\\lr5e-3\\mlp",
+ "kinds": [
+  "mlp",
+  "mlp",
+  "mlp"
+ ],
+ "model_seeds": [
+  42,
+  43,
+  44
+ ]
+}
