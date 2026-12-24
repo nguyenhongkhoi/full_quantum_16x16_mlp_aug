@@ -9,7 +9,9 @@ param(
     [string]$Lr = '0.01',
     [ValidateSet('s1','cnn')][string]$Model = 's1',
     [switch]$ShareGpu,
-    [switch]$EvalSeen
+    [switch]$EvalSeen,
+    [string]$Only = '',
+    [string]$Source = ''
 )
 # S1, 20 rotated Fashion tasks, 1500 new images, no replay. Same -Run resumes at the first unfinished task.
 $ErrorActionPreference = 'Stop'
@@ -33,6 +35,7 @@ try {
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $opts = "-u ""$script"" --model $Model --data ""$Data"" --checkpoint ""$Checkpoint"" --seed 0 --lr $Lr --epochs $Epochs --patience $Patience --tasks $Tasks"
     if ($EvalSeen) {$opts += " --eval-seen"}
+    if ($Only) {$opts += " --only $Only --source ""$Source"""}
     $child = Start-Process -FilePath $Python -ArgumentList $opts -WorkingDirectory $Run -RedirectStandardOutput "$Run\train_$stamp.log" -RedirectStandardError "$Run\train_$stamp.err" -WindowStyle Hidden -PassThru
     $handle = $child.Handle
     Set-Content train.pid $child.Id -Encoding Ascii

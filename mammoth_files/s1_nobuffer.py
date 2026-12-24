@@ -12,6 +12,7 @@ Saved per task: last.pt (end of task, the next task starts from it), best.pt (lo
 its batch of 128 is not split into micro-batches because of BatchNorm.
 --eval-seen: also evaluate every angle seen so far before training (epoch 0) and after every epoch -> seen.csv.
 This only reads the model, so training is unchanged.
+--only 2 9 --source RUN: train just these tasks, each from last.pt of the previous task in RUN (waits until it exists).
 Run again in the same folder to resume at the first unfinished task.
 """
 import argparse
@@ -180,6 +181,8 @@ def main():
     p.add_argument('--patience', type=int, default=7)
     p.add_argument('--tasks', type=int, default=TASKS)
     p.add_argument('--eval-seen', action='store_true')
+    p.add_argument('--only', type=int, nargs='+', default=[])
+    p.add_argument('--source', type=Path)
     a = p.parse_args()
     ck = torch.load(a.checkpoint, map_location='cpu', weights_only=True)
     cfg = ck['config']['args']
@@ -212,12 +215,22 @@ def main():
         print('[CHECK]', validate(model, sx, sy, group, 2)[0])
     base = evaluate(model, *tensors(image, y, stop))
     print('[BASE] task 1 on the 1000 images', base, flush=True)
-    for d in range(1, a.tasks + 1):
+    for d in [t - 1 for t in a.only] or range(1, a.tasks + 1):
         done = Path(f'logs/task_{d + 1:02}/last.pt')
         if done.exists():
             model.load_state_dict(torch.load(done, map_location='cpu', weights_only=True)['model'], strict=True)
             print('[RESUME] finished task', d + 1)
             continue
+        if a.only and d > 1:
+            prev = a.source / f'logs/task_{d:02}/last.pt'
+            print('[WAIT]', prev, flush=True)
+            while not prev.exists() or time.time() - prev.stat().st_mtime < 60:
+                time.sleep(30)
+            state = torch.load(prev, map_location='cpu', weights_only=True)
+            assert state['task'] == d
+            model.load_state_dict(state['model'], strict=True)
+        elif a.only:
+            model.load_state_dict(ck['model_state_dict'], strict=True)
         run_task(model, a, image, y, n, pools[d - 1], stop, d)
         summary(base)
     print('ALL_DONE')
