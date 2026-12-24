@@ -72,8 +72,9 @@ class QNN:
 
     def state(self, theta, x):
         M, B = x.shape[:2]
-        h = torch.einsum('mlgi,iab->mlgab', theta.to(torch.complex64), self.gen)
-        u = torch.matrix_exp(-1j * h).transpose(-1, -2)        # dung dang psi @ U^T
+        h = torch.einsum('mlgi,iab->mlgab', theta.to(torch.complex128), self.gen.to(torch.complex128))
+        # exp tinh bang complex128: goc lon dan qua cac task, complex64 lam cong mat unitary
+        u = torch.matrix_exp(-1j * h).to(torch.complex64).transpose(-1, -2)        # dung dang psi @ U^T
         g = u.unbind(2)                                        # 0-4: cap chan; 5-8: cap le
         ua, ub = kron(kron(g[0], g[1]), g[2]).unbind(1), kron(g[3], g[4]).unbind(1)
         uc, ud = kron(g[5], g[6]).unbind(1), kron(g[7], g[8]).unbind(1)
@@ -120,7 +121,7 @@ class MLP:
 def diagnose(model, xp, yp, M):
     """Fisher tren 64 anh co dinh cua task 1; voi 2 lop, grad log p_y = (y - p1) * grad(f1 - f0)."""
     rows, K = [], xp.shape[1]
-    norm = lambda keys, m: math.sqrt(sum(float((model.params[k][m] ** 2).sum()) for k in keys))
+    norm = lambda keys, m: math.sqrt(sum(float((model.params[k][m].detach() ** 2).sum()) for k in keys))
     for m in range(M):
         rep = {k: v[m:m + 1].detach().expand(K, *v.shape[1:]).clone().requires_grad_() for k, v in model.params.items()}
         f = model.forward(rep, xp[m][:, None], torch.full((K,), m, device=xp.device))[:, 0]
@@ -149,12 +150,12 @@ def self_check(dev):
     """So mach gop cong voi cach nhan tung cong 1024x1024."""
     q = QNN(['qnn'], [1], 3, dev)
     x = torch.nn.functional.normalize(torch.rand(1, 4, D, device=dev), dim=-1)
-    fast, ref = q.state(q.params['theta'], x)[0], x[0].to(torch.complex64)
-    I = lambda n: torch.eye(2 ** n, dtype=torch.complex64, device=dev)
+    fast, ref = q.state(q.params['theta'], x)[0], x[0].to(torch.complex128)
+    I = lambda n: torch.eye(2 ** n, dtype=torch.complex128, device=dev)
     for l in range(3):
         for j in range(9):
             a = 2 * j if j < 5 else 2 * (j - 5) + 1
-            h = torch.einsum('i,iab->ab', q.params['theta'][0, l, j].to(torch.complex64), q.gen)
+            h = torch.einsum('i,iab->ab', q.params['theta'][0, l, j].to(torch.complex128), q.gen.to(torch.complex128))
             ref = ref @ torch.kron(torch.kron(I(a), torch.matrix_exp(-1j * h)), I(8 - a)).T
     err = float((fast - ref).abs().max())
     nrm = float((fast.abs() ** 2).sum(-1).sub(1).abs().max())
