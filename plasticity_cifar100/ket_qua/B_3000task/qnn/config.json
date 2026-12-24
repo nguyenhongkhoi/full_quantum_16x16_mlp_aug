@@ -1,0 +1,33 @@
+{
+ "group": "qnn",
+ "tasks": 3000,
+ "lr": 0.001,
+ "epochs": 5,
+ "batch": 128,
+ "depth": 30,
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "diag_every": 5,
+ "ckpt_every": 50,
+ "data": "D:\\workspaceq\\.cache\\cifar100",
+ "out": "D:\\workspaceq\\plasticity_out\\lr1e-3\\qnn",
+ "kinds": [
+  "qnn",
+  "qnn",
+  "qnn",
+  "qnn_head",
+  "qnn_head",
+  "qnn_head"
+ ],
+ "model_seeds": [
+  42,
+  43,
+  44,
+  42,
+  43,
+  44
+ ]
+}
