@@ -8,6 +8,8 @@ which neither the validation loss reached a new minimum nor the validation accur
 Early stopping looks only at the current angle: 1000 held-out training images (100 per class), never trained on.
 After every task the same 1000 images are evaluated at every angle seen so far -> matrix.csv, a(i, j).
 Saved per task: last.pt (end of task, the next task starts from it), best.pt (lowest validation loss), epochs.csv, trace.npz.
+--model cnn: same protocol for the same-size classical CNN (SmallCNN 14-20, 9,378 parameters, own Fashion checkpoint);
+its batch of 128 is not split into micro-batches because of BatchNorm.
 Run again in the same folder to resume at the first unfinished task.
 """
 import argparse
@@ -24,6 +26,7 @@ from torchvision import datasets
 from torchvision.transforms.functional import rotate
 
 from qcnn.moe.model import MoEQCNN
+from cnn_models import build_model as build_cnn
 from s1_1500 import PROBE, VAL, Trained, backward, flat, tensors, validate
 from tree_trace import coordinates
 
@@ -63,6 +66,15 @@ def evaluate(model, x, y):
     return loss, (z.argmax(1) == y).float().mean().item()
 
 
+def step_cnn(model, x, y):
+    """Whole batch at once (BatchNorm); same return values as s1_1500.backward."""
+    x, y = x.cuda(), y.cuda()
+    z = model(x)
+    loss = nn.functional.cross_entropy(z, y)
+    loss.backward()
+    return loss.item() * len(y), (z.argmax(1) == y).sum().item()
+
+
 def save(path, **state):
     tmp = path.with_suffix('.tmp')
     torch.save(state, tmp)
@@ -100,7 +112,7 @@ def run_task(model, a, image, y, n, pool, stop, d):
         total = hits = steps = 0
         for xb, yb in loader:
             opt.zero_grad(set_to_none=True)
-            dl, dh = backward(model, xb, yb)
+            dl, dh = (backward if a.model == 's1' else step_cnn)(model, xb, yb)
             total, hits, steps, t = total + dl, hits + dh, steps + 1, t + 1
             g, before = flat(ps, True), flat(ps)
             m.mul_(.9).add_(g.abs(), alpha=.1)  # importance score of models/wsc.py
@@ -151,6 +163,7 @@ def summary(base):
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument('--model', choices=('s1', 'cnn'), default='s1')
     p.add_argument('--data', required=True, type=Path)
     p.add_argument('--checkpoint', required=True, type=Path)
     p.add_argument('--seed', type=int, default=0)
@@ -161,10 +174,15 @@ def main():
     a = p.parse_args()
     ck = torch.load(a.checkpoint, map_location='cpu', weights_only=True)
     cfg = ck['config']['args']
-    assert (cfg['dataset'], cfg['split_seed'], ck['epoch']) == ('fashion', 20260911, 68)
+    assert (cfg['dataset'], cfg['split_seed']) == ('fashion', 20260911)
     print('[TASK1]', ck['epoch'], ck['val_acc'], ck['val_loss'])
-    model = MoEQCNN(num_classes=10, front='qconv4x3', orders=('row', 'column', 'morton'), expert_head='samebasis',
-                    side_level=32, router='quantum', mix='logits', dropout=0.)
+    if a.model == 's1':
+        assert ck['epoch'] == 68
+        model = MoEQCNN(num_classes=10, front='qconv4x3', orders=('row', 'column', 'morton'), expert_head='samebasis',
+                        side_level=32, router='quantum', mix='logits', dropout=0.)
+    else:
+        model = build_cnn(cfg)
+        assert sum(p.numel() for p in model.parameters()) == 9378 and not cfg.get('dropout')
     model.load_state_dict(ck['model_state_dict'], strict=True)
     model.cuda()
     image, y, n, angles, pools, stop, small = plan(a.data, a.seed)
@@ -173,13 +191,16 @@ def main():
     Path('logs/config.json').write_text(json.dumps({**vars(a), 'angles': angles, 'new': 1500, 'replay': 0},
                                                    default=str, indent=1))
     np.savez_compressed('logs/split.npz', pools=np.stack(pools), stop=stop)
-    cores = coordinates(model)
-    write(Path('logs/columns.csv'), [['id', 'tree', 'gate', 'tensor', 'i', 'j', 'kind'],
-                                     *([i, *c] for i, c in enumerate(cores))])
-    # reproduces the "[VAL] 2 0" line of s1_fashion_main: 3.40623, 0.4625, 0.91, 0.015
-    sx, sy = tensors(image, y, np.concatenate([small, small + n]))
-    group = torch.arange(2).repeat_interleave(len(small)).cuda()
-    print('[CHECK]', validate(model, sx, sy, group, 2)[0])
+    if a.model == 's1':
+        write(Path('logs/columns.csv'), [['id', 'tree', 'gate', 'tensor', 'i', 'j', 'kind'],
+                                         *([i, *c] for i, c in enumerate(coordinates(model)))])
+    else:
+        write(Path('logs/columns.csv'), [['tensor', 'size'], *([k, q.numel()] for k, q in model.named_parameters())])
+    if a.model == 's1':
+        # reproduces the "[VAL] 2 0" line of s1_fashion_main: 3.40623, 0.4625, 0.91, 0.015
+        sx, sy = tensors(image, y, np.concatenate([small, small + n]))
+        group = torch.arange(2).repeat_interleave(len(small)).cuda()
+        print('[CHECK]', validate(model, sx, sy, group, 2)[0])
     base = evaluate(model, *tensors(image, y, stop))
     print('[BASE] task 1 on the 1000 images', base, flush=True)
     for d in range(1, a.tasks + 1):
