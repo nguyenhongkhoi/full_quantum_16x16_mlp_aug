@@ -42,7 +42,11 @@ def ve(d, w, nhan, ten, run, log=False, bo=()):
         ax.set_yscale('log')
     ax.set_xlabel('Task thứ mấy'); ax.set_ylabel(nhan)
     ax.grid(alpha=.25); ax.spines[['top', 'right']].set_visible(False)
-    ax.legend(frameon=False, fontsize=9, loc='upper center', bbox_to_anchor=(.5, 1.2), ncol=2)
+    ax.legend(frameon=False, fontsize=9, loc='upper center', bbox_to_anchor=(.5, 1.25), ncol=2)
+    n = [d[m][0][-1] for m in TEN if m in d and m not in bo]
+    if min(n) < max(n):
+        ax.set_title(f'ĐANG CHẠY: QNN mới tới task {min(n)}/{max(n)}', fontsize=10, loc='right', color='#52514e')
+    ax.set_ylim(bottom=None if log or 'Acc' in nhan else 0)
     fig.tight_layout()
     for e in ('pdf', 'png'):
         fig.savefig(os.path.join(run, f'{ten}.{e}'), dpi=160)
@@ -57,8 +61,9 @@ def main():
     d5 = max(1, w // 5)                                        # diag do moi 5 task
     ve(doc(run, 'diag.csv', 'fim_emp'), d5, 'Vết ma trận Fisher', '2_fisher', run, log=True)
     ve(doc(run, 'diag.csv', 'eff_rank'), d5, 'Hạng hiệu dụng của Fisher', '3_hang_hieu_dung', run)
-    ve(doc(run, 'diag.csv', 'norm_body'), 1, 'Độ lớn trọng số thân', '4_trong_so_than', run, log=True)
-    ve(doc(run, 'diag.csv', 'norm_head'), 1, 'Độ lớn trọng số head', '5_trong_so_head', run, log=True, bo=('qnn',))
+    than = {m: (t, y / y[:, :1]) for m, (t, y) in doc(run, 'diag.csv', 'norm_body').items()}
+    ve(than, 1, 'Độ lớn trọng số thân, gấp mấy lần lúc đầu', '4_trong_so_than', run)
+    ve(doc(run, 'diag.csv', 'norm_head'), 1, 'Độ lớn trọng số head', '5_trong_so_head', run, bo=('qnn',))
     n = min(len(t) for t, _ in acc.values())
     print('so task chung', n)
     a, b = slice(50, 150), slice(n - 100, n)
