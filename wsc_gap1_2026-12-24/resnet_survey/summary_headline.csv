@@ -1,0 +1,3 @@
+run,tasks,final_mean_acc,forgetting,new_task_acc_mean
+run1,5,19.910000000000004,96.175,96.85
+run2,5,88.92999999999999,5.837499999999999,93.6

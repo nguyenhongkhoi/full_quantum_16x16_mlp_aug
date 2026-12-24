@@ -1,0 +1,8 @@
+model,optimizer,test_acc,probe_acc
+resnet,sgd,90.59,90.4
+vqc,sgd,62.19,63.1
+vqc,adam,69.16,69.19999999999999
+free,sgd,10.0,10.0
+free,adam,71.64,69.89999999999999
+mlp,sgd,74.69,73.8
+mlp,adam,74.0,74.5
