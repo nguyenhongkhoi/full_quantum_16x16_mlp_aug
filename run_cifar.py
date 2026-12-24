@@ -1,0 +1,267 @@
+"""Split CIFAR-100 nhi phan, chuoi dai, theo Chen & Zhang (arXiv 2511.17228, Exp. 2).
+
+Doi chieu voi src/cifar.py cua tac gia (github.com/sxzgroup/quantum-plasticity):
+anh xam 32x32 -> vector 1024 chuan hoa L2; moi task 2 lop ngau nhien, 1000 anh train, 200 anh test;
+Adam, 5 epoch, batch 128, KHONG reset optimizer giua cac task, khong anh cu, khong weight decay.
+Nhom model (cac seed va bien the trong nhom chay chung mot luot tinh, tham so doc lap):
+  qnn : 'qnn' (logit [z,-z], z = <Z> qubit cuoi, nhu bai) va 'qnn_head' (cung mach, <Z> 10 qubit -> Linear(10,2))
+  mlp : MLP 1024-256-256-2 nhu bai
+  mlp4: MLP 1024-4-2, 4.110 tham so, ngang QNN 30 lop (4.050)
+"""
+import argparse, csv, json, math, os, pickle, time
+import numpy as np
+import torch
+
+N, D = 10, 1024
+
+
+# ---------- du lieu ----------
+def load_cifar(root, dev):
+    d = os.path.join(root, 'cifar-100-python')
+    if not os.path.isdir(d):
+        import torchvision
+        torchvision.datasets.CIFAR100(root, train=True, download=True)
+    out = []
+    for part in ('train', 'test'):
+        with open(os.path.join(d, part), 'rb') as f:
+            raw = pickle.load(f, encoding='latin1')
+        x = raw['data'].reshape(-1, 3, D).astype(np.float32) / 255.0
+        g = 0.2989 * x[:, 0] + 0.587 * x[:, 1] + 0.114 * x[:, 2]
+        g = np.floor(np.clip(g * 255.5, 0, 255)) / 255.0      # tf.image.rgb_to_grayscale tra ve uint8
+        g = (g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9)).astype(np.float32)
+        y = np.array(raw['fine_labels'])
+        per = np.stack([np.where(y == c)[0] for c in range(100)])
+        out.append((torch.tensor(g, device=dev), torch.tensor(per, device=dev)))
+    return out
+
+
+def make_pairs(seed, n):
+    r = np.random.RandomState(seed)                            # seed 42: dung day task cua code goc
+    return np.stack([r.choice(100, 2, replace=False) for _ in range(n)])
+
+
+# ---------- mach ----------
+def su4_generators(dev):
+    p = [np.eye(2), np.array([[0, 1], [1, 0]]), np.array([[0, -1j], [1j, 0]]), np.diag([1, -1])]
+    g = [np.kron(p[a], p[b]) for a in range(4) for b in range(4) if a + b]
+    return torch.tensor(np.stack(g), dtype=torch.complex64, device=dev)
+
+
+def kron(a, b):
+    m, n = a.shape[-1], b.shape[-1]
+    return torch.einsum('...ab,...cd->...acbd', a, b).reshape(*a.shape[:-2], m * n, m * n)
+
+
+class QNN:
+    eps = 1e-8
+
+    def __init__(self, kinds, seeds, depth, dev):
+        self.depth, self.gen = depth, su4_generators(dev)
+        z = [[1 - 2 * ((i >> (N - 1 - q)) & 1) for q in range(N)] for i in range(D)]
+        self.z = torch.tensor(z, dtype=torch.float32, device=dev)
+        self.is_head = torch.tensor([k == 'qnn_head' for k in kinds], device=dev)
+        th, w = [], []
+        for s in seeds:                                        # cung seed -> cung mach ban dau
+            g = torch.Generator().manual_seed(s)
+            th.append(torch.rand(depth, 9, 15, generator=g) * 2 * math.pi)
+            lim = math.sqrt(6 / (N + 2))
+            w.append(torch.rand(N, 2, generator=g) * 2 * lim - lim)
+        self.params = {'theta': torch.stack(th).to(dev), 'w': torch.stack(w).to(dev),
+                       'b': torch.zeros(len(seeds), 2, device=dev)}
+        self.body, self.head = ['theta'], ['w']
+
+    def state(self, theta, x):
+        M, B = x.shape[:2]
+        h = torch.einsum('mlgi,iab->mlgab', theta.to(torch.complex64), self.gen)
+        u = torch.matrix_exp(-1j * h).transpose(-1, -2)        # dung dang psi @ U^T
+        g = u.unbind(2)                                        # 0-4: cap chan; 5-8: cap le
+        ua, ub = kron(kron(g[0], g[1]), g[2]).unbind(1), kron(g[3], g[4]).unbind(1)
+        uc, ud = kron(g[5], g[6]).unbind(1), kron(g[7], g[8]).unbind(1)
+        p = x.to(torch.complex64)
+        for l in range(self.depth):
+            p = torch.bmm(p.reshape(M, B * 64, 16), ub[l]).view(M, B, 64, 16)
+            p = torch.bmm(p.transpose(2, 3).reshape(M, B * 16, 64), ua[l])
+            p = p.view(M, B, 8, 2, 2, 16, 2).permute(0, 1, 3, 4, 5, 6, 2)      # q9 q0 q1234 q5 q678
+            p = torch.bmm(p.reshape(M, B * 64, 16), ud[l]).view(M, B, 4, 16, 16)
+            p = torch.bmm(p.transpose(3, 4).reshape(M, B * 64, 16), uc[l])     # q9 q0 q5678 q1234
+            p = p.view(M, B, 2, 2, 16, 16).permute(0, 1, 3, 5, 4, 2)
+        return p.reshape(M, B, D)
+
+    def forward(self, p, x, sel=None):
+        s = self.state(p['theta'], x)
+        z = (s.real ** 2 + s.imag ** 2) @ self.z
+        head = self.is_head if sel is None else self.is_head[sel]
+        plain = torch.stack([z[..., -1], -z[..., -1]], -1)
+        lin = torch.bmm(z, p['w']) + p['b'][:, None]
+        return torch.where(head[:, None, None], lin, plain)
+
+
+class MLP:
+    eps = 1e-7                                                 # mac dinh cua Keras
+
+    def __init__(self, sizes, seeds, dev):
+        self.L, self.params = len(sizes) - 1, {}
+        gens = [torch.Generator().manual_seed(s) for s in seeds]
+        for i, (a, b) in enumerate(zip(sizes[:-1], sizes[1:])):
+            lim = math.sqrt(6 / (a + b))
+            self.params[f'W{i}'] = torch.stack([torch.rand(a, b, generator=g) * 2 * lim - lim for g in gens]).to(dev)
+            self.params[f'B{i}'] = torch.zeros(len(seeds), b, device=dev)
+        self.body, self.head = [f'W{i}' for i in range(self.L - 1)], [f'W{self.L - 1}']
+
+    def forward(self, p, x, sel=None):
+        for i in range(self.L):
+            x = torch.baddbmm(p[f'B{i}'][:, None], x, p[f'W{i}'])
+            if i < self.L - 1:
+                x = torch.relu(x)
+        return x
+
+
+# ---------- do ----------
+def diagnose(model, xp, yp, M):
+    """Fisher tren 64 anh co dinh cua task 1; voi 2 lop, grad log p_y = (y - p1) * grad(f1 - f0)."""
+    rows, K = [], xp.shape[1]
+    norm = lambda keys, m: math.sqrt(sum(float((model.params[k][m] ** 2).sum()) for k in keys))
+    for m in range(M):
+        rep = {k: v[m:m + 1].detach().expand(K, *v.shape[1:]).clone().requires_grad_() for k, v in model.params.items()}
+        f = model.forward(rep, xp[m][:, None], torch.full((K,), m, device=xp.device))[:, 0]
+        d = f[:, 1] - f[:, 0]
+        gr = torch.autograd.grad(d.sum(), list(rep.values()), allow_unused=True)
+        J = torch.cat([g.reshape(K, -1) for g in gr if g is not None], 1)
+        p1 = torch.sigmoid(d.detach())
+        n2, xi = (J ** 2).sum(1), p1 * (1 - p1)
+        G = (J @ J.T).double() * torch.sqrt(xi[:, None] * xi[None]).double() / K
+        ev, tr = torch.linalg.eigvalsh(G), float((xi * n2).mean())
+        rows.append(dict(fim_emp=float(((yp[m] - p1) ** 2 * n2).mean()), fim_model=tr,
+                         eff_rank=int((ev > 1e-4 * tr).sum()) if tr > 0 else 0,
+                         grad_norm=float((((p1 - yp[m])[:, None] * J).mean(0)).norm()),
+                         norm_body=norm(model.body, m),
+                         norm_head=norm(model.head, m)))
+    return rows
+
+
+@torch.no_grad()
+def accuracy(model, x, y, chunk=256):
+    out = [model.forward(model.params, x[:, i:i + chunk]).argmax(-1) for i in range(0, x.shape[1], chunk)]
+    return (torch.cat(out, 1) == y).float().mean(1).tolist()
+
+
+def self_check(dev):
+    """So mach gop cong voi cach nhan tung cong 1024x1024."""
+    q = QNN(['qnn'], [1], 3, dev)
+    x = torch.nn.functional.normalize(torch.rand(1, 4, D, device=dev), dim=-1)
+    fast, ref = q.state(q.params['theta'], x)[0], x[0].to(torch.complex64)
+    I = lambda n: torch.eye(2 ** n, dtype=torch.complex64, device=dev)
+    for l in range(3):
+        for j in range(9):
+            a = 2 * j if j < 5 else 2 * (j - 5) + 1
+            h = torch.einsum('i,iab->ab', q.params['theta'][0, l, j].to(torch.complex64), q.gen)
+            ref = ref @ torch.kron(torch.kron(I(a), torch.matrix_exp(-1j * h)), I(8 - a)).T
+    err = float((fast - ref).abs().max())
+    nrm = float((fast.abs() ** 2).sum(-1).sub(1).abs().max())
+    print(f'CHECK sai lech {err:.2e}, chuan {nrm:.2e}', flush=True)
+    assert err < 1e-5 and nrm < 1e-5
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument('--group', choices=['qnn', 'mlp', 'mlp4'], required=True)
+    a.add_argument('--tasks', type=int, default=500)
+    a.add_argument('--lr', type=float, default=0.005)
+    a.add_argument('--epochs', type=int, default=5)
+    a.add_argument('--batch', type=int, default=128)
+    a.add_argument('--depth', type=int, default=30)
+    a.add_argument('--seeds', type=int, nargs='+', default=[42, 43, 44])
+    a.add_argument('--diag-every', type=int, default=5)
+    a.add_argument('--ckpt-every', type=int, default=50)
+    a.add_argument('--data', required=True)
+    a.add_argument('--out', required=True)
+    a = a.parse_args()
+    dev = 'cuda'
+    torch.backends.cuda.matmul.allow_tf32 = False
+    os.makedirs(a.out, exist_ok=True)
+    kinds = [k for k in (['qnn', 'qnn_head'] if a.group == 'qnn' else [a.group]) for _ in a.seeds]
+    seeds = a.seeds * (len(kinds) // len(a.seeds))
+    M = len(kinds)
+    if a.group == 'qnn':
+        self_check(dev)
+        model = QNN(kinds, seeds, a.depth, dev)
+    else:
+        model = MLP([D, 256, 256, 2] if a.group == 'mlp' else [D, 4, 2], seeds, dev)
+    for v in model.params.values():
+        v.requires_grad_()
+    opt = torch.optim.Adam(list(model.params.values()), lr=a.lr, eps=model.eps)
+    json.dump(dict(vars(a), kinds=kinds, model_seeds=seeds), open(os.path.join(a.out, 'config.json'), 'w'), indent=1)
+
+    (Xtr, Ptr), (Xte, Pte) = load_cifar(a.data, dev)
+    pairs = {s: make_pairs(s, a.tasks) for s in a.seeds}
+
+    def task(t):
+        c = torch.tensor(np.stack([pairs[s][t] for s in seeds]), device=dev)      # (M, 2); lop thu hai = nhan 1
+        lab = lambda n: torch.arange(2, device=dev).repeat_interleave(n)[None].expand(M, -1)
+        return Ptr[c].reshape(M, -1), lab(500), Pte[c].reshape(M, -1), lab(100)
+
+    i0, y0, _, _ = task(0)
+    pr = torch.stack([torch.randperm(1000, generator=torch.Generator().manual_seed(7000 + s))[:64] for s in seeds]).to(dev)
+    xp, yp = Xtr[i0.gather(1, pr)], y0.gather(1, pr).float()
+
+    ck, start = os.path.join(a.out, 'last.pt'), 0
+    fa, fd = os.path.join(a.out, 'acc.csv'), os.path.join(a.out, 'diag.csv')
+    if os.path.exists(ck):
+        s = torch.load(ck, map_location=dev)
+        for k in model.params:
+            model.params[k].data.copy_(s['params'][k])
+        opt.load_state_dict(s['opt'])
+        start = s['task']
+        for f in (fa, fd):                                     # bo cac dong sau checkpoint
+            r = list(csv.reader(open(f)))
+            csv.writer(open(f, 'w', newline='')).writerows([r[0]] + [q for q in r[1:] if int(q[0]) <= start])
+        print('RESUME tu task', start, flush=True)
+    else:
+        csv.writer(open(fa, 'w', newline='')).writerow(['task', 'model', 'seed', 'class0', 'class1', 'test_acc', 'loss_last_epoch'])
+        csv.writer(open(fd, 'w', newline='')).writerow(['task', 'model', 'seed', 'train_acc', 'fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head'])
+
+    def write_diag(t, tr):
+        with open(fd, 'a', newline='') as f:
+            for m, r in enumerate(diagnose(model, xp, yp, M)):
+                csv.writer(f).writerow([t, kinds[m], seeds[m], tr[m]] + [f'{v:.6g}' for v in r.values()])
+
+    if start == 0:
+        write_diag(0, [''] * M)                                # task 0 = truoc khi hoc
+    t0 = time.time()
+    for t in range(start, a.tasks):
+        itr, ytr, ite, yte = task(t)
+        gens = [torch.Generator().manual_seed(s * 100003 + t) for s in seeds]
+        n, tot = itr.shape[1], 0
+        for ep in range(a.epochs):
+            perm = torch.stack([torch.randperm(n, generator=g) for g in gens]).to(dev)
+            tot = torch.zeros(M, device=dev)
+            for i in range(0, n, a.batch):
+                b = perm[:, i:i + a.batch]
+                x, y = Xtr[itr.gather(1, b)], ytr.gather(1, b)
+                f = model.forward(model.params, x)
+                ls = (torch.logsumexp(f, -1) - f.gather(2, y[..., None])[..., 0]).mean(1)
+                opt.zero_grad(set_to_none=True)
+                ls.sum().backward()
+                opt.step()
+                tot += ls.detach() * b.shape[1] / n
+        tot = tot.tolist()
+        if not all(map(math.isfinite, tot)):
+            raise RuntimeError(f'loss khong huu han o task {t + 1}: {tot}')
+        te = accuracy(model, Xte[ite], yte)
+        with open(fa, 'a', newline='') as f:
+            for m in range(M):
+                csv.writer(f).writerow([t + 1, kinds[m], seeds[m], *pairs[seeds[m]][t], f'{te[m]:.4f}', f'{tot[m]:.5f}'])
+        if (t + 1) % a.diag_every == 0:
+            write_diag(t + 1, [f'{v:.4f}' for v in accuracy(model, Xtr[itr], ytr)])
+        if (t + 1) % a.ckpt_every == 0 or t + 1 == a.tasks:
+            torch.save(dict(task=t + 1, params={k: v.detach() for k, v in model.params.items()}, opt=opt.state_dict()), ck + '.tmp')
+            os.replace(ck + '.tmp', ck)
+        if (t + 1) % 10 == 0 or t == start:
+            sec = (time.time() - t0) / (t + 1 - start)
+            print(f'task {t + 1}/{a.tasks} acc ' + ' '.join(f'{v:.3f}' for v in te) +
+                  f' | {sec:.2f} s/task, con {sec * (a.tasks - t - 1) / 3600:.2f} h, mem {torch.cuda.max_memory_allocated() / 2**30:.1f} GB', flush=True)
+    print('RUN_DONE', a.group, flush=True)
+
+
+if __name__ == '__main__':
+    main()
