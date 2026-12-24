@@ -1,4 +1,4 @@
-"""Ve ket qua: python ve.py <thu muc run> [cua so]  -> hinh PDF + PNG va bang tom tat theo nguong da chot."""
+"""Ve ket qua: python ve.py <thu muc run> [cua so] [model,model,...]  -> hinh PDF + PNG va bang tom tat theo nguong da chot."""
 import csv, os, sys
 from collections import defaultdict
 import numpy as np
@@ -7,18 +7,22 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 TEN = {'qnn': 'QNN không head (như bài)', 'qnn_head': 'QNN + head tuyến tính',
+       'free_norm': 'Cổng tự do, chuẩn hóa trạng thái', 'free': 'Cổng tự do, không chuẩn hóa',
        'mlp': 'MLP 329 nghìn tham số (như bài)', 'mlp4': 'MLP 4 nghìn tham số'}
-MAU = {'qnn': '#2a78d6', 'qnn_head': '#eb6834', 'mlp': '#4a3aa7', 'mlp4': '#1baf7a'}
-KIEU = {'qnn': '-', 'qnn_head': '-', 'mlp': '--', 'mlp4': ':'}
+MAU = {'free_norm': '#eb6834', 'free': '#1baf7a', 'qnn': '#2a78d6', 'qnn_head': '#eb6834', 'mlp': '#4a3aa7', 'mlp4': '#1baf7a'}
+KIEU = {'free_norm': '-', 'free': ':', 'qnn': '-', 'qnn_head': '-', 'mlp': '--', 'mlp4': ':'}
+
+
+CHON = sys.argv[3].split(',') if len(sys.argv) > 3 else []
 
 
 def doc(run, ten, cot):
     out = defaultdict(dict)                                    # model -> seed -> {task: gia tri}
-    for g in ('qnn', 'mlp', 'mlp4'):
+    for g in ('qnn', 'free', 'mlp', 'mlp4'):
         p = os.path.join(run, g, ten)
         if os.path.exists(p):
             for r in csv.DictReader(open(p)):
-                if r[cot] != '':
+                if r.get(cot, '') != '' and (not CHON or r['model'] in CHON):
                     out[r['model']].setdefault(int(r['seed']), {})[int(r['task'])] = float(r[cot])
     return {m: (np.array(sorted(next(iter(s.values())))), np.array([[v[t] for t in sorted(v)] for v in s.values()]))
             for m, s in out.items()}
@@ -29,6 +33,8 @@ def muot(y, w):
 
 
 def ve(d, w, nhan, ten, run, log=False, bo=()):
+    if not [m for m in TEN if m in d and m not in bo]:
+        return
     fig, ax = plt.subplots(figsize=(8, 4.2))
     for m in TEN:
         if m not in d or m in bo:
@@ -45,7 +51,7 @@ def ve(d, w, nhan, ten, run, log=False, bo=()):
     ax.legend(frameon=False, fontsize=9, loc='upper center', bbox_to_anchor=(.5, 1.25), ncol=2)
     n = [d[m][0][-1] for m in TEN if m in d and m not in bo]
     if min(n) < max(n):
-        ax.set_title(f'ĐANG CHẠY: QNN mới tới task {min(n)}/{max(n)}', fontsize=10, loc='right', color='#52514e')
+        ax.set_title(f'ĐANG CHẠY: mới tới task {min(n)}/{max(n)}', fontsize=10, loc='right', color='#52514e')
     ax.set_ylim(bottom=None if log or 'Acc' in nhan else 0)
     fig.tight_layout()
     for e in ('pdf', 'png'):
@@ -63,7 +69,10 @@ def main():
     ve(doc(run, 'diag.csv', 'eff_rank'), d5, 'Hạng hiệu dụng của Fisher', '3_hang_hieu_dung', run)
     than = {m: (t, y / y[:, :1]) for m, (t, y) in doc(run, 'diag.csv', 'norm_body').items()}
     ve(than, 1, 'Độ lớn trọng số thân, gấp mấy lần lúc đầu', '4_trong_so_than', run)
-    ve(doc(run, 'diag.csv', 'norm_head'), 1, 'Độ lớn trọng số head', '5_trong_so_head', run, bo=('qnn',))
+    ve(doc(run, 'diag.csv', 'norm_head'), 1, 'Độ lớn trọng số head', '5_trong_so_head', run, bo=('qnn', 'free', 'free_norm'))
+    lu = {m: v for m, v in doc(run, 'diag.csv', 'lech_unitary').items() if m.startswith('free')}
+    if lu:
+        ve(lu, 1, 'Độ lệch khỏi unitary, TB các cổng', '6_lech_unitary', run)
     n = min(len(t) for t, _ in acc.values())
     print('so task chung', n)
     a, b = slice(50, 150), slice(n - 100, n)
