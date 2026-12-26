@@ -157,15 +157,15 @@ class CNN:
         for i, (a, b) in enumerate([(1, 8), (8, 16), (16, 16)]):
             self.params[f'C{i}'] = glorot((b, a, 3, 3), 9 * (a + b))
             self.params[f'B{i}'] = torch.zeros(len(seeds), b, device=dev)
-        self.params['W'], self.params['B'] = glorot((256, 2), 258), torch.zeros(len(seeds), 2, device=dev)
-        self.body, self.head = ['C0', 'C1', 'C2'], ['W']
+        self.params['H'], self.params['BH'] = glorot((256, 2), 258), torch.zeros(len(seeds), 2, device=dev)
+        self.body, self.head = ['C0', 'C1', 'C2'], ['H']
 
     def forward(self, p, x, sel=None):
         M, B = x.shape[:2]
         h = 32 * x.transpose(0, 1).reshape(B, M, 32, 32)       # moi model la mot nhom kenh
         for i in range(3):
             h = torch.relu(torch.nn.functional.conv2d(h, p[f'C{i}'].flatten(0, 1), p[f'B{i}'].flatten(), 2, 1, groups=M))
-        return torch.baddbmm(p['B'][:, None], h.reshape(B, M, 256).transpose(0, 1), p['W'])
+        return torch.baddbmm(p['BH'][:, None], h.reshape(B, M, 256).transpose(0, 1), p['H'])
 
 
 class MLP:
@@ -276,6 +276,7 @@ def main():
     a = a.parse_args()
     dev = 'cuda'
     torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
     os.makedirs(a.out, exist_ok=True)
     kinds = [k for k in ({'qnn': ['qnn', 'qnn_head'], 'free': ['free', 'free_norm'], 'uni': a.kinds.split(',')}.get(a.group, [a.group])) for _ in a.seeds]
     seeds = a.seeds * (len(kinds) // len(a.seeds))

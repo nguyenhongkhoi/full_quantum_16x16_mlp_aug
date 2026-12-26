@@ -22,14 +22,11 @@ powershell -ExecutionPolicy Bypass -File plasticity_cifar100\start.ps1 -Out D:\w
 powershell -ExecutionPolicy Bypass -File plasticity_cifar100\start.ps1 -Out D:\workspaceq\plasticity_out\lr1e-3 -Tasks 3000 -Lr 0.001
 ```
 
-Tách vai trò của unitary (5 seed; chạy 3 lệnh song song trên 4090):
+Tách vai trò của unitary (5 seed, lr 1e-3 / 3e-4 / 1e-4 cho mạch và 1e-3 / 5e-3 cho CNN; chạy song song trên 4090):
 
 ```powershell
 git clone -b plasticity-unitary https://github.com/nguyenhongkhoi/full_quantum_16x16_mlp_aug.git plasticity_unitary
-powershell -ExecutionPolicy Bypass -File plasticity_unitary\start.ps1 -Out D:\workspaceq\plasticity_out\uni_lr1e-3 -Tasks 3000 -Lr 0.001 -Groups 'uni,cnn' -Seeds '42 43 44 45 46'
-powershell -ExecutionPolicy Bypass -File plasticity_unitary\start.ps1 -Out D:\workspaceq\plasticity_out\uni_lr3e-4 -Tasks 3000 -Lr 0.0003 -Groups uni -Kinds 'free_norm,free_proj' -Seeds '42 43 44 45 46'
-powershell -ExecutionPolicy Bypass -File plasticity_unitary\start.ps1 -Out D:\workspaceq\plasticity_out\uni_lr1e-4 -Tasks 3000 -Lr 0.0001 -Groups uni -Kinds 'free_norm,free_proj' -Seeds '42 43 44 45 46'
-powershell -ExecutionPolicy Bypass -File plasticity_unitary\start.ps1 -Out D:\workspaceq\plasticity_out\cnn_lr5e-3 -Tasks 3000 -Lr 0.005 -Groups cnn -Seeds '42 43 44 45 46'
+powershell -ExecutionPolicy Bypass -File plasticity_unitary\start_unitary.ps1 -Python <python co CUDA> -Data D:\workspaceq\.cache\cifar100 -Root D:\workspaceq\plasticity_out -Tasks 3000
 ```
 
 Chạy lại đúng lệnh cũ thì tiếp tục từ `last.pt`. `acc.csv`: accuracy test từng task. `diag.csv` (mỗi 5 task): Fisher, hạng hiệu dụng, chuẩn gradient, chuẩn trọng số thân và head. Cột `norm_head` của model `qnn` không có nghĩa vì model này không dùng head.
