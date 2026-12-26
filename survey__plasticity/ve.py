@@ -23,13 +23,12 @@ fig('2_chuan_trong_so_mach','Chuẩn trọng số phần thân (mạch / lớp �
 fig('3_chuan_trong_so_head','Chuẩn trọng số head tuyến tính, chia cho giá trị sau task 1 (bài chưa đo riêng)\n'+sub,'‖θ‖ head, tương đối',fs('weight_l2_head'),X)
 fig('4_chuan_gradient','Chuẩn gradient trên 64 ảnh cố định của task 1, chia cho giá trị sau task 1 (như Hình 1d)\n'+sub,'Chuẩn gradient tương đối (thang log)',fs('grad_l2_all'),X,log=True)
 fig('5_fisher','Vết Fisher trên 64 ảnh cố định của task 1, chia cho giá trị sau task 1 (như Hình 2c)\n'+sub,'Tr(FIM) tương đối (thang log)',fs('fisher_tr_all'),X,log=True)
-N=pd.read_csv('du_lieu/norm_s1_cnn.csv'); N=N[~N.tensor.str.contains('running_')]
-N['part']=np.where(N.tensor.str.startswith(('projections','head')),'head','body')
+N=pd.read_csv('du_lieu/norm_s1_cnn_tong.csv')  # tong binh phuong theo than/head, du 21 task
 W=np.sqrt(N.groupby(['model','part','task']).sq_norm.sum()); cs=[];ac=[]
 for m,l,c,k in [('s1','S1 (9.389 tham số)','#2a78d6','o'),('cnn','CNN (9.378 tham số)','#eb6834','s')]:
     for p,pl,ls in [('body','thân','-'),('head','head','--')]:
         w=W[m][p]; cs.append((w.index,w.values/w.values[0],f'{l}: {pl}',c,k,ls))
     A=pd.read_csv(f'du_lieu/matrix_{m}.csv'); d=A[A.after_task==A.angle_task]; ac.append((d.after_task,100*d.val_acc,l,c,k,'-'))
-s2=f'Fashion-MNIST xoay, 1.500 ảnh mới mỗi task, không ảnh cũ, 1 seed; S1 đang chạy, mới tới task {W["s1"]["body"].index.max()}'
+s2=f'Fashion-MNIST xoay, 1.500 ảnh mới mỗi task, không ảnh cũ, 1 seed'
 fig('6_s1_cnn_accuracy_task_moi','S1 và CNN: accuracy task mới, đo ngay sau khi học\n'+s2,'Accuracy (%), 1.000 ảnh giữ riêng',ac,range(1,22),ylim=(60,95))
 fig('7_s1_cnn_chuan_trong_so','S1 và CNN: chuẩn trọng số, chia cho giá trị ở checkpoint task 1\n'+s2,'‖θ‖ tương đối',cs,range(1,22))
