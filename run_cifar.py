@@ -7,6 +7,11 @@ Nhom model (cac seed va bien the trong nhom chay chung mot luot tinh, tham so do
   qnn : 'qnn' (logit [z,-z], z = <Z> qubit cuoi, nhu bai) va 'qnn_head' (cung mach, <Z> 10 qubit -> Linear(10,2))
   free: cung mach va cung khoi tao voi 'qnn' nhung moi cong la ma tran phuc 4x4 tu do (KHONG unitary), 8.640 so thuc.
         'free' logit [z,-z] voi z = <psi|Z|psi>; 'free_norm' chia them cho <psi|psi> nen z van trong [-1,1]
+  uni : tach nguyen nhan. Cung mach, cung khoi tao, cung ma tran phuc 4x4 (8.640 so thuc), dau ra chia <psi|psi>:
+        'free_norm' khong rang buoc; 'free_proj' sau moi buoc Adam keo ve ma tran unitary gan nhat;
+        'free_fro' sau moi buoc dua chuan Frobenius cua moi cong ve 2 (do lon co dinh, van khong unitary).
+        Trang thai duoc chuan hoa sau moi lop: ham so khong doi, chi tranh tran/can so (nan)
+  cnn : CNN 3 lop conv 3x3 stride 2 (8-16-16 kenh) + Linear, 4.082 tham so, dau vao nhan 32
   mlp : MLP 1024-256-256-2 nhu bai
   mlp4: MLP 1024-4-2, 4.110 tham so, ngang QNN 30 lop (4.050)
 """
@@ -56,6 +61,7 @@ def kron(a, b):
 
 class QNN:
     eps = 1e-8
+    renorm = False
 
     def __init__(self, kinds, seeds, depth, dev):
         self.depth, self.gen = depth, su4_generators(dev)
@@ -94,6 +100,9 @@ class QNN:
             p = torch.bmm(p.reshape(M, B * 64, 16), ud[l]).view(M, B, 4, 16, 16)
             p = torch.bmm(p.transpose(3, 4).reshape(M, B * 64, 16), uc[l])     # q9 q0 q5678 q1234
             p = p.view(M, B, 2, 2, 16, 16).permute(0, 1, 3, 5, 4, 2)
+            if self.renorm:                                    # he so khong anh huong dau ra da chuan hoa -> detach dung
+                p = p.reshape(M, B, D)
+                p = p / torch.linalg.vector_norm(p.detach(), dim=-1, keepdim=True)
         return p.reshape(M, B, D)
 
     def forward(self, p, x, sel=None):
@@ -108,7 +117,10 @@ class QNN:
 class FreeQNN(QNN):
     def __init__(self, kinds, seeds, depth, dev):
         super().__init__(['qnn'] * len(kinds), seeds, depth, dev)
-        self.is_norm = torch.tensor([k == 'free_norm' for k in kinds], device=dev)
+        self.is_norm = torch.tensor([k != 'free' for k in kinds], device=dev)
+        self.renorm = 'free' not in kinds
+        self.proj = [i for i, k in enumerate(kinds) if k == 'free_proj']
+        self.fro = [i for i, k in enumerate(kinds) if k == 'free_fro']
         self.params = {'W': torch.view_as_real(self.unitary(self.params['theta'])).contiguous().clone()}
         self.body, self.head = ['W'], []
 
@@ -119,6 +131,41 @@ class FreeQNN(QNN):
         nz = self.is_norm if sel is None else self.is_norm[sel]
         z = z / torch.where(nz[:, None], pr.sum(-1), torch.ones_like(z))
         return torch.stack([z, -z], -1)
+
+
+    @torch.no_grad()
+    def after_step(self):
+        W = self.params['W']
+        if self.proj:                                          # Newton-Schulz: hoi tu ve thua so unitary cua phan tich cuc
+            w = torch.view_as_complex(W[self.proj]).to(torch.complex128)
+            for _ in range(4):
+                w = 1.5 * w - 0.5 * w @ (w.mH @ w)
+            W[self.proj] = torch.view_as_real(w.to(torch.complex64))
+        if self.fro:
+            w = W[self.fro]
+            W[self.fro] = w * (2 / w.flatten(3).norm(dim=-1))[..., None, None, None]
+
+
+class CNN:
+    eps = 1e-7
+
+    def __init__(self, seeds, dev):
+        self.params, gens = {}, [torch.Generator().manual_seed(s) for s in seeds]
+        def glorot(shape, fan):
+            lim = math.sqrt(6 / fan)
+            return torch.stack([torch.rand(shape, generator=g) * 2 * lim - lim for g in gens]).to(dev)
+        for i, (a, b) in enumerate([(1, 8), (8, 16), (16, 16)]):
+            self.params[f'C{i}'] = glorot((b, a, 3, 3), 9 * (a + b))
+            self.params[f'B{i}'] = torch.zeros(len(seeds), b, device=dev)
+        self.params['W'], self.params['B'] = glorot((256, 2), 258), torch.zeros(len(seeds), 2, device=dev)
+        self.body, self.head = ['C0', 'C1', 'C2'], ['W']
+
+    def forward(self, p, x, sel=None):
+        M, B = x.shape[:2]
+        h = 32 * x.transpose(0, 1).reshape(B, M, 32, 32)       # moi model la mot nhom kenh
+        for i in range(3):
+            h = torch.relu(torch.nn.functional.conv2d(h, p[f'C{i}'].flatten(0, 1), p[f'B{i}'].flatten(), 2, 1, groups=M))
+        return torch.baddbmm(p['B'][:, None], h.reshape(B, M, 256).transpose(0, 1), p['W'])
 
 
 class MLP:
@@ -150,6 +197,20 @@ def lech_unitary(model, m):
     return float(torch.linalg.matrix_norm(w.mH @ w - torch.eye(4, device=w.device)).mean())
 
 
+@torch.no_grad()
+def do_sup(model, m, x):
+    """fid_out: TB |<psi_i|psi_j>|^2 giua cac trang thai cuoi cua 64 anh (1 = moi anh thanh mot trang thai).
+    log_kappa: TB log10(sigma_max/sigma_min) cua cac cong (unitary = 0)."""
+    if not isinstance(model, QNN):
+        return dict(fid_out=float('nan'), log_kappa=float('nan'))
+    u = torch.view_as_complex(model.params['W'][m:m + 1]) if 'W' in model.params else model.unitary(model.params['theta'][m:m + 1])
+    s = model.run(u.contiguous(), x[None])[0].to(torch.complex128)
+    s = s / s.norm(dim=-1, keepdim=True)
+    f, K = (s @ s.mH).abs() ** 2, len(s)
+    sv = torch.linalg.svdvals(u[0].flatten(0, 1).to(torch.complex128).cpu())
+    return dict(fid_out=float((f.sum() - f.diagonal().sum()) / (K * (K - 1))), log_kappa=float((sv[:, 0] / sv[:, -1]).log10().mean()))
+
+
 def diagnose(model, xp, yp, M):
     """Fisher tren 64 anh co dinh cua task 1; voi 2 lop, grad log p_y = (y - p1) * grad(f1 - f0)."""
     rows, K = [], xp.shape[1]
@@ -163,7 +224,7 @@ def diagnose(model, xp, yp, M):
         p1 = torch.sigmoid(d.detach())
         n2, xi = (J ** 2).sum(1), p1 * (1 - p1)
         if not torch.isfinite(J).all():                        # model da no so: ghi nan, khong lam hong model khac
-            rows.append({k: float('nan') for k in ('fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary')})
+            rows.append({k: float('nan') for k in ('fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary', 'fid_out', 'log_kappa')})
             continue
         G = (J @ J.T).double() * torch.sqrt(xi[:, None] * xi[None]).double() / K
         ev, tr = torch.linalg.eigvalsh(G), float((xi * n2).mean())
@@ -171,7 +232,7 @@ def diagnose(model, xp, yp, M):
                          eff_rank=int((ev > 1e-4 * tr).sum()) if tr > 0 else 0,
                          grad_norm=float((((p1 - yp[m])[:, None] * J).mean(0)).norm()),
                          norm_body=norm(model.body, m),
-                         norm_head=norm(model.head, m), lech_unitary=lech_unitary(model, m)))
+                         norm_head=norm(model.head, m), lech_unitary=lech_unitary(model, m), **do_sup(model, m, xp[m])))
     return rows
 
 
@@ -200,7 +261,8 @@ def self_check(dev):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('--group', choices=['qnn', 'free', 'mlp', 'mlp4'], required=True)
+    a.add_argument('--group', choices=['qnn', 'free', 'uni', 'cnn', 'mlp', 'mlp4'], required=True)
+    a.add_argument('--kinds', default='free_norm,free_proj,free_fro', help='chi dung cho nhom uni')
     a.add_argument('--tasks', type=int, default=500)
     a.add_argument('--lr', type=float, default=0.005)
     a.add_argument('--epochs', type=int, default=5)
@@ -215,20 +277,35 @@ def main():
     dev = 'cuda'
     torch.backends.cuda.matmul.allow_tf32 = False
     os.makedirs(a.out, exist_ok=True)
-    kinds = [k for k in ({'qnn': ['qnn', 'qnn_head'], 'free': ['free', 'free_norm']}.get(a.group, [a.group])) for _ in a.seeds]
+    kinds = [k for k in ({'qnn': ['qnn', 'qnn_head'], 'free': ['free', 'free_norm'], 'uni': a.kinds.split(',')}.get(a.group, [a.group])) for _ in a.seeds]
     seeds = a.seeds * (len(kinds) // len(a.seeds))
     M = len(kinds)
     if a.group == 'qnn':
         self_check(dev)
         model = QNN(kinds, seeds, a.depth, dev)
-    elif a.group == 'free':
+    elif a.group in ('free', 'uni'):
         self_check(dev)
         model = FreeQNN(kinds, seeds, a.depth, dev)
         q, x = QNN(['qnn'] * M, seeds, a.depth, dev), torch.nn.functional.normalize(torch.rand(M, 8, D, device=dev), dim=-1)
         d = float((q.forward(q.params, x) - model.forward(model.params, x)).abs().max())
         print(f'CHECK luc khoi tao, cong tu do lech cong unitary {d:.2e}', flush=True)
         assert d < 1e-5
+        if a.group == 'uni':                                   # chuan hoa tung lop phai cho cung dau ra va cung gradient
+            assert set(kinds) <= {'free_norm', 'free_proj', 'free_fro'}
+            w0 = model.params['W'] + 0.05 * torch.randn_like(model.params['W'])
+            gr = []
+            for flag in (True, False):
+                model.renorm, w = flag, w0.clone().requires_grad_()
+                f = model.forward({'W': w}, x)
+                gr.append((f.detach(), torch.autograd.grad(f[..., 0].sum(), w)[0]))
+            model.renorm = True
+            e = [float((u - v).abs().max() / v.abs().max()) for u, v in zip(*gr)]
+            print(f'CHECK chuan hoa tung lop: lech dau ra {e[0]:.2e}, gradient {e[1]:.2e}', flush=True)
+            assert max(e) < 1e-3
         del q, x
+    elif a.group == 'cnn':
+        model = CNN(seeds, dev)
+        print('CNN so tham so', sum(v[0].numel() for v in model.params.values()), flush=True)
     else:
         model = MLP([D, 256, 256, 2] if a.group == 'mlp' else [D, 4, 2], seeds, dev)
     for v in model.params.values():
@@ -262,7 +339,7 @@ def main():
         print('RESUME tu task', start, flush=True)
     else:
         csv.writer(open(fa, 'w', newline='')).writerow(['task', 'model', 'seed', 'class0', 'class1', 'test_acc', 'loss_last_epoch'])
-        csv.writer(open(fd, 'w', newline='')).writerow(['task', 'model', 'seed', 'train_acc', 'fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary'])
+        csv.writer(open(fd, 'w', newline='')).writerow(['task', 'model', 'seed', 'train_acc', 'fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary', 'fid_out', 'log_kappa'])
 
     def write_diag(t, tr):
         with open(fd, 'a', newline='') as f:
@@ -287,10 +364,12 @@ def main():
                 opt.zero_grad(set_to_none=True)
                 ls.sum().backward()
                 opt.step()
+                if a.group == 'uni':
+                    model.after_step()
                 tot += ls.detach() * b.shape[1] / n
         tot = tot.tolist()
         if not all(map(math.isfinite, tot)):
-            if a.group != 'free' or not any(map(math.isfinite, tot)):
+            if a.group not in ('free', 'uni') or not any(map(math.isfinite, tot)):
                 raise RuntimeError(f'loss khong huu han o task {t + 1}: {tot}')
             print(f'NO_SO task {t + 1}: {tot}', flush=True)
         te = accuracy(model, Xte[ite], yte)
