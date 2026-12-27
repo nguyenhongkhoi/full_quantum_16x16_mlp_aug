@@ -140,12 +140,21 @@ class S1Fast(nn.Module):
         self.register_buffer("cz", cz_signs(9, grid_edges()), persistent=False)
         r = 1 / math.sqrt(2)
         basis = torch.tensor([[[r, r], [r, -r]], [[r, -1j * r], [r, 1j * r]], [[1, 0], [0, 1]]], dtype=C64)
+        pauli = torch.tensor([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]], dtype=C64)
+        eye = torch.eye(2, dtype=C64)
+        ops = [kron_all(torch.stack([pauli[a] if i == q else eye for i in range(3)])) for q in range(3) for a in range(3)]
+        # <O> = sum_ij Re(rho_ij O_ji) = sum Re rho_ij Re O_ji - Im rho_ij Im O_ji
+        ops = torch.stack(ops).transpose(1, 2).conj()
+        self.register_buffer("pauli3", torch.view_as_real(ops.resolve_conj()).reshape(9, 128), persistent=False)
         self.register_buffer("basis16", kron_all(basis[:, None].expand(3, 4, 2, 2)), persistent=False)
         k = torch.arange(256)
         z = torch.stack([1.0 - 2.0 * ((k >> (7 - q)) & 1) for q in range(8)])
         zz = torch.stack([z[i] * z[j] for i, j in combinations(range(8), 2)])
         self.register_buffer("z1", z, persistent=False)
-        self.register_buffer("z2", zz, persistent=False)
+        self.register_buffer("signs", torch.cat((torch.ones(1, 256), z, zz)), persistent=False)  # (37, 256)
+        grid = F.pad(torch.arange(256).reshape(16, 16), (1, 1, 1, 1), value=256)  # 256 = ngoài ảnh (góc 0)
+        window = torch.stack([grid[i:i + 16, j:j + 16] for i in range(3) for j in range(3)], -1)
+        self.register_buffer("window", window.reshape(-1), persistent=False)
         self.last_gates = None
         self.save_memory = False
 
@@ -208,33 +217,28 @@ class S1Fast(nn.Module):
         """Một tầng quanvolution: mạch 9 qubit trên cửa sổ 3x3 của mỗi pixel, đo X, Y, Z, Linear(27, 2)."""
         M, B = theta.shape[:2]
         N = B * 256
-        w, f = [F.unfold(v.reshape(M * B, 1, 16, 16), 3, padding=1).transpose(1, 2).reshape(M, N, 9)
-                for v in (theta, phi)]
+        w, f = [F.pad(v, (0, 1)).index_select(2, self.window).reshape(M, N, 9) for v in (theta, phi)]
         c, s = torch.cos(torch.pi * w / 2), torch.sin(torch.pi * w / 2)
         q = torch.stack((torch.complex(c, torch.zeros_like(c)),
                          torch.complex(s * torch.cos(torch.pi * f), s * torch.sin(torch.pi * f))), -1)  # (M, N, 9, 2)
         g = rotation_matrices(self.enc_angles[:, index])  # (M, L, 9, 2, 2)
-        q = torch.einsum("mqab,mnqb->mnqa", g[:, 0], q)
-        t = [torch.einsum("mna,mnb,mnc->mnabc", q[:, :, 3 * i], q[:, :, 3 * i + 1], q[:, :, 3 * i + 2])
-             .reshape(M, N, 8) for i in range(3)]
-        state = (t[0][:, :, :, None] * t[1][:, :, None, :]).reshape(M, N, 64, 1) * t[2][:, :, None, :]
-        cz = self.cz.reshape(64, 8)
-        state = state * cz
+        q = torch.matmul(q.transpose(1, 2), g[:, 0].transpose(-1, -2)).transpose(1, 2)
+        q = q.reshape(M, N, 3, 3, 2)
+        t = (q[:, :, :, 0, :, None] * q[:, :, :, 1, None, :]).reshape(M, N, 3, 4, 1) * q[:, :, :, 2, None, :]
+        t = t.reshape(M, N, 3, 8).unbind(2)
+        state = ((t[0][:, :, :, None] * t[1][:, :, None, :]).reshape(M, N, 64, 1) * t[2][:, :, None, :]).reshape(M, N, 512)
+        # Phần còn lại của mạch là một ma trận 512x512 chung cho mọi cửa sổ.
         k8 = kron_all(g.reshape(M, -1, 3, 3, 2, 2))  # (M, L, 3 nhóm, 8, 8)
+        u = torch.diag(self.cz).to(C64).expand(M, 512, 512)
         for layer in range(1, g.shape[1]):
-            for group in (2, 1, 0):  # nhân lên trục cuối rồi đưa trục đó ra đầu: 3 lần thì về thứ tự cũ
-                state = torch.bmm(state.reshape(M, N * 64, 8), k8[:, layer, group].transpose(-1, -2))
-                state = state.reshape(M, N, 64, 8).transpose(2, 3).reshape(M, N, 64, 8)
-            state = state * cz
-        out = []
-        for group in range(3):
-            v = state.reshape(M * N, 8 ** group, 8, -1).transpose(1, 2).reshape(M * N, 8, 64)
-            rho = torch.bmm(v, dag(v)).reshape(M, N, *([2] * 6))
-            out.append(torch.einsum("mnabcdbc->mnad", rho))
-            out.append(torch.einsum("mnabcadc->mnbd", rho))
-            out.append(torch.einsum("mnabcabd->mncd", rho))
-        r = torch.stack(out, 2)  # (M, N, 9, 2, 2)
-        bloch = torch.stack((2 * r[..., 0, 1].real, -2 * r[..., 0, 1].imag, (r[..., 0, 0] - r[..., 1, 1]).real), -1)
+            u = self.cz[:, None] * (kron_all(k8[:, layer]) @ u)
+        state = torch.bmm(state, u.transpose(1, 2)).reshape(M * N, 512)
+        # ma trận mật độ 8x8 của từng nhóm 3 qubit -> X, Y, Z của từng qubit
+        blochs = []
+        for v in (state.reshape(M * N, 8, 64), state.reshape(M * N, 8, 8, 8).transpose(1, 2).reshape(M * N, 8, 64),
+                  state.reshape(M * N, 64, 8).transpose(1, 2)):
+            blochs.append(torch.view_as_real(torch.bmm(v, dag(v))).reshape(M * N, 128) @ self.pauli3.T)
+        bloch = torch.cat(blochs, 1)  # (M N, 27): X0 Y0 Z0 X1 ...
         o = torch.bmm(bloch.reshape(M, N, 27), self.enc_w[:, index].transpose(1, 2)) + self.enc_b[:, index, None]
         o = o.reshape(M, B, 256, 2)
         return theta + o[..., 0], phi + o[..., 1]
@@ -295,19 +299,18 @@ class S1Fast(nn.Module):
         """rho (M, E, B, 8, 2, 2) -> (M, E, B, 108): X, Y, Z của 8 qubit rồi XX, YY, ZZ của từng cặp."""
         M, E, B = rho.shape[:3]
         K = M * E
-        v = self.root_matrix()  # (K, a b, 3 k)
-        ra = kron_all(rho[:, :, :, :4]).reshape(K, B, 16, 16)
-        rb = kron_all(rho[:, :, :, 4:]).reshape(K, B, 16, 16)
-        # p[k] = sum V[ab, k] A[a, a'] B[b, b'] V*[a'b', k]; gộp mẫu vào cạnh ngoài để chỉ còn 2 phép nhân lớn
-        va = v.reshape(K, 16, 16 * 768)
-        left = torch.bmm(ra.transpose(-1, -2).reshape(K, B * 16, 16), va).reshape(K * B, 16, 16, 768)  # (a', b, k)
-        right = torch.matmul(rb.reshape(K, B, 1, 16, 16),
-                             v.conj().reshape(K, 1, 16, 16, 768)).reshape(K * B, 16, 16, 768)  # (a', b, k)
-        p = (left.real * right.real - left.imag * right.imag).sum((1, 2)).reshape(M, E, B, 3, 256)
-        p = p / p.sum(-1, keepdim=True)
-        one = p @ self.z1.T  # (M, E, B, 3, 8)
-        two = p @ self.z2.T  # (M, E, B, 3, 28)
-        return torch.cat((one.flatten(-2), two.transpose(-1, -2).flatten(-2)), -1)
+        # Đưa quan sát về đầu vào của khối: O_j' = V D_j V^dag (D_j = dấu +-1 của kết quả đo), rồi <O_j> = Tr(rho O_j').
+        v = self.root_matrix().transpose(1, 2).reshape(K * 3, 256, 256)  # (K, hệ trục; vào r, ra k), V[r, k] = U_kr
+        J = self.signs.shape[0]
+        dv = (self.signs.T[:, :, None] * v.conj().transpose(1, 2)[:, :, None, :]).reshape(K * 3, 256, J * 256)
+        ops = torch.bmm(v, dv)  # (3K, r, j r') = sum_k U_kr s_j(k) U*_kr'
+        ops = torch.view_as_real(ops).reshape(K, 3, 256, J, 512).transpose(2, 3).reshape(K, 3 * J, 256 * 512)
+        ra, rb = kron_all(rho[:, :, :, :4]), kron_all(rho[:, :, :, 4:])
+        joint = kron(ra, rb).reshape(K, B, 65536)
+        joint = torch.view_as_real(joint.conj().resolve_conj()).reshape(K, B, 256 * 512)
+        f = torch.bmm(joint, ops.transpose(1, 2)).reshape(M, E, B, 3, J)
+        f = f[..., 1:] / f[..., :1]  # chia vết (bằng 1 khi cổng unitary)
+        return torch.cat((f[..., :8].flatten(-2), f[..., 8:].transpose(-1, -2).flatten(-2)), -1)
 
     def router(self, theta, phi):
         M, B = theta.shape[:2]

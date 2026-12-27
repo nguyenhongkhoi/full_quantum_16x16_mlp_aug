@@ -1,9 +1,9 @@
 """Train S1 / S1 nới một ràng buộc / CNN trên Fashion-MNIST 16x16, nhiều seed cùng lúc. Chỉ dùng train 50k + val 10k.
 
-Công thức train như train.py của S1: split seed 20260911, aug xoay +-5 độ dịch +-0,05, batch 64, Adam, ReduceLROnPlateau
-(factor 0,5, patience 3) theo val loss RIÊNG từng seed, router balance 0,01. Khác: aug làm trên GPU, số epoch cố định,
-không dừng sớm. Bản chọn = epoch có val acc cao nhất.
-Đầu ra (--out/<group>): history.csv (mỗi epoch mỗi seed một dòng), config.json, best.pt, last.pt (để chạy tiếp).
+Như train.py của S1: split seed 20260911, aug xoay +-5 độ dịch +-0,05, batch 64, Adam, router balance 0,01.
+Khác (giống nhau cho mọi nhóm): aug làm trên GPU, số epoch cố định, lr giảm theo cosine về 0. Số báo cáo = val acc
+trung bình 3 epoch cuối, KHÔNG chọn epoch tốt nhất.
+Đầu ra (--out/<tên>): history.csv (mỗi epoch mỗi seed một dòng), config.json, last.pt (model cuối, để chạy tiếp và đo).
 """
 import argparse
 import csv
@@ -18,17 +18,14 @@ import torch.nn.functional as F
 from s1_fast import CNNFast, S1Fast
 
 GROUPS = {
-    "s1": {}, "s1_lr3e-3": dict(lr=3e-3),
-    "kappa1.1": dict(kappa=1.1), "kappa1.5": dict(kappa=1.5), "kappa_free": dict(kappa=0.0),
-    "wide": dict(wide=True), "unshare": dict(unshare=True), "front_cnn": dict(front="deep6"),
-    "cnn9k": dict(widths=(14, 20)), "cnn9k_lr3e-3": dict(widths=(14, 20), lr=3e-3),
-    "cnn12k": dict(widths=(11, 24)), "cnn12k_lr3e-3": dict(widths=(11, 24), lr=3e-3),
-    "cnn33k": dict(widths=(21, 39)), "cnn33k_lr3e-3": dict(widths=(21, 39), lr=3e-3),
+    "s1": {}, "kappa1.1": dict(kappa=1.1), "kappa_free": dict(kappa=0.0), "wide": dict(wide=True),
+    "unshare": dict(unshare=True), "front_cnn": dict(front="deep6"),
+    "cnn9k": dict(widths=(14, 20)), "cnn12k": dict(widths=(11, 24)), "cnn33k": dict(widths=(21, 39)),
 }
 
 
 def make_model(group, seeds):
-    kw = {k: v for k, v in GROUPS[group].items() if k != "lr"}
+    kw = GROUPS[group]
     return CNNFast(seeds, kw["widths"]) if "widths" in kw else S1Fast(seeds, **kw)
 
 
@@ -76,10 +73,11 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--group", required=True, choices=list(GROUPS))
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
-    p.add_argument("--epochs", type=int, default=50)
+    p.add_argument("--name", default=None, help="tên thư mục kết quả (mặc định = group)")
+    p.add_argument("--epochs", type=int, default=30)
     p.add_argument("--batch", type=int, default=64)
     p.add_argument("--eval-batch", type=int, default=250)
-    p.add_argument("--lr", type=float, default=None)
+    p.add_argument("--lr", type=float, nargs="+", default=[1e-3], help="một số cho mọi seed, hoặc mỗi seed một số")
     p.add_argument("--data", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--limit-steps", type=int, default=0, help="chỉ chạy N bước mỗi epoch (smoke / đo tốc độ)")
@@ -87,26 +85,25 @@ def main():
     a = p.parse_args()
     dev = torch.device("cuda")
     torch.backends.cuda.matmul.allow_tf32 = False
-    out = Path(a.out) / a.group
+    name = a.name or a.group
+    out = Path(a.out) / name
     out.mkdir(parents=True, exist_ok=True)
-    lr0 = a.lr or GROUPS[a.group].get("lr", 1e-3)
     model = make_model(a.group, a.seeds).to(dev)
     model.save_memory = a.save_memory
     M = model.M
     names, params = zip(*model.named_parameters())
-    (out / "config.json").write_text(json.dumps({**vars(a), "lr": lr0, "free_parameters": model.free_parameters()}, indent=1))
-    print(a.group, "free parameters", model.free_parameters(), "lr", lr0, flush=True)
+    (out / "config.json").write_text(json.dumps({**vars(a), "free_parameters": model.free_parameters()}, indent=1))
+    print(a.group, "free parameters", model.free_parameters(), "lr", a.lr, flush=True)
     xt, yt, xv, yv = load(a.data, dev)
     xv16 = small(xv)
-    lr = torch.full((M,), lr0, device=dev)
+    lr0 = torch.tensor(a.lr * M if len(a.lr) == 1 else a.lr, device=dev)
+    assert len(lr0) == M
     m1, m2 = [torch.zeros_like(q) for q in params], [torch.zeros_like(q) for q in params]
-    best_loss, bad, step, first, rows = torch.full((M,), float("inf")), [0] * M, 0, 1, []
-    best_acc, best = [-1.0] * M, {k: v.clone() for k, v in model.state_dict().items()}
+    step, first, rows = 0, 1, []
     if (out / "last.pt").exists():
         s = torch.load(out / "last.pt", map_location=dev, weights_only=False)
         model.load_state_dict(s["model"])
-        m1, m2, lr, best_loss, bad, step, rows = s["m1"], s["m2"], s["lr"], s["best_loss"].cpu(), s["bad"], s["step"], s["rows"]
-        best_acc, best, first = s["best_acc"], s["best"], s["epoch"] + 1
+        m1, m2, step, rows, first = s["m1"], s["m2"], s["step"], s["rows"], s["epoch"] + 1
         print("resume from epoch", first, flush=True)
     N = len(yt)
     steps = a.limit_steps or (N + a.batch - 1) // a.batch
@@ -125,6 +122,7 @@ def main():
             o = model(x)
             ce = F.cross_entropy(o.reshape(-1, 10), y.reshape(-1), reduction="none").reshape(M, B)
             grads = torch.autograd.grad(ce.mean(1).sum() + 0.01 * model.aux(), params)
+            lr = lr0 * 0.5 * (1 + math.cos(math.pi * step / (steps * a.epochs)))
             step += 1
             with torch.no_grad():  # Adam mặc định, lr riêng từng seed
                 torch._foreach_lerp_(m1, grads, 0.1)
@@ -140,38 +138,27 @@ def main():
         vl, va = evaluate(model, xv16, yv, a.eval_batch)
         vl, va, tl, ta = vl.cpu(), va.cpu(), (tot / seen).cpu(), (hit / seen).cpu()
         kap = model.kappas()
-        now = {k: v for k, v in model.state_dict().items()}
+        now = model.state_dict()
         for j, seed in enumerate(a.seeds):
-            rows.append([a.group, seed, epoch, f"{lr[j].item():.3g}", round(tl[j].item(), 6), round(ta[j].item(), 6),
+            rows.append([name, seed, epoch, f"{lr0[j].item():.3g}", round(tl[j].item(), 6), round(ta[j].item(), 6),
                          round(vl[j].item(), 6), round(va[j].item(), 6), round(kap[j].median().item(), 4),
                          round(kap[j].max().item(), 4), round(time.time() - t0, 1)])
-            if va[j] > best_acc[j]:
-                best_acc[j] = va[j].item()
-                for k, v in now.items():
-                    part = v.shape[0] // M if v.shape[0] != M else 1  # thống kê BN: M * số kênh
-                    best[k][j * part:(j + 1) * part] = v[j * part:(j + 1) * part]
-            if vl[j] < best_loss[j] * (1 - 1e-4):
-                best_loss[j], bad[j] = vl[j], 0
-            else:
-                bad[j] += 1
-                if bad[j] > 3:
-                    lr[j], bad[j] = max(lr[j].item() * 0.5, 1e-6), 0
         with (out / "history.csv").open("w", newline="") as f:
             w = csv.writer(f)
             w.writerow("group seed epoch lr train_loss train_acc_aug val_loss val_acc kappa_median kappa_max sec".split())
             w.writerows(rows)
-        torch.save(dict(model=now, m1=m1, m2=m2, lr=lr, best_loss=best_loss, bad=bad, step=step, rows=rows,
-                        best_acc=best_acc, best=best, epoch=epoch), out / "last.tmp")
+        torch.save(dict(model=now, m1=m1, m2=m2, step=step, rows=rows, epoch=epoch, seeds=a.seeds, group=a.group),
+                   out / "last.tmp")
         (out / "last.tmp").replace(out / "last.pt")
-        torch.save(dict(model=best, best_acc=best_acc, seeds=a.seeds, group=a.group), out / "best.pt")
-        print(f"ep {epoch} train {ta.mean() * 100:.2f} val {' '.join(f'{v * 100:.2f}' for v in va)} mean {va.mean() * 100:.2f} "
+        print(f"{time.strftime('%d/%m %H:%M')} ep {epoch} train {ta.mean() * 100:.2f} val {' '.join(f'{v * 100:.2f}' for v in va)} mean {va.mean() * 100:.2f} "
               f"| kappa {kap.median():.3f}/{kap.max():.3f} | {t1 - t0:.0f}+{time.time() - t1:.0f}s "
               f"mem {torch.cuda.max_memory_allocated() / 2 ** 30:.1f}G", flush=True)
         if not torch.isfinite(vl).all():
             print("LOI: loss khong huu han", flush=True)
             break
-    (out / "DONE").write_text(time.strftime("%d/%m %H:%M:%S"))
-    print("RUN_DONE", a.group, "best val", " ".join(f"{b * 100:.2f}" for b in best_acc), flush=True)
+    else:
+        (out / "DONE").write_text(time.strftime("%d/%m %H:%M:%S"))
+        print("RUN_DONE", name, flush=True)
 
 
 if __name__ == "__main__":
