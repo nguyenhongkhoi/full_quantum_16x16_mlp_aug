@@ -1,0 +1,33 @@
+{
+ "group": "cnn",
+ "kinds": [
+  "cnn",
+  "cnn",
+  "cnn",
+  "cnn",
+  "cnn"
+ ],
+ "tasks": 3000,
+ "lr": 0.005,
+ "epochs": 5,
+ "batch": 128,
+ "depth": 30,
+ "seeds": [
+  42,
+  43,
+  44,
+  45,
+  46
+ ],
+ "diag_every": 5,
+ "ckpt_every": 50,
+ "data": "D:\\workspaceq\\.cache\\cifar100",
+ "out": "D:\\workspaceq\\plasticity_out\\cnn_lr5e-3\\cnn",
+ "model_seeds": [
+  42,
+  43,
+  44,
+  45,
+  46
+ ]
+}

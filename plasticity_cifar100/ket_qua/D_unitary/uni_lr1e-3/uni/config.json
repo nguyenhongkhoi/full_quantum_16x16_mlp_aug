@@ -1,0 +1,53 @@
+{
+ "group": "uni",
+ "kinds": [
+  "free_norm",
+  "free_norm",
+  "free_norm",
+  "free_norm",
+  "free_norm",
+  "free_proj",
+  "free_proj",
+  "free_proj",
+  "free_proj",
+  "free_proj",
+  "free_fro",
+  "free_fro",
+  "free_fro",
+  "free_fro",
+  "free_fro"
+ ],
+ "tasks": 3000,
+ "lr": 0.001,
+ "epochs": 5,
+ "batch": 128,
+ "depth": 30,
+ "seeds": [
+  42,
+  43,
+  44,
+  45,
+  46
+ ],
+ "diag_every": 5,
+ "ckpt_every": 50,
+ "data": "D:\\workspaceq\\.cache\\cifar100",
+ "out": "D:\\workspaceq\\plasticity_out\\uni_lr1e-3\\uni",
+ "model_seeds": [
+  42,
+  43,
+  44,
+  45,
+  46,
+  42,
+  43,
+  44,
+  45,
+  46,
+  42,
+  43,
+  44,
+  45,
+  46
+ ]
+}
