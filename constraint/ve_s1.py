@@ -19,6 +19,7 @@ TEN = {'s1': 'S1 gốc', 'wide': 'Nút cây giữ 2 qubit', 'kappa_free': 'Cổn
        'cnn12k': 'CNN 12.070 tham số', 'cnn33k': 'CNN 32.515 tham số'}
 MAU = {'s1': '#2a78d6', 'wide': '#1baf7a', 'kappa_free': '#eb6834', 'kappa1.1': '#eda100', 'unshare': '#4a3aa7', 'front_cnn': '#e87ba4',
        'cnn9k': '#52514e', 'cnn12k': '#7d7c78', 'cnn33k': '#a9a8a3'}
+EPOCH = 30
 KIEU = defaultdict(lambda: '-', cnn12k='--', cnn33k=':')
 
 
@@ -41,7 +42,7 @@ def cuoi(d):
 
 
 def thu_muc(g):
-    return [f'{g}_s012', f'{g}_s34']
+    return [f'{g}_{dot}' for dot in ('s0', 's12', 's34')]
 
 
 kq, lr_cnn, nguon = {}, {}, {}
@@ -59,7 +60,10 @@ for g in CNN:
 for g in S1:
     v = duong(thu_muc(g), 'val_acc')
     if v:
-        kq[g], nguon[g] = cuoi(v), thu_muc(g)
+        nguon[g] = thu_muc(g)
+        xong = {s: x for s, x in v.items() if len(x) >= EPOCH}  # seed chạy dở chỉ có mặt ở hình 2
+        if xong:
+            kq[g] = cuoi(xong)
 print('lr CNN chọn:', lr_cnn)
 
 
@@ -91,6 +95,8 @@ for g in S1 + CNN:
             r['R'] = round(R, 2) if G >= 0.3 else 'G<0,3'
             r['ket_luan'] = ('không phải' if np.mean(d) < .3 else 'không đều giữa các seed' if min(d) <= 0 else
                              'THỦ PHẠM CHÍNH' if G >= .3 and R >= .5 else 'chỉ nhờ thêm tham số' if G >= .3 else 'có ích, không có khoảng cách')
+            if len(d) < 5:
+                r['ket_luan'] = f'TẠM ({len(d)} seed): ' + r['ket_luan']
     dong.append(r)
 cot = ['nhom', 'tham_so', 'so_seed', 'val_acc', 'do_lech', 'train_sach', 'D', 'so_seed_duong', 'R', 'ket_luan', 'tung_seed']
 with open(os.path.join(D, 'tong_hop.csv'), 'w', newline='', encoding='utf-8-sig') as f:
@@ -131,19 +137,19 @@ ax.legend(frameon=False, fontsize=9, loc='upper left', bbox_to_anchor=(1.01, 1))
 # ---- 2: đường học ----
 fig, ax = plt.subplots(figsize=(9, 5.4))
 for g in S1 + CNN:
-    if g in kq:
+    if g in nguon:
         v = list(duong(nguon[g], 'val_acc').values())
         n = min(map(len, v)); y = 100 * np.array([x[:n] for x in v])
         ax.plot(range(1, n + 1), y.mean(0), color=MAU[g], ls=KIEU[g], lw=2, label=TEN[g])
         ax.fill_between(range(1, n + 1), y.min(0), y.max(0), color=MAU[g], alpha=.1, lw=0)
 ax.set_xlabel('Epoch'); ax.set_ylabel('Accuracy trên validation (%)'); sach(ax)
-if kq: ax.set_ylim(80, None)
+ax.set_ylim(80, None)
 ax.set_title('Đường học (dải mờ: thấp nhất đến cao nhất giữa các seed)', fontsize=11)
 ax.legend(frameon=False, fontsize=9, loc='upper left', bbox_to_anchor=(1.01, 1)); fig.tight_layout(); luu(fig, '2_duong_hoc')
 
 # ---- 3: thông tin lớp còn lại theo tầng ----
 TANG = [f'tree_{256 >> k}' for k in range(6)] + ['root', 'head_input']
-TRUC = ['256\n(sau encoder)', '128', '64', '32', '16', '8', 'Khối 8 qubit\n(108 số đo)', 'Đầu vào head\n(+ tầng 32)']
+TRUC = ['256\n(sau encoder)', '128', '64', '32', '16', '8', 'Khối\n8 qubit', 'Vào head\n(+ tầng 32)']
 fig, axs = plt.subplots(1, 2, figsize=(13, 5.2), sharey=True)
 for ax, chi_so, tua in zip(axs, ('probe', 'probe_mlp'), ('Đọc bằng bộ phân loại tuyến tính', 'Đọc bằng MLP 256 nút ẩn')):
     for g in S1:

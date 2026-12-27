@@ -2,14 +2,17 @@
 
 1. Dò lr cho S1 (seed 100, 8 epoch): 1e-3 / 3e-3 / 1e-2, chọn theo val loss cuối; mọi nhóm S1 dùng chung lr đó.
 2. CNN 3 cỡ x 3 lr x 5 seed (rẻ).
-3. Nhóm S1: seed 0 1 2 trước (đủ để vẽ), rồi seed 3 4. 30 epoch.
-4. Đo bên trong (do_ben_trong.py) sau mỗi nhóm.
+3. Nhóm S1, 30 epoch: seed 0 cho mọi nhóm trước (xem xu hướng), rồi seed 1 2, rồi seed 3 4. Ba nhóm chạy cùng lúc
+   (đo 28/12: nhanh gấp ~1,75 lần chạy lần lượt).
+4. Đo bên trong (do_ben_trong.py) sau mỗi nhóm, mỗi lúc chỉ một phép đo.
 """
 import argparse
 import csv
 import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,13 +24,16 @@ def main():
     p.add_argument("--data", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--smoke", action="store_true")
+    p.add_argument("--jobs", type=int, default=3, help="số nhóm S1 chạy cùng lúc")
     a = p.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    log_lock, measure_lock = threading.Lock(), threading.Lock()
+
     def say(*text):
         line = " ".join(map(str, (time.strftime("%d/%m %H:%M:%S"), *text)))
-        with (out / "hang_doi.log").open("a", encoding="utf-8") as f:
+        with log_lock, (out / "hang_doi.log").open("a", encoding="utf-8") as f:
             f.write(line + "\n")
 
     def call(name, *args):
@@ -44,8 +50,9 @@ def main():
             call(name, "run_fashion.py", "--group", group, "--name", name, "--seeds", *seeds, "--lr", *lrs,
                  "--epochs", 1 if a.smoke else epochs, "--data", a.data, "--out", out, *extra)
         if (out / name / "DONE").exists() and not (out / name / "do.csv").exists() and not name.startswith("lr_"):
-            call(name + "_do", "do_ben_trong.py", "--data", a.data, "--out", out, "--names", name,
-                 *(["--limit", 2000] if a.smoke else []))
+            with measure_lock:
+                call(name + "_do", "do_ben_trong.py", "--data", a.data, "--out", out, "--names", name,
+                     *(["--limit", 2000] if a.smoke else []))
 
     lrs = [1e-3, 3e-3, 1e-2]
     for size in ("cnn9k", "cnn12k", "cnn33k"):
@@ -57,9 +64,11 @@ def main():
     last = [r for r in rows if r["epoch"] == rows[-1]["epoch"]]
     pick = min(last, key=lambda r: float(r["val_loss"]))["lr"]
     say("LR_S1", pick, [(r["lr"], r["val_loss"], r["val_acc"]) for r in last])
-    for tag, seeds in (("s012", [0, 1, 2]), ("s34", [3, 4])):
-        for group in S1_GROUPS:
-            train(f"{group}_{tag}", group, seeds, [pick], 30)
+    for tag, seeds in (("s0", [0]), ("s12", [1, 2]), ("s34", [3, 4])):
+        with ThreadPoolExecutor(a.jobs) as pool:
+            jobs = [pool.submit(train, f"{group}_{tag}", group, seeds, [pick], 30) for group in S1_GROUPS]
+            for job in jobs:
+                job.result()
         say("WAVE_DONE", tag)
     say("ALL_DONE")
 
