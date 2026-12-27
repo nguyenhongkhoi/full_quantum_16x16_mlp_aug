@@ -57,11 +57,13 @@ def features(model, x, batch=250):
     return {k: torch.cat(v, 1) for k, v in bags.items()}, {k: torch.cat(v, 1).mean(1) for k, v in pure.items()}
 
 
-def probe(ft, yt, fv, yv, hidden=0, epochs=15, batch=500):
+def probe(ft, yt, fv, yv, hidden=0, epochs=15, batch=500, whiten=True):
     """ft (M, N, d) -> val acc (M,): softmax tuyến tính hoặc MLP trên đặc trưng chuẩn hóa, Adam + cosine."""
     M, N, d = ft.shape
     part = ft[:, :10_000].float()
     mu, sd = part.mean(1, keepdim=True), part.std(1, keepdim=True) + 1e-3
+    if not whiten:  # PCA: giữ tỉ lệ giữa các chiều, chỉ chia một số chung
+        sd = sd.pow(2).mean(-1, keepdim=True).sqrt()
     g = torch.Generator(device=ft.device).manual_seed(0)
     sizes = [d, hidden, 10] if hidden else [d, 10]
     ps = []
@@ -142,7 +144,7 @@ def main():
             add(stage, d, "probe_mlp", probe(ft[stage], yt, fv[stage], yv, hidden=256))
             k = min(d, 256)
             if k not in pca_cache:
-                pca_cache[k] = probe(((flat - mean) @ vec[:, :k])[None], yt, ((flatv - mean) @ vec[:, :k])[None], yv)[0]
+                pca_cache[k] = probe(((flat - mean) @ vec[:, :k])[None], yt, ((flatv - mean) @ vec[:, :k])[None], yv, whiten=False)[0]
             add(stage, k, "pca", [pca_cache[k]] * model.M)
             if stage in pure:
                 add(stage, d, "purity", pure[stage])
