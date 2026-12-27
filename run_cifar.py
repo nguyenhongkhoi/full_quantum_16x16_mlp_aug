@@ -15,7 +15,7 @@ Nhom model (cac seed va bien the trong nhom chay chung mot luot tinh, tham so do
         'rescue' tu do, tu task --switch tro di keo ve unitary moi buoc; 'rescue1' chi keo mot lan tai --switch;
         'release' keo ve unitary toi --switch roi tha tu do.
         Trang thai duoc chuan hoa sau moi lop: ham so khong doi, chi tranh tran/can so (nan)
-  mlpo, cnno: mang co dien cung kien truc mlp / cnn, moi bien the cung khoi tao truc giao, cung do lon:
+  mlpo, mlpo4, cnno: mang co dien cung kien truc mlp / mlp4 / cnn, moi bien the cung khoi tao truc giao, cung do lon:
         'free' tu do; 'fro' khoa chuan Frobenius cua tung ma tran than; 'orth' than truc giao cung (keo ve sau moi buoc),
         head tu do; 'orth_all' ca head cung truc giao
 --dataset fashion: Fashion-MNIST, 2 lop ngau nhien + hoan vi pixel moi o moi task (500 anh train, 100 test moi lop)
@@ -361,7 +361,7 @@ def self_check(dev):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('--group', choices=['qnn', 'free', 'uni', 'cnn', 'mlp', 'mlp4', 'mlpo', 'cnno'], required=True)
+    a.add_argument('--group', choices=['qnn', 'free', 'uni', 'cnn', 'mlp', 'mlp4', 'mlpo', 'mlpo4', 'cnno'], required=True)
     a.add_argument('--kinds', default='free_norm,free_proj,free_fro', help='chi dung cho nhom uni, mlpo, cnno')
     a.add_argument('--dataset', choices=['cifar', 'fashion'], default='cifar')
     a.add_argument('--opt', choices=['adam', 'sgd'], default='adam', help='sgd: momentum 0,9')
@@ -382,7 +382,7 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     os.makedirs(a.out, exist_ok=True)
-    kinds = [k for k in ({'qnn': ['qnn', 'qnn_head'], 'free': ['free', 'free_norm'], 'uni': a.kinds.split(','), 'mlpo': a.kinds.split(','), 'cnno': a.kinds.split(',')}.get(a.group, [a.group])) for _ in a.seeds]
+    kinds = [k for k in ({'qnn': ['qnn', 'qnn_head'], 'free': ['free', 'free_norm'], 'uni': a.kinds.split(','), 'mlpo': a.kinds.split(','), 'mlpo4': a.kinds.split(','), 'cnno': a.kinds.split(',')}.get(a.group, [a.group])) for _ in a.seeds]
     seeds = a.seeds * (len(kinds) // len(a.seeds))
     M = len(kinds)
     if a.group == 'qnn':
@@ -409,9 +409,9 @@ def main():
             print(f'CHECK chuan hoa tung lop: lech dau ra {e[0]:.2e}, gradient {e[1]:.2e}', flush=True)
             assert max(e) < 1e-3
         del q, x
-    elif a.group in ('mlpo', 'cnno'):
+    elif a.group in ('mlpo', 'mlpo4', 'cnno'):
         assert set(kinds) <= {'free', 'fro', 'orth', 'orth_all'}
-        model = Constrained(MLP([D, 256, 256, 2], seeds, dev) if a.group == 'mlpo' else CNN(seeds, dev), kinds, dev)
+        model = Constrained(CNN(seeds, dev) if a.group == 'cnno' else MLP([D, 256, 256, 2] if a.group == 'mlpo' else [D, 4, 2], seeds, dev), kinds, dev)
     elif a.group == 'cnn':
         model = CNN(seeds, dev)
         print('CNN so tham so', sum(v[0].numel() for v in model.params.values()), flush=True)
@@ -487,7 +487,7 @@ def main():
                 opt.zero_grad(set_to_none=True)
                 ls.sum().backward()
                 opt.step()
-                if a.group in ('uni', 'mlpo', 'cnno'):
+                if a.group in ('uni', 'mlpo', 'mlpo4', 'cnno'):
                     model.after_step()
                 tot += ls.detach() * b.shape[1] / n
         tot = tot.tolist()

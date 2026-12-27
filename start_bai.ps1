@@ -25,7 +25,10 @@ $jobs = @(
   @('resetopt_uni',     1000, "--group uni --lr 0.001 --reset-opt $three $S"),
   @('qnn_seed4546',     3000, "--group qnn --lr 0.001 --seeds 45 46"),
   @('depth10_uni',      2000, "--group uni --lr 0.001 --depth 10 $three $S"),
-  @('depth60_uni',      1000, "--group uni --lr 0.001 --depth 60 $three $S")
+  @('depth60_uni',      1000, "--group uni --lr 0.001 --depth 60 $three $S"),
+  @('mlpo4_lr1e-3',     3000, "--group mlpo4 --lr 0.001 $net $S"),
+  @('depth10_clip',     2000, "--group uni --lr 0.001 --depth 10 --kinds clip_1.5,clip_2,clip_3,clip_4 $S"),
+  @('depth60_clip',     1000, "--group uni --lr 0.001 --depth 60 --kinds clip_1.05,clip_1.1,clip_1.2,clip_1.5 $S")
 )
 if ($SgdLr) { $jobs += ,@('sgd_uni', 1500, "--group uni --opt sgd --lr $SgdLr $three $S") }
 if ($Only) { $jobs = @($jobs | Where-Object { $Only.Split(',') -contains $_[0] }) }

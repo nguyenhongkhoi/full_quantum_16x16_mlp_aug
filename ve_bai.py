@@ -75,6 +75,8 @@ if q1 and q2 and len(q1[0]) == len(q2[0]):
     ref['qnn'] = (q1[0], q1[1] + q2[1], np.concatenate([q1[2], q2[2]]))
 elif q1:
     ref['qnn'] = q1
+if 'qnn' in ref:
+    TEN['qnn'] = f"QNN như bài ({len(ref['qnn'][1])} seed)"
 
 # ---------- bang nguong ----------
 rows = []
@@ -93,7 +95,7 @@ for m, (t, s, y) in A['switch_lr1e-3'].items():
     print('DOI CHE DO', m, '| 401-500:', f(401, 500), '| 501-550:', f(501, 550), '| 1401-1500:', f(1401, 1500))
 
 phu = '5 seed; dải mờ = seed thấp nhất đến cao nhất'
-nhan = f'Accuracy task vừa học (%), TB trượt {W} task'
+nhan = f'Accuracy task vừa học (%)\nTB trượt {W} task'
 if A['e1_lr1e-3']:
     het = len(A['e1_lr1e-3']['clip_1.05'][0])
     fig, ax = plt.subplots(figsize=(9, 5.6))
@@ -112,7 +114,7 @@ if A['switch_lr1e-3']:
         duong(axs[1], m, (t, s, np.log10(np.clip(1 - y, 1e-7, None))), 3)
     for ax in axs:
         ax.axvline(500, color='#52514e', lw=1, ls=':')
-    trang(axs[0], 'Accuracy task vừa học (%), TB trượt 25 task'); trang(axs[1], 'Độ khác nhau giữa\ntrạng thái của 64 ảnh', acc=False)
+    trang(axs[0], 'Accuracy task vừa học (%)\nTB của 25 task gần nhất'); trang(axs[1], 'Độ khác nhau giữa\ntrạng thái của 64 ảnh', acc=False)
     axs[0].set_xlabel('')
     axs[1].set_yticks(range(-7, 1), [f'$10^{{{i}}}$' for i in range(-7, 1)])
     luu(fig, axs, '6_bat_tat_unitary', f'Bật hoặc tắt ràng buộc unitary ở task 500\nSplit CIFAR-100, {phu}', 2, .09)
@@ -124,7 +126,7 @@ for lr in ('1e-3', '3e-4'):
             k = 'qnn' if 'qnn' in q else 'free_proj'
             d = q[k]
             y = truot(d[2], W)
-            ax.plot(d[0][W - 1:], y.mean(0), color=MAU['qnn'], lw=2, label='QNN như bài' if k == 'qnn' else 'Mạch lượng tử unitary')
+            ax.plot(d[0][W - 1:], y.mean(0), color=MAU['qnn'], lw=2, label=TEN['qnn'] if k == 'qnn' else 'Mạch lượng tử unitary')
             for m in ('free', 'fro', 'orth', 'orth_all'):
                 duong(ax, m, A[f'{n}_lr{lr}'][m])
             trang(ax, nhan if n == 'mlpo' else None, tua)
@@ -132,7 +134,8 @@ for lr in ('1e-3', '3e-4'):
 co = [(j, t) for j, t in (('fashion_uni', 'Fashion-MNIST hoán vị pixel'), ('resetopt_uni', 'Reset Adam mỗi task'), ('sgd_uni', 'SGD thay cho Adam'),
                           ('depth10_uni', 'Mạch 10 lớp'), ('depth60_uni', 'Mạch 60 lớp')) if A[j]]
 if co:
-    fig, axs = plt.subplots(2, 3, figsize=(13, 7.6), sharey=False)
+    hang = 2 if len(co) > 2 else 1
+    fig, axs = plt.subplots(hang, 3, figsize=(13, 3.9 * hang + .5), sharey=False)
     axs = axs.ravel()
     for ax, (j, tua) in zip(axs, [('goc', 'Bản gốc: CIFAR-100, Adam, 30 lớp')] + co):
         for m in ('free_proj', 'free_norm', 'free_fro'):
@@ -140,5 +143,6 @@ if co:
         trang(ax, tua=tua, acc=j != 'fashion_uni')
     for ax in axs[len(co) + 1:]:
         ax.axis('off')
-    axs[0].set_ylabel(nhan); axs[3].set_ylabel(nhan)
-    luu(fig, axs, '8_do_ben', f'Vai trò của unitary ở các điều kiện khác, {phu}', 3, .06)
+    for ax in axs[::3]:
+        ax.set_ylabel(nhan)
+    luu(fig, axs, '8_do_ben', f'Vai trò của unitary ở các điều kiện khác, {phu}\n(trục dọc của Fashion-MNIST khác các ô còn lại)', 3, .13 / hang)
