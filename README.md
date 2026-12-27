@@ -32,3 +32,11 @@ powershell -ExecutionPolicy Bypass -File plasticity_unitary\start_unitary.ps1 -P
 Vẽ: `python ve_unitary.py <thư mục D> <thư mục kết quả lr1e-3 có qnn/>`.
 
 Chạy lại đúng lệnh cũ thì tiếp tục từ `last.pt`. `acc.csv`: accuracy test từng task. `diag.csv` (mỗi 5 task): Fisher, hạng hiệu dụng, chuẩn gradient, chuẩn trọng số thân và head. Cột `norm_head` của model `qnn` không có nghĩa vì model này không dùng head.
+
+Bộ thí nghiệm cho bài (khóa độ méo của cổng, bật/tắt unitary, MLP và CNN trực giao, Fashion-MNIST, reset Adam, SGD, 10 và 60 lớp), chạy theo hàng đợi, đứt thì chạy lại đúng lệnh:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File plasticity_unitary\start_bai.ps1 -Python <python co CUDA> -Cifar D:\workspaceq\.cache\cifar100 -Fashion D:\workspaceq\.cache\fashion_small.npz -Root D:\workspaceq\plasticity_out\bai -Slots 1
+```
+
+`fashion_small.npz`: `x_train` (10, 500, 28, 28) và `x_test` (10, 100, 28, 28), uint8, là 500 ảnh train và 100 ảnh test đầu tiên của mỗi lớp. Tổng hợp và vẽ: `python ve_bai.py <E_bai> <D_unitary> <B_3000task>`.
