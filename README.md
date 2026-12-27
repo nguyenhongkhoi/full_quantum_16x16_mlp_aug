@@ -29,4 +29,6 @@ git clone -b plasticity-unitary https://github.com/nguyenhongkhoi/full_quantum_1
 powershell -ExecutionPolicy Bypass -File plasticity_unitary\start_unitary.ps1 -Python <python co CUDA> -Data D:\workspaceq\.cache\cifar100 -Root D:\workspaceq\plasticity_out -Tasks 3000
 ```
 
+Vẽ: `python ve_unitary.py <thư mục D> <thư mục kết quả lr1e-3 có qnn/>`.
+
 Chạy lại đúng lệnh cũ thì tiếp tục từ `last.pt`. `acc.csv`: accuracy test từng task. `diag.csv` (mỗi 5 task): Fisher, hạng hiệu dụng, chuẩn gradient, chuẩn trọng số thân và head. Cột `norm_head` của model `qnn` không có nghĩa vì model này không dùng head.
