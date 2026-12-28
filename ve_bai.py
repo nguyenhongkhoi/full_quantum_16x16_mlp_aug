@@ -12,6 +12,7 @@ E, DU, B = sys.argv[1:4]
 W = 50
 TEN = {'qnn': 'QNN như bài', 'free_proj': 'Kéo về unitary mỗi bước', 'free_norm': 'Cổng tự do', 'free_fro': 'Cổng tự do, khóa độ lớn',
        'clip_1.05': 'Độ méo tối đa 1,05', 'clip_1.1': 'Độ méo tối đa 1,1', 'clip_1.2': 'Độ méo tối đa 1,2', 'clip_1.5': 'Độ méo tối đa 1,5',
+       'clip_2': 'Độ méo tối đa 2', 'clip_3': 'Độ méo tối đa 3', 'clip_4': 'Độ méo tối đa 4',
        'spec_1.2': 'Phổ cố định, độ méo 1,2', 'spec_1.5': 'Phổ cố định, độ méo 1,5',
        'rescue': 'Tự do, từ task 500 giữ unitary', 'rescue1': 'Tự do, kéo về unitary một lần ở task 500', 'release': 'Unitary, từ task 500 thả tự do',
        'free': 'Tự do', 'fro': 'Khóa độ lớn thân', 'orth': 'Thân trực giao', 'orth_all': 'Thân và head trực giao'}
@@ -67,7 +68,7 @@ def luu(fig, axs, ten, tua, cot=3, duoi=.15):
 
 
 JOBS = ['e1_lr1e-3', 'switch_lr1e-3', 'mlpo_lr1e-3', 'mlpo_lr3e-4', 'cnno_lr1e-3', 'cnno_lr3e-4', 'fashion_uni', 'fashion_mlpo',
-        'resetopt_uni', 'sgd_uni', 'depth10_uni', 'depth60_uni']
+        'resetopt_uni', 'sgd_uni', 'depth10_uni', 'depth60_uni', 'mlpo4_lr1e-3', 'depth10_clip', 'depth60_clip']
 A = {j: doc(os.path.join(E, j)) for j in JOBS}
 ref = doc(os.path.join(DU, 'uni_lr1e-3', 'uni'))
 q1, q2 = doc(os.path.join(B, 'qnn')).get('qnn'), doc(os.path.join(E, 'qnn_seed4546')).get('qnn')
@@ -121,8 +122,11 @@ if A['switch_lr1e-3']:
 for lr in ('1e-3', '3e-4'):
     if A[f'mlpo_lr{lr}'] and A[f'cnno_lr{lr}']:
         q = ref if lr == '1e-3' else {'free_proj': doc(os.path.join(DU, 'uni_lr3e-4', 'uni'))['free_proj']}
-        fig, axs = plt.subplots(1, 2, figsize=(12, 5), sharey=True)
-        for ax, n, tua in ((axs[0], 'mlpo', 'MLP 328.706 tham số'), (axs[1], 'cnno', 'CNN 4.082 tham số')):
+        o = [('mlpo', 'MLP 328.706 tham số'), ('cnno', 'CNN 4.082 tham số')]
+        if A.get(f'mlpo4_lr{lr}'):
+            o.insert(1, ('mlpo4', 'MLP 4.110 tham số (ngang mạch lượng tử)'))
+        fig, axs = plt.subplots(1, len(o), figsize=(2 + 5 * len(o), 5), sharey=True)
+        for ax, (n, tua) in zip(axs, o):
             k = 'qnn' if 'qnn' in q else 'free_proj'
             d = q[k]
             y = truot(d[2], W)
@@ -146,3 +150,23 @@ if co:
     for ax in axs[::3]:
         ax.set_ylabel(nhan)
     luu(fig, axs, '8_do_ben', f'Vai trò của unitary ở các điều kiện khác, {phu}\n(trục dọc của Fashion-MNIST khác các ô còn lại)', 3, .13 / hang)
+# ---------- 9: nguong do meo theo do sau ----------
+sau = [(10, 'depth10_clip', 'depth10_uni', '#9ec5f4', 'o'), (30, 'e1_lr1e-3', None, '#2a78d6', 's'), (60, 'depth60_clip', 'depth60_uni', '#0d366b', '^')]
+if A['depth10_clip']:
+    fig, ax = plt.subplots(figsize=(9, 5.2))
+    for L, j, u, mau, dau in sau:
+        d = {float(m[5:]): x for m, x in A[j].items() if m.startswith('clip_')}
+        goc = (A[u] if u else ref).get('free_proj')
+        if not d or (L == 60 and len(next(iter(d.values()))[0]) < 1000):
+            continue
+        if goc:
+            d[1.0] = goc
+        c = sorted(d)
+        y = np.array([d[k][2][:, -100:].mean(1) for k in c])
+        ax.plot(c, y.mean(1), color=mau, lw=2, marker=dau, ms=8, label=f'Mạch {L} lớp')
+        for k, v in zip(c, y):
+            ax.scatter([k] * len(v), v, s=14, color=mau, alpha=.5, lw=0)
+    ax.set_xscale('log'); ax.minorticks_off(); ax.set_xticks([1, 1.1, 1.2, 1.5, 2, 3, 4], ['1\n(unitary)', '1,1', '1,2', '1,5', '2', '3', '4'])
+    trang(ax, 'Accuracy 100 task cuối (%)'); ax.set_xlabel('Độ méo tối đa cho phép của mỗi cổng')
+    ax.axhline(50, color='#8a8984', lw=1, ls=':'); ax.text(4, 50.4, 'đoán bừa', ha='right', fontsize=8, color='#52514e')
+    luu(fig, [ax], '9_nguong_do_meo_theo_do_sau', 'Mạch càng sâu thì chịu được độ méo mỗi cổng càng nhỏ?\nSplit CIFAR-100, chấm nhỏ = từng seed', duoi=.08)
