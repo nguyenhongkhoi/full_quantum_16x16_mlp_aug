@@ -1,0 +1,32 @@
+{
+ "group": "qnn",
+ "kinds": [
+  "qnn",
+  "qnn",
+  "qnn_head",
+  "qnn_head"
+ ],
+ "dataset": "cifar",
+ "opt": "adam",
+ "reset_opt": false,
+ "switch": 500,
+ "tasks": 3000,
+ "lr": 0.001,
+ "epochs": 5,
+ "batch": 128,
+ "depth": 30,
+ "seeds": [
+  45,
+  46
+ ],
+ "diag_every": 5,
+ "ckpt_every": 50,
+ "data": "D:\\workspaceq\\.cache\\cifar100",
+ "out": "D:\\workspaceq\\plasticity_out\\bai\\qnn_seed4546",
+ "model_seeds": [
+  45,
+  46,
+  45,
+  46
+ ]
+}
