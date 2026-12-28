@@ -139,6 +139,7 @@ fig, ax = plt.subplots(figsize=(9, 5.4))
 for g in S1 + CNN:
     if g in nguon:
         v = list(duong(nguon[g], 'val_acc').values())
+        v = [x for x in v if len(x) >= EPOCH] or v  # có seed xong thì bỏ seed đang chạy dở
         n = min(map(len, v)); y = 100 * np.array([x[:n] for x in v])
         ax.plot(range(1, n + 1), y.mean(0), color=MAU[g], ls=KIEU[g], lw=2, label=TEN[g])
         ax.fill_between(range(1, n + 1), y.min(0), y.max(0), color=MAU[g], alpha=.1, lw=0)
