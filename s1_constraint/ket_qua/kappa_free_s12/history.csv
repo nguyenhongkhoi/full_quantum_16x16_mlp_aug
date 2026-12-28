@@ -1,0 +1,3 @@
+group,seed,epoch,lr,train_loss,train_acc_aug,val_loss,val_acc,kappa_median,kappa_max,sec
+kappa_free_s12,1,1,0.003,0.633182,0.7694,0.450192,0.8308,1.3207,2.1646,2955.5
+kappa_free_s12,2,1,0.003,0.621124,0.77436,0.432537,0.8443,1.3486,2.1234,2955.5
