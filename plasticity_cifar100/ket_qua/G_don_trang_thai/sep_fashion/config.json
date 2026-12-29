@@ -1,0 +1,37 @@
+{
+ "group": "uni",
+ "kinds": [
+  "sep_1",
+  "sep_1",
+  "sep_1",
+  "sep_1",
+  "sep_1"
+ ],
+ "dataset": "fashion",
+ "opt": "adam",
+ "reset_opt": false,
+ "switch": 500,
+ "tasks": 1500,
+ "lr": 0.001,
+ "epochs": 5,
+ "batch": 128,
+ "depth": 30,
+ "seeds": [
+  42,
+  43,
+  44,
+  45,
+  46
+ ],
+ "diag_every": 5,
+ "ckpt_every": 50,
+ "data": "D:\\workspaceq\\.cache\\fashion_small.npz",
+ "out": "D:\\workspaceq\\plasticity_out\\sep\\sep_fashion",
+ "model_seeds": [
+  42,
+  43,
+  44,
+  45,
+  46
+ ]
+}
