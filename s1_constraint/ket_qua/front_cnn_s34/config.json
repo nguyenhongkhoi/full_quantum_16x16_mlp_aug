@@ -1,0 +1,19 @@
+{
+ "group": "front_cnn",
+ "seeds": [
+  3,
+  4
+ ],
+ "name": "front_cnn_s34",
+ "epochs": 30,
+ "batch": 64,
+ "eval_batch": 250,
+ "lr": [
+  0.003
+ ],
+ "data": "D:\\tensornetwork_mnist\\qcnn_s1\\mnist_data",
+ "out": "D:\\workspaceq\\plasticity_out\\s1_constraint",
+ "limit_steps": 0,
+ "save_memory": false,
+ "free_parameters": 9397
+}
