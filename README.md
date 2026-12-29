@@ -40,3 +40,12 @@ powershell -ExecutionPolicy Bypass -File plasticity_unitary\start_bai.ps1 -Pytho
 ```
 
 `fashion_small.npz`: `x_train` (10, 500, 28, 28) và `x_test` (10, 100, 28, 28), uint8, là 500 ảnh train và 100 ảnh test đầu tiên của mỗi lớp. Tổng hợp và vẽ: `python ve_bai.py <E_bai> <D_unitary> <B_3000task>`.
+
+Kiểm nguyên nhân trực tiếp (phạt khi các ảnh bị dồn về một trạng thái, không khóa độ méo của cổng):
+
+```powershell
+git clone --depth 1 -b plasticity-separation https://github.com/nguyenhongkhoi/full_quantum_16x16_mlp_aug.git plasticity_sep_run
+powershell -ExecutionPolicy Bypass -File plasticity_sep_run\start_sep.ps1 -Python <python co CUDA> -Cifar D:\workspaceq\.cache\cifar100 -Fashion D:\workspaceq\.cache\fashion_small.npz -Root D:\workspaceq\plasticity_out\sep
+```
+
+`sep_1`: cổng tự do + phạt; `spec_2`: độ méo đúng bằng 2; `spec_2+sep_1`: như trên nhưng cấm dồn; `clip_1.1+merge_1`: méo tối đa 1,1 nhưng ép dồn. `diag.csv` có thêm `sep_in`, `sep_out`: độ tách của 64 ảnh thuộc task đang học, trước và sau mạch.

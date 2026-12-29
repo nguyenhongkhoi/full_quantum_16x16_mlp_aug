@@ -14,6 +14,10 @@ Nhom model (cac seed va bien the trong nhom chay chung mot luot tinh, tham so do
         'spec_c' giu nguyen pho gia tri ky di khong phang (do meo dung bang c, kieu COET), khoi tao = cong unitary x ma tran duong;
         'rescue' tu do, tu task --switch tro di keo ve unitary moi buoc; 'rescue1' chi keo mot lan tai --switch;
         'release' keo ve unitary toi --switch roi tha tu do.
+        'sep_L' cong tu do + phat L khi cac anh trong batch bi don lai: L * relu(log(S_vao / S_ra)), S = 1 - TB |<psi_i|psi_j>|^2.
+        S_vao la do tach cua chinh cac anh dau vao = dung muc ma mach unitary giu duoc, nen phat bang 0 khi khong bi don.
+        Ghep them vao rang buoc khac bang dau +: 'spec_2+sep_1' (do meo dung bang 2 nhung cam don),
+        'clip_1.1+merge_1' (meo toi da 1,1 nhung ep don toi S_ra = 1e-3 * S_vao).
         Trang thai duoc chuan hoa sau moi lop: ham so khong doi, chi tranh tran/can so (nan)
   mlpo, mlpo4, cnno: mang co dien cung kien truc mlp / mlp4 / cnn, moi bien the cung khoi tao truc giao, cung do lon:
         'free' tu do; 'fro' khoa chuan Frobenius cua tung ma tran than; 'orth' than truc giao cung (keo ve sau moi buoc),
@@ -131,8 +135,23 @@ class QNN:
         return torch.where(head[:, None, None], lin, plain)
 
 
+def base_kind(k):
+    return 'free_norm' if k[:4] == 'sep_' else k.split('+')[0]
+
+
+def spread(s):
+    """1 - TB |<psi_i|psi_j>|^2 tren cac cap anh khac nhau; s: (M, B, D) da chuan hoa."""
+    f, B = (s @ s.mH).abs() ** 2, s.shape[1]
+    return 1 - (f.sum((1, 2)) - f.diagonal(dim1=1, dim2=2).sum(1)) / (B * (B - 1))
+
+
 class FreeQNN(QNN):
     def __init__(self, kinds, seeds, depth, dev):
+        ex = [k if k[:4] == 'sep_' else (k.split('+') + [''])[1] for k in kinds]
+        self.pen = torch.tensor([float(e.split('_')[1]) if e else 0. for e in ex], device=dev)
+        self.is_merge = torch.tensor([e[:5] == 'merge' for e in ex], device=dev)
+        self.pi = [i for i, e in enumerate(ex) if e]
+        kinds = [base_kind(k) for k in kinds]
         super().__init__(['qnn'] * len(kinds), seeds, depth, dev)
         self.is_norm = torch.tensor([k != 'free' for k in kinds], device=dev)
         self.renorm = 'free' not in kinds
@@ -154,11 +173,22 @@ class FreeQNN(QNN):
 
     def forward(self, p, x, sel=None):
         s = self.run(torch.view_as_complex(p['W']), x)
+        self.last = s
         pr = s.real ** 2 + s.imag ** 2
         z = pr @ self.z[:, -1]
         nz = self.is_norm if sel is None else self.is_norm[sel]
         z = z / torch.where(nz[:, None], pr.sum(-1), torch.ones_like(z))
         return torch.stack([z, -z], -1)
+
+    def penalty(self, x):
+        """Phat tren trang thai cuoi cua batch vua tinh (self.last); 0 o cac model khong dat phat."""
+        i, out = self.pi, torch.zeros(len(self.pen), device=x.device)
+        s = self.last[i]
+        s = s / torch.linalg.vector_norm(s, dim=-1, keepdim=True)
+        a, b = spread(x[i]).clamp_min(1e-6).log(), spread(s).clamp_min(1e-6).log()
+        g = torch.where(self.is_merge[i], b - a + math.log(1e3), a - b)
+        out[i] = self.pen[i] * torch.relu(g)
+        return out
 
     @torch.no_grad()
     def start_task(self, t, switch):
@@ -397,7 +427,7 @@ def main():
         print(f'CHECK luc khoi tao, cong tu do lech cong unitary {d:.2e}', flush=True)
         assert d < 1e-5
         if a.group == 'uni':                                   # chuan hoa tung lop phai cho cung dau ra va cung gradient
-            assert all(k in ('free_norm', 'free_proj', 'free_fro', 'rescue', 'rescue1', 'release') or k[:5] in ('clip_', 'spec_') for k in kinds)
+            assert all(k in ('free_norm', 'free_proj', 'free_fro', 'rescue', 'rescue1', 'release') or k[:5] in ('clip_', 'spec_') for k in map(base_kind, kinds))
             w0 = model.params['W'] + 0.05 * torch.randn_like(model.params['W'])
             gr = []
             for flag in (True, False):
@@ -457,13 +487,21 @@ def main():
         print('RESUME tu task', start, flush=True)
     else:
         csv.writer(open(fa, 'w', newline='')).writerow(['task', 'model', 'seed', 'class0', 'class1', 'test_acc', 'loss_last_epoch'])
-        csv.writer(open(fd, 'w', newline='')).writerow(['task', 'model', 'seed', 'train_acc', 'fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary', 'fid_out', 'log_kappa'])
+        csv.writer(open(fd, 'w', newline='')).writerow(['task', 'model', 'seed', 'train_acc', 'fim_emp', 'fim_model', 'eff_rank', 'grad_norm', 'norm_body', 'norm_head', 'lech_unitary', 'fid_out', 'log_kappa'] + (['sep_in', 'sep_out'] if a.group == 'uni' else []))
 
-    def write_diag(t, tr):
+    def write_diag(t, tr, x=None):
+        sp = [[]] * M
+        if a.group == 'uni':                                   # do tach cua 64 anh (32 moi lop) cua task DANG hoc, dau vao va dau ra
+            with torch.no_grad():
+                x = xp if x is None else x
+                model.forward(model.params, x)
+                s = model.last.to(torch.complex128)
+                sp = torch.stack([spread(torch.nn.functional.normalize(x.double(), dim=-1)), spread(s / torch.linalg.vector_norm(s, dim=-1, keepdim=True))], 1).tolist()
         with open(fd, 'a', newline='') as f:
             for m, r in enumerate(diagnose(model, xp, yp, M)):
-                csv.writer(f).writerow([t, kinds[m], seeds[m], tr[m]] + [f'{v:.6g}' for v in r.values()])
+                csv.writer(f).writerow([t, kinds[m], seeds[m], tr[m]] + [f'{v:.6g}' for v in list(r.values()) + sp[m]])
 
+    pen = a.group == 'uni' and bool(model.pi)
     if start == 0:
         write_diag(0, [''] * M)                                # task 0 = truoc khi hoc
     t0 = time.time()
@@ -485,7 +523,7 @@ def main():
                 f = model.forward(model.params, x)
                 ls = (torch.logsumexp(f, -1) - f.gather(2, y[..., None])[..., 0]).mean(1)
                 opt.zero_grad(set_to_none=True)
-                ls.sum().backward()
+                (ls.sum() + model.penalty(x).sum() if pen else ls.sum()).backward()
                 opt.step()
                 if a.group in ('uni', 'mlpo', 'mlpo4', 'cnno'):
                     model.after_step()
@@ -500,7 +538,7 @@ def main():
             for m in range(M):
                 csv.writer(f).writerow([t + 1, kinds[m], seeds[m], *pairs[seeds[m]][t], f'{te[m]:.4f}', f'{tot[m]:.5f}'])
         if (t + 1) % a.diag_every == 0:
-            write_diag(t + 1, [f'{v:.4f}' for v in accuracy(model, xtr(itr), ytr)])
+            write_diag(t + 1, [f'{v:.4f}' for v in accuracy(model, xtr(itr), ytr)], xtr(torch.cat([itr[:, :32], itr[:, 500:532]], 1)))
         if (t + 1) % a.ckpt_every == 0 or t + 1 == a.tasks:
             torch.save(dict(task=t + 1, params={k: v.detach() for k, v in model.params.items()}, opt=opt.state_dict()), ck + '.tmp')
             os.replace(ck + '.tmp', ck)
